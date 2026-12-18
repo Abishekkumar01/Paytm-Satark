@@ -51,6 +51,7 @@ class SessionState:
     focus_case: Optional[str] = None
     turns: int = 0
     case_created: bool = False
+    followup: Optional[dict[str, Any]] = None
 
 
 class SessionStore:
@@ -637,41 +638,71 @@ def _free_answer(turn: Turn) -> Optional[BrainReply]:
 
 
 # Every answer ends with a warm, relevant follow-up question (the conversation never dead-ends).
-_FOLLOW = {
-    "trust.golden_hour": "Have you called 1930 yet? If not, shall I stay with you while you call?",
-    "case.create": "Do you have the UTR number from your bank SMS? It helps the complaint move faster.",
-    "confirm.yes": "Would you like me to tell you here the moment the bank replies?",
-    "case.status": "Shall I explain your rights if the bank misses the deadline?",
-    "payments.failed_rights": "Shall I raise a complaint for you?",
-    "payments.status": "Do any of these payments look unfamiliar to you?",
-    "money.today": "Do you want to know how much you can safely spend this evening?",
-    "money.week": "Shall I compare this week with last week for you?",
-    "money.safe_to_spend": "Are you planning a bigger purchase? I can check if it is affordable.",
-    "money.afford": "Shall I set aside a little each day so you can buy it sooner?",
-    "savings.status": "Would you like to save a little more on good sales days?",
-    "savings.change": "Shall I remind you every evening to save?",
-    "credit.check": "Would you like me to explain the EMI in simple words?",
-    "insurance.ask": "Shall I check whether this policy covers your shop stock too?",
+# Every answer ends with a useful follow-up question, shown with tappable answers (chips).
+# "yes" = what to run if she says yes; "yes_say"/"no_say" = what Meera says back directly.
+_SAFE = "How much can I safely spend today?"
+_FOLLOW: dict[str, dict[str, Any]] = {
+    "money.today": {"q": "Shall I tell you how much you can safely spend this evening?", "yes": _SAFE,
+                    "chips": ["Yes, tell me", "How much did I earn this week?", "Can I afford 3000 for a mixer?"]},
+    "money.week": {"q": "Shall I tell you how much you can safely spend today?", "yes": _SAFE,
+                   "chips": ["Yes, tell me", "Any failed payments?", "How is my savings goal?"]},
+    "money.safe_to_spend": {"q": "Planning a bigger purchase? Tell me what and how much, and I will check.",
+                            "chips": ["Can I afford 8000 for a fridge?", "Can I afford 3000 for a mixer?", "How is my savings goal?"]},
+    "money.afford": {"q": "Shall I show you your savings goal?", "yes": "How is my savings goal?",
+                     "chips": ["Yes, show my goal", "How much can I safely spend today?"]},
+    "savings.status": {"q": "Shall I check how much you can safely spend today?", "yes": _SAFE,
+                       "chips": ["Yes, please", "Can I afford 8000 for a fridge?"]},
+    "trust.golden_hour": {"q": "Have you called 1930 yet?",
+                          "yes_say": "Well done, Anjali ji. Keep your complaint number ready. I will update you here as soon as the bank responds.",
+                          "no_say": "Please call 1930 right now. It is free and open all day. Tell them your complaint number, and they can try to freeze the money.",
+                          "chips": ["Yes, I called 1930", "No, not yet", "What is the status of my complaint?"]},
+    "case.create": {"q": "Shall I show you your rights and the bank's deadline?", "yes": "What is the status of my complaint?",
+                    "chips": ["Yes, show my rights", "When will I get my money back?"]},
+    "confirm.yes": {"q": "Shall I show you your rights and the bank's deadline?", "yes": "What is the status of my complaint?",
+                    "chips": ["Yes, show my rights", "When will I get my money back?"]},
+    "case.status": {"q": "Would you like to know what to do if the bank misses the deadline?",
+                    "yes": "What can I do if the bank misses the RBI deadline for my refund?",
+                    "chips": ["Yes, tell me", "Any failed payments?"]},
+    "payments.status": {"q": "Does any of these payments look unfamiliar to you?",
+                        "yes": "I see a payment I do not recognise, someone may have cheated me",
+                        "no_say": "Good, everything looks in order, Anjali ji.",
+                        "chips": ["Yes, one looks unfamiliar", "No, all fine", "Any failed payments?"]},
+    "credit.check": {"q": "Shall I explain the EMI in simple words?", "yes": "Explain this loan EMI to me in very simple words",
+                     "chips": ["Yes, explain simply", "How much can I safely spend today?"]},
+    "insurance.ask": {"q": "Shall I check whether your policy covers your shop stock?", "yes": "Does my insurance policy cover my shop stock?",
+                      "chips": ["Yes, check stock cover", "What is not covered?"]},
 }
-_SCAN_RISKY = "Have you clicked any link or shared any OTP or details with them yet?"
-_SCAN_SAFE = "Did this message come from a number you know?"
-# A reply that already asks the user to do something needs no extra question.
+_SCAN_RISKY = {"q": "Have you clicked the link or replied to them?",
+               "yes": "I clicked the link in a scam message and I am worried money may be taken",
+               "no_say": "Good. Do not click or reply. Just delete it and block the number. You are safe.",
+               "chips": ["Yes, I clicked it", "No, I didn't", "Check another message"]}
+_SCAN_SAFE = {"q": "Did it come from a number you know?",
+              "yes_say": "Then it is most likely fine. Still, never share your PIN or OTP with anyone.",
+              "no_say": "Then be careful. Do not click any link or call back. You can simply block the number.",
+              "chips": ["Yes, I know them", "No, unknown number", "Check another message"]}
 _ASKS_USER = re.compile(r"\b(paste|tell me|say yes|say no|yes or no|read out|share the|type|send me|which one)\b", re.I)
 _FOLLOW_LANG = {"hi": "और किसी चीज़ में मदद करूँ?", "kn": "ಇನ್ನೇನಾದರೂ ಸಹಾಯ ಬೇಕೆ?"}
 
 
-def _with_follow_up(reply: BrainReply, intent: str, lang: str, awaiting: bool = False) -> BrainReply:
+def _with_follow_up(reply: BrainReply, intent: str, lang: str, st: "SessionState") -> BrainReply:
+    st.followup = None
     say = (reply.say or "").rstrip()
-    if not say or say.endswith("?") or reply.kind == "refusal" or awaiting or reply.options:
-        return reply
-    if _ASKS_USER.search(say):
+    if not say or reply.kind == "refusal" or st.pending_action or reply.options:
         return reply
     if intent == "trust.scan":
-        q = _SCAN_RISKY if re.search(r"scam|risky|danger|fraud|do not|don't", say, re.I) and not re.search(r"no scam signs|looks safe", say, re.I) else _SCAN_SAFE
+        if _ASKS_USER.search(say):
+            return reply
+        fu = _SCAN_SAFE if re.search(r"no scam signs|looks safe|normal", say, re.I) else _SCAN_RISKY
     else:
-        q = _FOLLOW.get(intent)
-    if not q:
+        fu = _FOLLOW.get(intent)
+    if not fu:
         return reply
+    if reply.data is not None and fu.get("chips"):
+        reply.data.suggestions = list(fu["chips"])
+    if say.endswith("?") or _ASKS_USER.search(say):
+        return reply
+    q = fu["q"]
+    st.followup = fu
     reply.say = f"{say} {q}"
     disp = (reply.display or "").rstrip()
     if disp and not disp.endswith("?"):
@@ -697,6 +728,24 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
     turn = Turn(db=db, user=user, st=st, text=text, lang=turn_lang, channel=channel, request_id=request_id)
 
     intent = classify(text, has_pending=bool(st.pending_action))
+    fu = st.followup
+    if fu and not st.pending_action and (intent in ("confirm.yes", "confirm.no")
+                                         or re.match(r"^\s*(yes|yeah|haan|ha|ok|okay|sure|no|nope|nahi|not yet)\b", text, re.I)):
+        yes = intent == "confirm.yes" or not re.match(r"^\s*(no|nope|nahi|not yet)\b", text, re.I)
+        st.followup = None
+        direct = fu.get("yes_say") if yes else fu.get("no_say")
+        if yes and fu.get("yes") and not direct:
+            text = fu["yes"]
+            turn.text = text
+            intent = classify(text, has_pending=False)
+        else:
+            say_txt = direct or ("No problem, Anjali ji." if not yes else "Okay.")
+            st.turns += 1
+            db.commit()
+            return BrainReply(say=say_txt, display=say_txt, kind="smalltalk", options=[], ui=None,
+                              data=BrainData(intent="followup", lang=turn_lang, session_id=sid, ai_used=False,
+                                             turn_id=make_id("TRN"), suggestions=suggestions("default", turn_lang),
+                                             display=say_txt, focus_txn_id=st.focus_txn, focus_case_id=st.focus_case))
     if intent == "unknown" and st.pending_action and st.pending_action.get("type") == "await_case_text":
         intent = "case.create"
         turn.intent = intent
@@ -735,7 +784,7 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
         else:
             reply = _free_answer(turn) or _reply(turn, "unknown", kind="clarification")
 
-    reply = _with_follow_up(reply, turn.intent, turn.lang, awaiting=bool(st.pending_action))
+    reply = _with_follow_up(reply, turn.intent, turn.lang, st)
     st.turns += 1
     audit.record(db, actor=user.id, action="voice.turn" if channel == "voice" else "chat.turn", entity="session",
                  entity_id=sid, details={"q": mask_text(text)[:300], "intent": reply.data.intent, "lang": turn.lang,
