@@ -10,25 +10,21 @@ import { cn } from "@/lib/format";
 export type OrbState = "off" | "connecting" | "listening" | "hearing" | "thinking" | "speaking" | "muted" | "error";
 
 type RGB = [number, number, number];
-const PAL: Record<"live" | "speak" | "grey" | "error", { a: RGB; b: RGB; c: RGB; glow: RGB }> = {
-  live: { a: [0, 186, 242], b: [18, 184, 134], c: [10, 42, 102], glow: [0, 186, 242] },
-  speak: { a: [0, 186, 242], b: [255, 122, 89], c: [18, 184, 134], glow: [18, 184, 134] },
-  grey: { a: [148, 158, 172], b: [176, 184, 196], c: [120, 130, 146], glow: [160, 168, 180] },
-  error: { a: [214, 69, 69], b: [240, 120, 100], c: [150, 40, 40], glow: [214, 69, 69] },
+// Ported from the Sakala "Mitra" core (fibonacci particle sphere + frequency halo + orbit rings + sparks),
+// re-tuned for Paytm Satark: Paytm cyan / navy with a teal accent, inked particles on a light page.
+const PAL: Record<OrbState, [RGB, RGB]> = {
+  off: [[118, 122, 136], [150, 156, 170]],
+  muted: [[118, 122, 136], [150, 156, 170]],
+  connecting: [[0, 186, 242], [10, 42, 102]],
+  listening: [[0, 186, 242], [18, 184, 134]],
+  hearing: [[0, 160, 220], [18, 184, 134]],
+  thinking: [[107, 91, 214], [0, 186, 242]],
+  speaking: [[18, 184, 134], [0, 186, 242]],
+  error: [[214, 69, 69], [240, 120, 100]],
 };
-const palFor = (s: OrbState) => (s === "off" || s === "muted" ? PAL.grey : s === "error" ? PAL.error : s === "speaking" ? PAL.speak : PAL.live);
 const rgba = (c: RGB, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
-const mix = (x: RGB, y: RGB, t: number): RGB => [x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t];
-
-function lattice(n: number) {
-  const pts: [number, number, number][] = [];
-  const g = Math.PI * (3 - Math.sqrt(5));
-  for (let i = 0; i < n; i++) {
-    const y = 1 - (i / (n - 1)) * 2, r = Math.sqrt(1 - y * y), th = g * i;
-    pts.push([Math.cos(th) * r, y, Math.sin(th) * r]);
-  }
-  return pts;
-}
+const deep = (c: RGB): RGB => [c[0] * 0.78, c[1] * 0.78, c[2] * 0.78];
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
 export function VoiceOrb({ state, level = 0, size = 120, className, label }: { state: OrbState; level?: number; size?: number; className?: string; label?: string }) {
   const ref = React.useRef<HTMLCanvasElement>(null);
@@ -39,108 +35,142 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label }: { s
     const cv = ref.current; if (!cv) return;
     const ctx = cv.getContext("2d"); if (!ctx) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    cv.width = size * dpr; cv.height = size * dpr; ctx.scale(dpr, dpr);
+    cv.width = size * dpr; cv.height = size * dpr;
     const small = size < 90;
-    const N = small ? 140 : size < 160 ? 320 : 520;
-    const pts = lattice(N);
-    const BARS = small ? 48 : 112;
-    const seeds = Array.from({ length: BARS }, (_, i) => 0.55 + 0.45 * Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1));
-    const bars = new Float32Array(BARS);
-    // neighbours for the constellation mesh (precomputed once on the unit sphere)
-    const edges: [number, number][] = [];
-    if (!small) for (let i = 0; i < N; i += 3) {
-      let best = -1, bd = 9;
-      for (let j = 0; j < N; j += 2) { if (j === i) continue; const d = (pts[i][0] - pts[j][0]) ** 2 + (pts[i][1] - pts[j][1]) ** 2 + (pts[i][2] - pts[j][2]) ** 2; if (d < bd && d > 0.004) { bd = d; best = j; } }
-      if (best >= 0 && bd < 0.05) edges.push([i, best]);
+    const N = small ? 260 : size < 180 ? 900 : 1500;
+    const pts: { x: number; y: number; z: number; s: number; k: number }[] = [];
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = Math.PI * (3 - Math.sqrt(5)) * i;
+      pts.push({ x: Math.cos(th) * r, y, z: Math.sin(th) * r, s: Math.random(), k: Math.random() * 6.28 });
     }
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const sparks = Array.from({ length: small ? 18 : 60 }, () => ({ a: Math.random() * 6.28, r: 1.25 + Math.random() * 0.7, v: 0.1 + Math.random() * 0.4, y: (Math.random() - 0.5) * 0.8, s: Math.random() }));
+    const NB = small ? 64 : 120;
+    const bands = new Float32Array(64);
+    const col: [RGB, RGB] = [[...PAL.listening[0]] as RGB, [...PAL.listening[1]] as RGB];
+    const NB_A = 8, batch: number[][] = Array.from({ length: 2 * NB_A }, () => []);
+    let rotY = 0, rotX = 0.35, spin = 0.12, smooth = 0, raf = 0, visible = true;
     const t0 = performance.now();
-    let raf = 0, visible = true, smooth = 0, rot = 0;
-    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && !raf) raf = requestAnimationFrame(draw); });
+    const P = { over: false, down: false, x: 0, y: 0, lx: 0, vx: 0, vy: 0 };
+    const pos = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); P.x = (e.clientX - r.left) * dpr; P.y = (e.clientY - r.top) * dpr; };
+    const onEnter = (e: PointerEvent) => { P.over = true; pos(e); };
+    const onLeave = () => { P.over = false; };
+    const onDown = (e: PointerEvent) => { P.down = true; pos(e); P.lx = P.x; };
+    const onMove = (e: PointerEvent) => { pos(e); if (P.down) { const mx = P.x - P.lx; P.lx = P.x; P.vy = lerp(P.vy, mx / (size * dpr * 0.25) * 2.2, 0.5); } };
+    const onUp = () => { P.down = false; };
+    cv.addEventListener("pointerenter", onEnter); cv.addEventListener("pointerleave", onLeave);
+    cv.addEventListener("pointerdown", onDown); window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onUp);
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
     io.observe(cv);
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-    function draw(now: number) {
-      raf = 0;
-      const { state: st, level: lv } = live.current;
-      const t = (now - t0) / 1000;
-      const p = palFor(st);
-      const active = st === "hearing" || st === "speaking";
-      const target = active ? Math.min(1, lv * 1.4) : st === "listening" ? 0.08 + 0.05 * Math.sin(t * 1.6) : st === "thinking" || st === "connecting" ? 0.12 : 0.02;
-      smooth += (target - smooth) * 0.18;
-      rot += (st === "thinking" || st === "connecting" ? 0.012 : 0.004) + smooth * 0.02;
-
-      const W = size, C = W / 2;
-      const R = W * (small ? 0.36 : 0.3) * (1 + smooth * 0.06);
-      ctx!.clearRect(0, 0, W, W);
-
-      // soft glow
-      const g = ctx!.createRadialGradient(C, C, R * 0.2, C, C, R * 1.75);
-      g.addColorStop(0, rgba(p.glow, 0.2 + smooth * 0.15)); g.addColorStop(0.55, rgba(p.glow, 0.07)); g.addColorStop(1, rgba(p.glow, 0));
-      ctx!.fillStyle = g; ctx!.beginPath(); ctx!.arc(C, C, R * 1.75, 0, Math.PI * 2); ctx!.fill();
-
-      // sphere body
-      const body = ctx!.createRadialGradient(C - R * 0.35, C - R * 0.4, R * 0.1, C, C, R * 1.05);
-      body.addColorStop(0, "rgba(255,255,255,0.9)"); body.addColorStop(0.6, rgba(mix(p.a, [255, 255, 255], 0.8), 0.55)); body.addColorStop(1, rgba(p.a, 0.18));
-      ctx!.fillStyle = body; ctx!.beginPath(); ctx!.arc(C, C, R * 1.02, 0, Math.PI * 2); ctx!.fill();
-
-      // rotate + project particles
-      const cy = Math.cos(rot), sy = Math.sin(rot), tilt = 0.35, ct = Math.cos(tilt), stt = Math.sin(tilt);
-      const proj: [number, number, number][] = new Array(N);
-      for (let i = 0; i < N; i++) {
-        const [x0, y0, z0] = pts[i];
-        const wob = 1 + smooth * 0.08 * Math.sin(t * 6 + i * 0.7);
-        const x = x0 * cy - z0 * sy; let z = x0 * sy + z0 * cy; let y = y0;
-        const y2 = y * ct - z * stt; z = y * stt + z * ct; y = y2;
-        proj[i] = [C + x * R * wob, C + y * R * wob, z];
+    function frame() {
+      raf = requestAnimationFrame(frame);
+      if (!visible || document.hidden) return;
+      const { state, level } = live.current;
+      const now = performance.now(), t = (now - t0) / 1000;
+      const W = cv!.width, H = cv!.height, cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.25;
+      // synthetic spectrum from the live level (the mic / Vani's voice drive `level`)
+      const lv = Math.max(0, Math.min(1, level || 0));
+      smooth += (lv - smooth) * (lv > smooth ? 0.3 : 0.06);
+      const active = state === "speaking" || state === "hearing" || state === "listening";
+      for (let i = 0; i < 64; i++) {
+        const target = active ? smooth * (0.35 + 0.65 * Math.abs(Math.sin(i * 0.7 + t * (3 + (i % 5)))) ) * (1 - i / 90) : 0;
+        bands[i] = lerp(bands[i], target, 0.25);
       }
-      // constellation lines
-      ctx!.lineWidth = 0.6;
-      for (const [a, b] of edges) {
-        const A = proj[a], B = proj[b]; const z = (A[2] + B[2]) / 2;
-        if (z < -0.2) continue;
-        ctx!.strokeStyle = rgba(p.c, 0.1 + 0.18 * (z + 1) / 2);
-        ctx!.beginPath(); ctx!.moveTo(A[0], A[1]); ctx!.lineTo(B[0], B[1]); ctx!.stroke();
-      }
-      // dots (back to front)
-      for (let i = 0; i < N; i++) {
-        const [x, y, z] = proj[i]; const d = (z + 1) / 2;
-        const col = mix(p.c, i % 7 === 0 ? p.b : p.a, d);
-        ctx!.fillStyle = rgba(col, 0.15 + d * 0.75);
-        const r = (small ? 0.7 : 0.9) + d * (small ? 0.8 : 1.3);
-        ctx!.beginPath(); ctx!.arc(x, y, r, 0, Math.PI * 2); ctx!.fill();
-      }
+      const target = PAL[state] || PAL.listening;
+      for (let j = 0; j < 2; j++) for (let k = 0; k < 3; k++) col[j][k] = lerp(col[j][k], target[j][k], 0.06);
+      const spinT = state === "thinking" || state === "connecting" ? 0.9 : state === "speaking" ? 0.35 : state === "hearing" ? 0.22 : state === "muted" || state === "off" ? 0.04 : 0.1;
+      spin = lerp(spin, spinT, 0.03);
+      rotY += spin / 60 + P.vy / 6; P.vy *= 0.955;
+      rotX = lerp(rotX, 0.35 + Math.sin(t * 0.3) * 0.12, 0.02);
+      const hov = P.over && !P.down ? Math.max(0, 1 - Math.hypot(P.x - cx, P.y - cy) / (R * 1.6)) : 0;
 
-      // radial waveform ring
-      const inner = R * 1.18, maxLen = R * (small ? 0.32 : 0.42);
-      const sweep = (t * 2.4) % (Math.PI * 2);
-      ctx!.lineCap = "round"; ctx!.lineWidth = small ? 1.4 : W > 200 ? 2.2 : 1.8;
-      for (let i = 0; i < BARS; i++) {
-        const ang = (i / BARS) * Math.PI * 2 - Math.PI / 2;
-        let amp: number;
-        if (st === "thinking" || st === "connecting") {
-          const dd = Math.abs(((ang - sweep + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
-          amp = Math.max(0.06, 1 - dd / 0.9) * 0.7;
-        } else {
-          const n = 0.5 + 0.5 * Math.sin(t * (3 + seeds[i] * 4) + i * 0.9) * Math.sin(t * 1.3 + i * 0.37);
-          amp = 0.07 + smooth * seeds[i] * (0.4 + 0.9 * n);
+      ctx!.clearRect(0, 0, W, H);
+      // ambient glow
+      const gl = ctx!.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * (2.1 + smooth * 0.6 + hov * 0.2));
+      gl.addColorStop(0, rgba(col[0], 0.22 + smooth * 0.2 + hov * 0.05));
+      gl.addColorStop(0.5, rgba(col[1], 0.06 + smooth * 0.06));
+      gl.addColorStop(1, "rgba(255,255,255,0)");
+      ctx!.fillStyle = gl; ctx!.fillRect(0, 0, W, H);
+
+      const amp = state === "listening" ? 0.035 + Math.sin(t * 1.3) * 0.015 : state === "thinking" || state === "connecting" ? 0.08 : 0.05 + smooth * 0.42;
+      const sy = Math.sin(rotY), cyy = Math.cos(rotY), sx = Math.sin(rotX), cxx = Math.cos(rotX);
+      const f = 2.6, hovR = R * 0.5;
+      for (const b of batch) b.length = 0;
+      for (const p of pts) {
+        const n = Math.sin(p.x * 3.1 + t * 1.4 + p.k) * 0.5 + Math.sin(p.y * 4.3 - t * 1.1) * 0.3 + Math.sin(p.z * 5.7 + t * 2.3) * 0.2;
+        let d = 1 + n * amp + (state === "thinking" ? Math.sin(p.y * 10 + t * 6) * 0.025 : 0);
+        if (active) d += bands[(p.s * 60) | 0] * 0.22 * (0.5 + p.s);
+        const x = p.x * d, y = p.y * d, z = p.z * d;
+        const x1 = x * cyy - z * sy, z1 = x * sy + z * cyy;
+        const y1 = y * cxx - z1 * sx, z2 = y * sx + z1 * cxx;
+        const sc = f / (f + z2);
+        let px = cx + x1 * R * sc, py = cy + y1 * R * sc;
+        const depth = (1 - z2) / 2;
+        let a = (0.1 + depth * 0.75) * (0.6 + smooth * 0.6), lift = 0;
+        if (hov > 0 && depth > 0.4) {
+          const ddx = P.x - px, ddy = P.y - py, dd = Math.hypot(ddx, ddy);
+          if (dd < hovR) { lift = (1 - dd / hovR) * hov; px += (ddx / (dd + 1)) * lift * R * 0.18; py += (ddy / (dd + 1)) * lift * R * 0.18; a += lift * 0.5; }
         }
-        bars[i] += (amp - bars[i]) * 0.25;
-        const len = 2 + bars[i] * maxLen;
-        const warm = st === "speaking" && i % 5 === 0;
-        ctx!.strokeStyle = rgba(warm ? p.b : mix(p.b, p.a, (Math.sin(ang * 2 + t) + 1) / 2), 0.35 + bars[i] * 0.65);
-        const cx = Math.cos(ang), sn = Math.sin(ang);
-        ctx!.beginPath(); ctx!.moveTo(C + cx * inner, C + sn * inner); ctx!.lineTo(C + cx * (inner + len), C + sn * (inner + len)); ctx!.stroke();
+        const sz = (0.7 + depth * 1.9 + p.s * 0.6 + lift * 1.4) * dpr * (small ? 0.8 : 1.08);
+        const al = Math.min(1, a * 1.05 + 0.05);
+        batch[(depth > 0.55 ? 0 : NB_A) + Math.min(NB_A - 1, (al * NB_A) | 0)].push(px - sz / 2, py - sz / 2, sz);
       }
-      if (st === "error") { ctx!.strokeStyle = rgba(PAL.error.a, 0.8); ctx!.lineWidth = 2; ctx!.beginPath(); ctx!.arc(C, C, inner + maxLen * 0.6, 0, Math.PI * 2); ctx!.stroke(); }
-
-      if (!reduce && visible) raf = requestAnimationFrame(draw);
+      for (let bi = 0; bi < batch.length; bi++) {
+        const b = batch[bi]; if (!b.length) continue;
+        ctx!.fillStyle = rgba(deep(bi < NB_A ? col[0] : col[1]), ((bi % NB_A) + 0.5) / NB_A);
+        ctx!.beginPath();
+        for (let i = 0; i < b.length; i += 3) ctx!.rect(b[i], b[i + 1], b[i + 2], b[i + 2]);
+        ctx!.fill();
+      }
+      // core light
+      const core = ctx!.createRadialGradient(cx - R * 0.2, cy - R * 0.25, 0, cx, cy, R * (0.95 + smooth * 0.25));
+      core.addColorStop(0, rgba(col[0], 0.12 + smooth * 0.16 + hov * 0.05));
+      core.addColorStop(0.35, rgba(col[0], (0.1 + smooth * 0.12) * 0.7));
+      core.addColorStop(1, "rgba(255,255,255,0)");
+      ctx!.fillStyle = core; ctx!.beginPath(); ctx!.arc(cx, cy, R * 1.25, 0, 6.29); ctx!.fill();
+      // frequency halo
+      const r0 = R * 1.42;
+      for (let i = 0; i < NB; i++) {
+        const ang = (i / NB) * 6.283 - 1.5708 + rotY * 0.15;
+        let v = bands[3 + ((((i < NB / 2 ? i : NB - i) * 1.2) | 0) % 60)];
+        v = Math.max(v, state === "listening" || state === "muted" || state === "off" ? 0.03 + (Math.sin(t * 2 + i * 0.3) + 1) * 0.015 : state === "thinking" || state === "connecting" ? (Math.sin(t * 8 - i * 0.4) + 1) * 0.06 : 0.02);
+        const len = R * (0.04 + v * 0.55);
+        ctx!.strokeStyle = rgba(deep(i % 2 ? col[0] : col[1]), 0.25 + v * 0.7); ctx!.lineWidth = (small ? 1.1 : 1.6) * dpr;
+        ctx!.beginPath(); ctx!.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
+        ctx!.lineTo(cx + Math.cos(ang) * (r0 + len), cy + Math.sin(ang) * (r0 + len)); ctx!.stroke();
+      }
+      // orbit rings
+      if (!small) for (let k = 0; k < 3; k++) {
+        ctx!.strokeStyle = rgba(deep(col[k % 2]), 0.16 + (state === "thinking" ? 0.2 : 0) + smooth * 0.1 + hov * 0.06); ctx!.lineWidth = 1 * dpr;
+        ctx!.beginPath(); ctx!.ellipse(cx, cy, R * (1.6 + k * 0.18), R * (0.42 + k * 0.1), rotY * (k % 2 ? -1 : 1) * 0.4 + k, 0, 6.29); ctx!.stroke();
+      }
+      // thinking arcs
+      if (state === "thinking" || state === "connecting") for (let k = 0; k < 3; k++) {
+        const a0 = t * (2 + k * 0.7) + k * 2.1;
+        ctx!.strokeStyle = rgba(col[k % 2], 0.85); ctx!.lineWidth = 2.2 * dpr;
+        ctx!.beginPath(); ctx!.arc(cx, cy, R * (1.3 + k * 0.06), a0, a0 + 1.1); ctx!.stroke();
+      }
+      if (state === "error") { ctx!.strokeStyle = rgba(col[0], 0.7); ctx!.lineWidth = 2.5 * dpr; ctx!.beginPath(); ctx!.arc(cx, cy, R * 1.3, 0, 6.29); ctx!.stroke(); }
+      // sparks
+      for (const s of sparks) {
+        s.a += (s.v * (state === "thinking" ? 2.4 : 1)) / 60;
+        const rr = R * s.r * (1 + smooth * 0.2), x = cx + Math.cos(s.a) * rr, y = cy + Math.sin(s.a) * rr * 0.45 + s.y * R;
+        ctx!.fillStyle = rgba(deep(col[s.s > 0.5 ? 0 : 1]), 0.35 + s.s * 0.4); ctx!.fillRect(x, y, 1.6 * dpr, 1.6 * dpr);
+      }
+      cv!.style.cursor = P.down ? "grabbing" : hov > 0.05 ? "grab" : "default";
+      if (reduce) cancelAnimationFrame(raf);
     }
-    raf = requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(raf); io.disconnect(); };
+    raf = requestAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(raf); io.disconnect();
+      cv.removeEventListener("pointerenter", onEnter); cv.removeEventListener("pointerleave", onLeave);
+      cv.removeEventListener("pointerdown", onDown); window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp);
+    };
   }, [size]);
 
   return (
-    <canvas ref={ref} role="img" aria-label={label || `Vani is ${state}`} className={cn("block shrink-0", className)} style={{ width: size, height: size }} />
+    <canvas ref={ref} role="img" aria-label={label || `Vani is ${state}`} className={cn("block shrink-0 touch-none", className)} style={{ width: size, height: size }} />
   );
 }
 

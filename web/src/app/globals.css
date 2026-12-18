@@ -53,17 +53,34 @@ body::before {
   content: "";
   position: fixed;
   inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(10, 42, 102, .045) 1px, transparent 1px) 0 0 / 64px 64px,
+    linear-gradient(90deg, rgba(10, 42, 102, .045) 1px, transparent 1px) 0 0 / 64px 64px,
+    radial-gradient(1200px 700px at 50% 120%, #e3f6f4 0%, transparent 60%),
+    linear-gradient(180deg, #f2f8fb 0%, #f4f6f3 100%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 35%, rgba(0,0,0,.75) 90%);
+  mask-image: radial-gradient(ellipse at 50% 40%, #000 35%, rgba(0,0,0,.75) 90%);
+}
+/* Sakala-style aurora: three soft blobs drifting slowly behind everything */
+body::after {
+  content: "";
+  position: fixed;
+  inset: -20vmax;
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(60% 45% at 12% 0%, color-mix(in srgb, #00baf2 16%, transparent), transparent 70%),
-    radial-gradient(50% 40% at 88% 8%, color-mix(in srgb, #12b886 14%, transparent), transparent 70%),
-    radial-gradient(45% 40% at 70% 100%, color-mix(in srgb, #6b5bd6 9%, transparent), transparent 70%),
-    linear-gradient(color-mix(in srgb, var(--ink) 4%, transparent) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(90deg, color-mix(in srgb, var(--ink) 4%, transparent) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(180deg, #f3f8fa 0%, #f5f4ef 60%);
-  mask-image: radial-gradient(120% 100% at 50% 0%, #000 55%, rgba(0,0,0,.55));
+    radial-gradient(35vmax 35vmax at 15% 10%, rgba(0, 186, 242, .20), transparent 62%),
+    radial-gradient(30vmax 30vmax at 85% 15%, rgba(18, 184, 134, .16), transparent 62%),
+    radial-gradient(28vmax 28vmax at 60% 95%, rgba(107, 91, 214, .10), transparent 62%);
+  animation: satark-drift 26s ease-in-out infinite alternate;
 }
+@keyframes satark-drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(5vw, 3vw, 0) scale(1.1); }
+}
+@media (prefers-reduced-motion: reduce) { body::after { animation: none; } }
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;

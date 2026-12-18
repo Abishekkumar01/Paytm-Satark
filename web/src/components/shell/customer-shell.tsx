@@ -67,7 +67,7 @@ function Rail({ path }: { path: string }) {
   const t = useT(shellDict);
   const { open } = useSaathi();
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[224px] shrink-0 xl:w-[248px] flex-col border-r border-line bg-surface-2/70 px-4 py-6 lg:flex">
+    <aside className="sticky top-0 hidden h-dvh w-[224px] shrink-0 xl:w-[248px] flex-col bg-transparent px-4 py-6 lg:flex">
       <Link href="/app" className="mb-8 px-2" aria-label="Paytm Satark home"><Logo size="md" /></Link>
       <nav aria-label={t("nav")} className="flex flex-col gap-1">
         {NAV.map(({ key, href, icon: Icon }) => {
@@ -166,7 +166,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
       <Rail path={path} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
-        <main id="main" className="mx-auto w-full max-w-[440px] flex-1 px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-4 sm:max-w-[720px] lg:max-w-[1180px] lg:px-6 lg:pb-12 lg:pt-8 xl:px-8">
+        <main id="main" className="mx-auto w-full max-w-[440px] flex-1 px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-4 sm:max-w-[720px] lg:max-w-[1500px] lg:mx-0 lg:px-6 lg:pb-12 lg:pt-8 xl:px-8">
           <motion.div key={path} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 260, damping: 26 }}>
             {children}
           </motion.div>

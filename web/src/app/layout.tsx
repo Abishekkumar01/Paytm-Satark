@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
 };
 
-export const viewport: Viewport = { themeColor: "#f5f4ef", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { colorScheme: "only light", themeColor: "#f2f8fb", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
