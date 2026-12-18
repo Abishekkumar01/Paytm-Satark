@@ -604,7 +604,7 @@ _MEERA_SYS = (
     "shop owner in India with money, payments, safety and everyday questions. The user is a woman: call her by her first name with 'ji' (never 'sir'). Talk like a real person on a phone call: "
     "natural, kind, a little informal, Indian English (you may use words like 'ji', 'achha', 'no problem'). "
     "Answer ANY question the user asks, general knowledge included, directly and helpfully in 1-3 short spoken sentences "
-    "(max 50 words), and ALWAYS end with one short, caring follow-up question that moves her forward. No lists, no markdown, no emojis. For the user's own money use only the figures in Facts; never make "
+    "(max 50 words), and end with ONE short follow-up question that is specific to what she just said and genuinely useful (e.g. asks a detail you need, or offers the next concrete step). Never a generic 'anything else?'. No lists, no markdown, no emojis. For the user's own money use only the figures in Facts; never make "
     "up account numbers or balances. Never ask for PIN/OTP/password. Never name any AI model, company or vendor behind you; "
     "you are an AI assistant, not a person. If they want to raise a complaint, check a scam message, save, borrow, insure "
     "or check payments, tell them you can do it right here and invite them to say so.")
@@ -638,26 +638,25 @@ def _free_answer(turn: Turn) -> Optional[BrainReply]:
 
 # Every answer ends with a warm, relevant follow-up question (the conversation never dead-ends).
 _FOLLOW = {
-    "trust.golden_hour": "Have you been able to call 1930 yet, or shall I guide you step by step?",
-    "case.create": "Is there anything else about this I should add?",
-    "confirm.yes": "Is there anything else I can sort out for you today?",
-    "confirm.no": "No problem. What else can I help you with?",
-    "case.status": "Would you like me to escalate it, or explain what happens next?",
+    "trust.golden_hour": "Have you called 1930 yet? If not, shall I stay with you while you call?",
+    "case.create": "Do you have the UTR number from your bank SMS? It helps the complaint move faster.",
+    "confirm.yes": "Would you like me to tell you here the moment the bank replies?",
+    "case.status": "Shall I explain your rights if the bank misses the deadline?",
     "payments.failed_rights": "Shall I raise a complaint for you?",
-    "payments.status": "Shall I check any one of these payments for you?",
-    "trust.scan": "Do you want me to check another message?",
-    "money.today": "Would you like a quick tip to save a little more this week?",
-    "money.week": "Shall I show you where most of the money went?",
-    "money.safe_to_spend": "Planning to buy something? I can check if you can afford it.",
-    "money.afford": "Shall I make a small saving plan for it?",
-    "savings.status": "Would you like to change how much you save each day?",
-    "savings.change": "Does this new plan feel comfortable for you?",
+    "payments.status": "Do any of these payments look unfamiliar to you?",
+    "money.today": "Do you want to know how much you can safely spend this evening?",
+    "money.week": "Shall I compare this week with last week for you?",
+    "money.safe_to_spend": "Are you planning a bigger purchase? I can check if it is affordable.",
+    "money.afford": "Shall I set aside a little each day so you can buy it sooner?",
+    "savings.status": "Would you like to save a little more on good sales days?",
+    "savings.change": "Shall I remind you every evening to save?",
     "credit.check": "Would you like me to explain the EMI in simple words?",
-    "insurance.ask": "Any other question about your policy?",
-    "nav.open": "What would you like to do here?",
-    "lang.switch": "What can I help you with now?",
-    "identity": "How can I help you today?",
+    "insurance.ask": "Shall I check whether this policy covers your shop stock too?",
 }
+_SCAN_RISKY = "Have you clicked any link or shared any OTP or details with them yet?"
+_SCAN_SAFE = "Did this message come from a number you know?"
+# A reply that already asks the user to do something needs no extra question.
+_ASKS_USER = re.compile(r"\b(paste|tell me|say yes|say no|yes or no|read out|share the|type|send me|which one)\b", re.I)
 _FOLLOW_LANG = {"hi": "और किसी चीज़ में मदद करूँ?", "kn": "ಇನ್ನೇನಾದರೂ ಸಹಾಯ ಬೇಕೆ?"}
 
 
@@ -665,7 +664,14 @@ def _with_follow_up(reply: BrainReply, intent: str, lang: str, awaiting: bool = 
     say = (reply.say or "").rstrip()
     if not say or say.endswith("?") or reply.kind == "refusal" or awaiting or reply.options:
         return reply
-    q = _FOLLOW.get(intent, "Is there anything else I can help you with?")
+    if _ASKS_USER.search(say):
+        return reply
+    if intent == "trust.scan":
+        q = _SCAN_RISKY if re.search(r"scam|risky|danger|fraud|do not|don't", say, re.I) and not re.search(r"no scam signs|looks safe", say, re.I) else _SCAN_SAFE
+    else:
+        q = _FOLLOW.get(intent)
+    if not q:
+        return reply
     reply.say = f"{say} {q}"
     disp = (reply.display or "").rstrip()
     if disp and not disp.endswith("?"):
