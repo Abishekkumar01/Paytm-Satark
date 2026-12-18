@@ -1,0 +1,73 @@
+import type { Dict } from "@/lib/i18n";
+
+type K =
+  | "eyebrow" | "h1a" | "h1b" | "value" | "p1t" | "p1d" | "p2t" | "p2d" | "p3t" | "p3d" | "step" | "of" | "s1t" | "s1d"
+  | "s2t" | "s2d" | "s3t" | "s3d" | "next" | "back" | "enter" | "console" | "footer" | "persona" | "biz" | "place"
+  | "langs" | "income" | "incomeV" | "pain" | "painV" | "c1" | "c1d" | "c2" | "c2d" | "c3" | "c3d" | "required"
+  | "optional" | "stat1" | "stat1d" | "stat2" | "stat2d" | "stat3" | "stat3d";
+
+export const landingDict: Dict<K> = {
+  en: {
+    eyebrow: "A trust-first money companion", h1a: "Pay aware.", h1b: "Pay safe.",
+    value: "Paytm Satark watches every QR payment for women who run small businesses. It knows your rights, catches scams, and tells you what you can safely spend, in your language and by voice.",
+    p1t: "See your rights", p1d: "A live RBI clock on every failed payment, and the ₹100/day you are owed after it.",
+    p2t: "Talk, don't tap", p2d: "Vani listens in Kannada, Hindi or English and finishes the job for you.",
+    p3t: "Money that fits your week", p3d: "Safe-to-spend that never counts money that hasn't arrived.",
+    step: "Step", of: "of", s1t: "Choose your language", s1d: "You can change it any time.",
+    s2t: "Meet Lakshmi", s2d: "This demo runs as Lakshmi, with synthetic data.",
+    s3t: "Before we begin", s3d: "A quick word on how this demo works.",
+    next: "Continue", back: "Back", enter: "Enter demo", console: "Support console",
+    footer: "Concept demo · synthetic data · not an official Paytm product",
+    persona: "Lakshmi Devi, 38", biz: "Lakshmi Tiffin Centre", place: "Jayanagar, Bengaluru", langs: "Speaks Kannada, Hindi, some English",
+    income: "Income", incomeV: "30–50 QR payments a day, irregular", pain: "Right now", painV: "₹2,000 stuck in a failed payment",
+    c1: "I understand this uses synthetic data", c1d: "No real accounts, people or money are involved.",
+    c2: "Allow the microphone for Vani", c2d: "Only while you talk. You can type instead.",
+    c3: "I agree to the privacy note", c3d: "Every action is logged in an audit trail you can see.",
+    required: "Required", optional: "Optional",
+    stat1: "T+1", stat1d: "deadline to reverse a failed UPI debit",
+    stat2: "₹100/day", stat2d: "owed to you after that",
+    stat3: "2 hrs", stat3d: "the golden hour to report fraud on 1930",
+  },
+  hi: {
+    eyebrow: "भरोसे पर बना पैसों का वाणी", h1a: "सतर्क होकर पे करें।", h1b: "सुरक्षित पे करें।",
+    value: "Paytm Satark छोटा कारोबार चलाने वाली महिलाओं के हर QR भुगतान पर नज़र रखता है। यह आपके अधिकार जानता है, धोखाधड़ी पकड़ता है, और बताता है कि आप कितना सुरक्षित खर्च कर सकती हैं, आपकी भाषा में और आवाज़ से।",
+    p1t: "अपने अधिकार देखें", p1d: "हर फेल भुगतान पर RBI की लाइव घड़ी, और उसके बाद आपको मिलने वाले ₹100 रोज़।",
+    p2t: "बोलिए, टैप नहीं", p2d: "वाणी कन्नड़, हिंदी या अंग्रेज़ी में सुनता है और आपका काम पूरा करता है।",
+    p3t: "पैसा जो आपके हफ़्ते में फिट हो", p3d: "सुरक्षित खर्च, जिसमें न आया पैसा कभी नहीं गिना जाता।",
+    step: "चरण", of: "में से", s1t: "अपनी भाषा चुनें", s1d: "आप इसे कभी भी बदल सकती हैं।",
+    s2t: "लक्ष्मी से मिलिए", s2d: "यह डेमो लक्ष्मी के रूप में नमूना डेटा के साथ चलता है।",
+    s3t: "शुरू करने से पहले", s3d: "यह डेमो कैसे काम करता है, संक्षेप में।",
+    next: "आगे बढ़ें", back: "पीछे", enter: "डेमो शुरू करें", console: "सपोर्ट कंसोल",
+    footer: "कॉन्सेप्ट डेमो · नमूना डेटा · Paytm का आधिकारिक प्रोडक्ट नहीं",
+    persona: "लक्ष्मी देवी, 38", biz: "लक्ष्मी टिफ़िन सेंटर", place: "जयनगर, बेंगलुरु", langs: "कन्नड़, हिंदी और थोड़ी अंग्रेज़ी बोलती हैं",
+    income: "आमदनी", incomeV: "रोज़ 30–50 QR भुगतान, अनियमित", pain: "अभी", painV: "₹2,000 एक फेल भुगतान में अटके हैं",
+    c1: "मैं समझती हूँ कि इसमें नमूना डेटा है", c1d: "कोई असली खाता, व्यक्ति या पैसा शामिल नहीं है।",
+    c2: "वाणी के लिए माइक्रोफ़ोन की अनुमति दें", c2d: "सिर्फ़ जब आप बोलें। आप टाइप भी कर सकती हैं।",
+    c3: "मैं प्राइवेसी नोट से सहमत हूँ", c3d: "हर कदम एक ऑडिट लॉग में दर्ज होता है जिसे आप देख सकती हैं।",
+    required: "ज़रूरी", optional: "वैकल्पिक",
+    stat1: "T+1", stat1d: "फेल UPI डेबिट लौटाने की समय-सीमा",
+    stat2: "₹100/दिन", stat2d: "उसके बाद आपको मिलना चाहिए",
+    stat3: "2 घंटे", stat3d: "1930 पर धोखाधड़ी बताने का गोल्डन आवर",
+  },
+  kn: {
+    eyebrow: "ನಂಬಿಕೆಯ ಮೇಲೆ ನಿಂತ ಹಣದ ಸಂಗಾತಿ", h1a: "ಎಚ್ಚರದಿಂದ ಪಾವತಿಸಿ.", h1b: "ಸುರಕ್ಷಿತವಾಗಿ ಪಾವತಿಸಿ.",
+    value: "ಸಣ್ಣ ವ್ಯಾಪಾರ ನಡೆಸುವ ಮಹಿಳೆಯರ ಪ್ರತಿಯೊಂದು QR ಪಾವತಿಯನ್ನು Paytm Satark ಗಮನಿಸುತ್ತದೆ. ನಿಮ್ಮ ಹಕ್ಕುಗಳನ್ನು ತಿಳಿದಿದೆ, ವಂಚನೆಗಳನ್ನು ಹಿಡಿಯುತ್ತದೆ, ಮತ್ತು ನೀವು ಎಷ್ಟು ಸುರಕ್ಷಿತವಾಗಿ ಖರ್ಚು ಮಾಡಬಹುದು ಎಂದು ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ, ಧ್ವನಿಯಲ್ಲಿ ಹೇಳುತ್ತದೆ.",
+    p1t: "ನಿಮ್ಮ ಹಕ್ಕುಗಳನ್ನು ನೋಡಿ", p1d: "ಪ್ರತಿ ವಿಫಲ ಪಾವತಿಗೆ RBI ಲೈವ್ ಗಡಿಯಾರ, ನಂತರ ನಿಮಗೆ ಸಿಗಬೇಕಾದ ದಿನಕ್ಕೆ ₹100.",
+    p2t: "ಮಾತನಾಡಿ, ಟ್ಯಾಪ್ ಬೇಡ", p2d: "ವಾಣಿ ಕನ್ನಡ, ಹಿಂದಿ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಕೇಳಿ ನಿಮ್ಮ ಕೆಲಸ ಮುಗಿಸುತ್ತದೆ.",
+    p3t: "ನಿಮ್ಮ ವಾರಕ್ಕೆ ಹೊಂದುವ ಹಣ", p3d: "ಇನ್ನೂ ಬಾರದ ಹಣವನ್ನು ಎಂದಿಗೂ ಎಣಿಸದ ಸುರಕ್ಷಿತ ಖರ್ಚು.",
+    step: "ಹಂತ", of: "ರಲ್ಲಿ", s1t: "ನಿಮ್ಮ ಭಾಷೆ ಆರಿಸಿ", s1d: "ಯಾವಾಗ ಬೇಕಾದರೂ ಬದಲಿಸಬಹುದು.",
+    s2t: "ಲಕ್ಷ್ಮಿಯನ್ನು ಭೇಟಿಯಾಗಿ", s2d: "ಈ ಡೆಮೊ ಲಕ್ಷ್ಮಿಯಾಗಿ, ಮಾದರಿ ಡೇಟಾದೊಂದಿಗೆ ನಡೆಯುತ್ತದೆ.",
+    s3t: "ಪ್ರಾರಂಭಿಸುವ ಮೊದಲು", s3d: "ಈ ಡೆಮೊ ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ ಎಂಬ ಒಂದು ಮಾತು.",
+    next: "ಮುಂದುವರಿಸಿ", back: "ಹಿಂದೆ", enter: "ಡೆಮೊ ಪ್ರವೇಶಿಸಿ", console: "ಸಪೋರ್ಟ್ ಕನ್ಸೋಲ್",
+    footer: "ಕಾನ್ಸೆಪ್ಟ್ ಡೆಮೊ · ಮಾದರಿ ಡೇಟಾ · Paytm ನ ಅಧಿಕೃತ ಉತ್ಪನ್ನವಲ್ಲ",
+    persona: "ಲಕ್ಷ್ಮಿ ದೇವಿ, 38", biz: "ಲಕ್ಷ್ಮಿ ಟಿಫಿನ್ ಸೆಂಟರ್", place: "ಜಯನಗರ, ಬೆಂಗಳೂರು", langs: "ಕನ್ನಡ, ಹಿಂದಿ, ಸ್ವಲ್ಪ ಇಂಗ್ಲಿಷ್ ಮಾತನಾಡುತ್ತಾರೆ",
+    income: "ಆದಾಯ", incomeV: "ದಿನಕ್ಕೆ 30–50 QR ಪಾವತಿಗಳು, ಅನಿಯಮಿತ", pain: "ಈಗ", painV: "₹2,000 ವಿಫಲ ಪಾವತಿಯಲ್ಲಿ ಸಿಲುಕಿದೆ",
+    c1: "ಇದು ಮಾದರಿ ಡೇಟಾ ಎಂದು ನನಗೆ ಅರ್ಥವಾಗಿದೆ", c1d: "ನಿಜವಾದ ಖಾತೆ, ವ್ಯಕ್ತಿ ಅಥವಾ ಹಣ ಇಲ್ಲ.",
+    c2: "ವಾಣಿಗೆ ಮೈಕ್ರೊಫೋನ್ ಅನುಮತಿಸಿ", c2d: "ನೀವು ಮಾತನಾಡುವಾಗ ಮಾತ್ರ. ಟೈಪ್ ಕೂಡ ಮಾಡಬಹುದು.",
+    c3: "ಗೌಪ್ಯತಾ ಸೂಚನೆಗೆ ಒಪ್ಪುತ್ತೇನೆ", c3d: "ಪ್ರತಿ ಕ್ರಮವೂ ನೀವು ನೋಡಬಹುದಾದ ಆಡಿಟ್ ಲಾಗ್‌ನಲ್ಲಿ ದಾಖಲಾಗುತ್ತದೆ.",
+    required: "ಅಗತ್ಯ", optional: "ಐಚ್ಛಿಕ",
+    stat1: "T+1", stat1d: "ವಿಫಲ UPI ಡೆಬಿಟ್ ಹಿಂತಿರುಗಿಸುವ ಗಡುವು",
+    stat2: "₹100/ದಿನ", stat2d: "ಅದರ ನಂತರ ನಿಮಗೆ ಸಿಗಬೇಕು",
+    stat3: "2 ಗಂಟೆ", stat3d: "1930 ಗೆ ವಂಚನೆ ವರದಿ ಮಾಡುವ ಗೋಲ್ಡನ್ ಅವರ್",
+  },
+};

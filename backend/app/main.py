@@ -1,0 +1,180 @@
+"""FastAPI application: middleware, error envelope, routers, WebSocket events, seeding.
+
+Conventions (SPEC §4): every response carries X-Request-Id (REQ-yyyymmdd-XXXXXXXX); every
+4xx/5xx body is {"error": {id, code, message, request_id}} and is appended to logs/errors.jsonl
+(with the stack trace for 5xx), so an ERR- id shown to a user can be grepped straight to its cause.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import threading
+import traceback
+from contextlib import asynccontextmanager
+from typing import Any, Optional
+
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import func, select
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from . import audit, config
+from .db import SessionLocal, create_all, drop_all
+from .events import hub
+from .models import UserRow
+from .services import AppError
+from .util import iso, make_id, now_ist
+
+log = logging.getLogger("sajag")
+_seed_lock = threading.Lock()
+
+
+def reseed() -> None:
+    """Drop and recreate everything deterministically (used by /api/demo/reset and tests)."""
+    from .brain.core import sessions
+    from .seed import seed
+
+    with _seed_lock:
+        drop_all()
+        create_all()
+        with SessionLocal() as db:
+            seed(db)
+        sessions.clear()
+
+
+def ensure_seeded() -> None:
+    create_all()
+    with _seed_lock, SessionLocal() as db:
+        empty = (db.scalar(select(func.count()).select_from(UserRow)) or 0) == 0
+    if empty:
+        reseed()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    config.LOG_DIR.mkdir(parents=True, exist_ok=True)
+    ensure_seeded()
+    yield
+
+
+app = FastAPI(title=f"{config.APP_NAME} API", version=config.VERSION, lifespan=lifespan,
+              description=f"{config.APP_NAME} — {config.APP_TAGLINE} {config.DISCLAIMER}.")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:3100", "http://127.0.0.1:3100"],
+    allow_origin_regex=r"https?://((localhost|127\.0\.0\.1)(:\d+)?|[a-z0-9-]+\.trycloudflare\.com)",
+    allow_credentials=False, allow_methods=["*"], allow_headers=["*"],
+    expose_headers=["X-Request-Id", "X-Deduplicated"],
+)
+
+
+@app.middleware("http")
+async def request_id_mw(request: Request, call_next):
+    rid = make_id("REQ")
+    request.state.request_id = rid
+    response = await call_next(request)
+    response.headers["X-Request-Id"] = rid
+    return response
+
+
+def _error_response(request: Request, status: int, code: str, message: str, *, trace: Optional[str] = None,
+                    headers: Optional[dict[str, str]] = None, extra: Optional[dict[str, Any]] = None) -> JSONResponse:
+    rid = getattr(request.state, "request_id", None) or make_id("REQ")
+    eid = make_id("ERR")
+    entry = {"id": eid, "ts": iso(now_ist()), "source": "server", "status": status, "code": code, "message": message,
+             "method": request.method, "path": request.url.path, "request_id": rid,
+             "user": request.headers.get("X-User-Id"), "trace": trace}
+    if extra:
+        entry["details"] = extra
+    try:
+        audit.write_error(entry)
+    except OSError:  # logging must never mask the real error
+        log.exception("could not write errors.jsonl")
+    body = {"error": {"id": eid, "code": code, "message": message, "request_id": rid}}
+    if extra:
+        body["error"]["details"] = extra
+    h = {"X-Request-Id": rid, **(headers or {})}
+    return JSONResponse(status_code=status, content=body, headers=h)
+
+
+@app.exception_handler(AppError)
+async def app_error_handler(request: Request, exc: AppError):
+    return _error_response(request, exc.status, exc.code, exc.message, headers=exc.headers)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error_handler(request: Request, exc: StarletteHTTPException):
+    code = {404: "not_found", 405: "method_not_allowed", 401: "unauthorized", 403: "forbidden"}.get(exc.status_code,
+                                                                                                   "http_error")
+    msg = exc.detail if isinstance(exc.detail, str) else "Request failed."
+    if exc.status_code == 404 and msg == "Not Found":
+        msg = f"No route {request.method} {request.url.path}."
+    return _error_response(request, exc.status_code, code, msg)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_handler(request: Request, exc: RequestValidationError):
+    errs = [{"loc": [str(x) for x in e.get("loc", [])], "msg": e.get("msg", "")} for e in exc.errors()][:10]
+    first = errs[0] if errs else {"loc": [], "msg": "invalid"}
+    return _error_response(request, 422, "validation_error",
+                           f"Invalid input at {'.'.join(first['loc'][1:]) or 'body'}: {first['msg']}",
+                           extra={"fields": errs})
+
+
+@app.exception_handler(Exception)
+async def unhandled_handler(request: Request, exc: Exception):
+    log.exception("unhandled error")
+    return _error_response(request, 500, "internal",
+                           "Something went wrong on our side. Share the error id with support.",
+                           trace="".join(traceback.format_exception(type(exc), exc, exc.__traceback__))[-8000:])
+
+
+from .routers import cases as cases_router  # noqa: E402
+from .routers import core as core_router  # noqa: E402
+from .routers import ops as ops_router  # noqa: E402
+from .routers import trust as trust_router  # noqa: E402
+
+app.include_router(core_router.router)
+app.include_router(trust_router.router)
+app.include_router(cases_router.router)
+app.include_router(ops_router.router)
+
+
+@app.get("/")
+def root():
+    return {"app": config.APP_NAME, "tagline": config.APP_TAGLINE, "docs": "/docs", "health": "/api/health",
+            "note": config.DISCLAIMER}
+
+
+@app.websocket("/ws/events")
+async def ws_events(ws: WebSocket):
+    """Push {type, payload}. Customers receive only their own events; agents receive all."""
+    uid = ws.query_params.get("user") or config.DEFAULT_USER
+    with SessionLocal() as db:
+        u = db.get(UserRow, uid)
+    if not u:
+        await ws.close(code=4404)
+        return
+    await ws.accept()
+    sub = hub.subscribe(u.id, u.role == "agent")
+    await ws.send_json({"type": "hello", "payload": {"user": u.id, "role": u.role}})
+
+    async def pump():
+        while True:
+            msg = await sub.queue.get()
+            await ws.send_json(msg)
+
+    sender = asyncio.create_task(pump())
+    try:
+        while True:  # we don't expect client messages, but reading detects disconnects; "ping" gets "pong"
+            text = await ws.receive_text()
+            if text.strip().lower() == "ping":
+                await ws.send_json({"type": "pong", "payload": {}})
+    except WebSocketDisconnect:
+        pass
+    finally:
+        sender.cancel()
+        hub.unsubscribe(sub)

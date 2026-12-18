@@ -1,0 +1,13 @@
+backend/.venv/
+backend/*.db
+backend/logs/
+logs/
+qa/
+web/.next/
+web/node_modules/
+scripts/qa-tool/node_modules/
+__pycache__/
+*.pyc
+.env*
+backend/*.db-*
+*.sqlite*

@@ -1,0 +1,647 @@
+"""Vani's brain: one turn in → BrainReply out. Used by /api/chat AND /api/voice_turn.
+
+Pipeline: language detection → rule intent (closed list) → [LLM fallback only on `unknown`,
+validated against the list] → handler (deterministic numbers from app/rules) → say/display
+from i18n templates → UiOps cards → audit.
+
+Safety rules baked in: never asks for a PIN/OTP (and stops the user giving one), never names a
+model or vendor, never promises a refund (it states the legal deadline), and any state-changing
+action (complaint, savings change) needs a read-back and an explicit "yes".
+"""
+from __future__ import annotations
+
+import difflib
+import re
+import threading
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from typing import Any, Optional
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .. import audit, gh_service
+from ..ai.llm import get_llm
+from ..config import APP_NAME, IST
+from ..i18n import DIRECTION, LANG_NAMES, SCREENS, render, status_word, suggestions
+from ..models import CaseRow, GoalRow, TxnRow, UserRow, VoiceSessionRow, aware
+from ..rules import credit as credit_rules
+from ..rules import finance as fin_rules
+from ..rules import savings as sav_rules
+from ..rules.insurance import PRODUCTS, ask as policy_ask
+from ..rules.scam import scan_text
+from ..schemas import (AffordCard, BrainData, BrainReply, CardOp, CaseCard, ConfirmCard, CreditCard, GoalCard,
+                       GoldenHourCard, HighlightOp, NavigateOp, OpenSheetOp, PolicyCard, RightsCard, ScanCard,
+                       SummaryCard, SummaryPick, TxnCard, UiOps)
+from ..services import (OPEN_STATUSES, case_schema, create_case, finance_summary, goal_schema, txn_schema,
+                        user_txns, cases_by_txn)
+from ..textnum import parse_amount, parse_percent, parse_tenure_months
+from ..util import inr, make_id, mask_text, now_ist
+from .intents import INTENTS, classify, detect_lang, screen_for, target_lang
+
+
+# ------------------------------------------------------------------ session state
+@dataclass
+class SessionState:
+    session_id: str
+    user_id: str
+    lang: str = "en"
+    pending_action: Optional[dict[str, Any]] = None
+    focus_txn: Optional[str] = None
+    focus_case: Optional[str] = None
+    turns: int = 0
+    case_created: bool = False
+
+
+class SessionStore:
+    """In-memory sessions (fast path) backed by the voice_sessions table for user/lang mapping."""
+
+    def __init__(self) -> None:
+        self._s: dict[str, SessionState] = {}
+        self._lock = threading.Lock()
+
+    def get(self, db: Session, session_id: str, default_user: str) -> SessionState:
+        with self._lock:
+            st = self._s.get(session_id)
+        if st:
+            return st
+        row = db.get(VoiceSessionRow, session_id)
+        st = SessionState(session_id=session_id, user_id=row.user_id if row else default_user,
+                          lang=row.lang if row else "en")
+        with self._lock:
+            self._s.setdefault(session_id, st)
+            return self._s[session_id]
+
+    def bind(self, db: Session, session_id: str, user_id: str, lang: str) -> None:
+        row = db.get(VoiceSessionRow, session_id)
+        if row:
+            row.user_id, row.lang, row.updated_at = user_id, lang, now_ist()
+        else:
+            db.add(VoiceSessionRow(bridge_session=session_id, user_id=user_id, lang=lang, updated_at=now_ist()))
+        db.commit()
+        with self._lock:
+            st = self._s.get(session_id)
+            if st:
+                st.user_id, st.lang = user_id, lang
+            else:
+                self._s[session_id] = SessionState(session_id=session_id, user_id=user_id, lang=lang)
+
+    def clear(self) -> None:
+        with self._lock:
+            self._s.clear()
+
+
+sessions = SessionStore()
+
+
+# ------------------------------------------------------------------ reply builder
+@dataclass
+class Turn:
+    db: Session
+    user: UserRow
+    st: SessionState
+    text: str
+    lang: str
+    channel: str
+    request_id: Optional[str]
+    intent: str = "unknown"
+    ai_used: bool = False
+    ops: list = field(default_factory=list)
+
+
+def _reply(turn: Turn, key: str, *, kind: str = "data", options: Optional[list[str]] = None,
+           sugg: str = "default", **params: Any) -> BrainReply:
+    say, display = render(key, turn.lang, **params)
+    return BrainReply(
+        say=say, display=display, kind=kind, options=options or [],
+        ui=UiOps(ops=turn.ops) if turn.ops else None,
+        data=BrainData(intent=turn.intent, lang=turn.lang, session_id=turn.st.session_id, ai_used=turn.ai_used,
+                       turn_id=make_id("TRN"), suggestions=suggestions(sugg, turn.lang), display=display,
+                       focus_txn_id=turn.st.focus_txn, focus_case_id=turn.st.focus_case))
+
+
+def _spoken_id(case_id: str) -> str:
+    return case_id.replace("-", " ")
+
+
+def _txn_params(t: TxnRow, lang: str) -> dict[str, Any]:
+    return {"m_amount": t.amount, "cp": t.counterparty, "d_when": aware(t.created_at),
+            "dir_en": DIRECTION[t.direction]["en"], "dir_hi": DIRECTION[t.direction]["hi"],
+            "dir_kn": DIRECTION[t.direction]["kn"], "status_en": status_word(t.status, "en"),
+            "status_hi": status_word(t.status, "hi"), "status_kn": status_word(t.status, "kn")}
+
+
+# ------------------------------------------------------------------ entity helpers
+def _match_name(text: str, txns: list[TxnRow]) -> Optional[str]:
+    names = {t.counterparty for t in txns if t.counterparty != "Walk-in customer"}
+    words = [w for w in re.findall(r"[a-z]{3,}", text.lower()) if w not in {"the", "payment", "money", "from", "failed",
+                                                                             "rupees", "paid", "sent", "did", "pay"}]
+    best, best_score = None, 0.0
+    for n in names:
+        toks = re.findall(r"[a-z]{3,}", n.lower())
+        for w in words:
+            for tk in toks:
+                s = difflib.SequenceMatcher(None, w, tk).ratio()
+                if s > best_score and s >= 0.8:
+                    best, best_score = n, s
+    return best
+
+
+def _find_txn(turn: Turn, *, failed_only: bool = False, statuses: Optional[set[str]] = None) -> Optional[TxnRow]:
+    txns = user_txns(turn.db, turn.user.id)
+    m = re.search(r"\bTXN-\d{4,6}\b", turn.text, re.I)
+    if m:
+        return next((t for t in txns if t.id == m.group(0).upper()), None)
+    amount = parse_amount(turn.text)
+    name = _match_name(turn.text, txns)
+    cands = [t for t in txns if (not statuses or t.status in statuses)]
+    if failed_only:
+        cands = [t for t in cands if t.status == "failed" or (t.status == "pending" and t.direction == "out")]
+    if amount:
+        cands = [t for t in cands if abs(t.amount - amount) < 0.5]
+    if name:
+        cands = [t for t in cands if t.counterparty == name]
+    if not (amount or name or failed_only or statuses):
+        return None
+    if failed_only and not (amount or name):
+        debited = [t for t in cands if t.debited]
+        cands = debited or cands
+    return max(cands, key=lambda t: aware(t.created_at)) if cands else None
+
+
+# ------------------------------------------------------------------ handlers
+def h_failed_rights(turn: Turn) -> BrainReply:
+    t = _find_txn(turn, failed_only=True)
+    if not t and turn.st.focus_txn:
+        t = turn.db.get(TxnRow, turn.st.focus_txn)
+    if not t:
+        if parse_amount(turn.text) or _match_name(turn.text, user_txns(turn.db, turn.user.id)):
+            return _reply(turn, "txn_none", kind="clarification")
+        return _reply(turn, "no_failed", sugg="money")
+    case = cases_by_txn(turn.db, [t.id]).get(t.id)
+    tx = txn_schema(t, case)
+    turn.st.focus_txn = t.id
+    turn.ops.append(CardOp(card=TxnCard(txn=tx)) if not tx.rights else CardOp(card=RightsCard(rights=tx.rights, txn=tx)))
+    turn.ops.append(NavigateOp(route=f"/app/payments/{t.id}"))
+    p = _txn_params(t, turn.lang)
+    if t.direction == "out" and t.status == "failed" and not t.debited:
+        return _reply(turn, "rights_not_debited", sugg="money", **p)
+    if tx.rights and tx.rights.state == "resolved" or t.status == "reversed":
+        return _reply(turn, "rights_resolved", sugg="money", **p)
+    if t.direction == "in" and tx.rights:
+        return _reply(turn, "pending_in", d_deadline=datetime.fromisoformat(tx.rights.deadline_at), **p)
+    if not tx.rights:
+        return _reply(turn, "txn_found", **p)
+    turn.st.pending_action = {"type": "offer_case", "txn_id": t.id}
+    deadline = datetime.fromisoformat(tx.rights.deadline_at)
+    key = "rights_breached" if tx.rights.state == "breached" else "rights_within"
+    return _reply(turn, key, kind="clarification", options=["yes", "no"], sugg="rights", d_deadline=deadline,
+                  m_comp=tx.rights.compensation_accrued, **p)
+
+
+def _case_readback(turn: Turn, t: Optional[TxnRow], category: str, description: str) -> BrainReply:
+    if t:
+        existing = turn.db.scalars(select(CaseRow).where(CaseRow.user_id == turn.user.id, CaseRow.txn_id == t.id,
+                                                         CaseRow.status.in_(OPEN_STATUSES))).first()
+        if existing:
+            return _dedupe_reply(turn, existing)
+    turn.st.pending_action = {"type": "case.create", "txn_id": t.id if t else None, "category": category,
+                              "description": description}
+    lines = ([f"Payment: {inr(t.amount)} to {t.counterparty}", f"Transaction: {t.id}",
+              f"Date: {aware(t.created_at):%d %b %Y, %I:%M %p}"] if t else []) + \
+            [f"Type: {category.replace('_', ' ')}", f"Your words: “{description[:140]}”"]
+    turn.ops.append(CardOp(card=ConfirmCard(title="Raise this complaint?", lines=lines,
+                                            confirm_text={"hi": "हाँ, दर्ज करो", "kn": "ಹೌದು, ದಾಖಲಿಸಿ"}.get(turn.lang, "Yes, raise it"),
+                                            cancel_text={"hi": "नहीं", "kn": "ಬೇಡ"}.get(turn.lang, "No"))))
+    if t:
+        return _reply(turn, "case_readback", kind="clarification", options=["yes", "no"], sugg="confirm",
+                      **_txn_params(t, turn.lang))
+    return _reply(turn, "case_readback_generic", kind="clarification", options=["yes", "no"], sugg="confirm",
+                  desc=description[:140])
+
+
+def _dedupe_reply(turn: Turn, c: CaseRow) -> BrainReply:
+    turn.st.pending_action = None
+    turn.st.focus_case = c.id
+    turn.ops.append(CardOp(card=CaseCard(case=case_schema(turn.db, c))))
+    turn.ops.append(NavigateOp(route=f"/app/cases/{c.id}"))
+    return _reply(turn, "case_dedupe", sugg="case", case_id=c.id, case_id_spoken=_spoken_id(c.id),
+                  status_en=status_word(c.status, "en"), status_hi=status_word(c.status, "hi"),
+                  status_kn=status_word(c.status, "kn"))
+
+
+def _category_for(t: Optional[TxnRow], text: str) -> str:
+    if t:
+        if t.direction == "out" and t.debited and t.status in {"failed", "pending"}:
+            return "failed_debit"
+        if t.direction == "in" and t.status == "pending":
+            return "pending_receipt"
+    if re.search(r"wrong (number|upi|person|account)|galat|by mistake|tappu", text, re.I):
+        return "wrong_transfer"
+    if re.search(r"refund", text, re.I):
+        return "refund"
+    return "other"
+
+
+def h_case_create(turn: Turn) -> BrainReply:
+    t = _find_txn(turn, failed_only=True)
+    if not t and turn.st.focus_txn:
+        t = turn.db.get(TxnRow, turn.st.focus_txn)
+    if not t and not parse_amount(turn.text):
+        # most recent failed-and-debited payment without an open case is the obvious candidate
+        txns = [x for x in user_txns(turn.db, turn.user.id) if x.direction == "out" and x.debited and x.status == "failed"]
+        if txns:
+            t = max(txns, key=lambda x: aware(x.created_at))
+    if t:
+        cat = _category_for(t, turn.text)
+        desc = turn.text if len(turn.text.split()) > 4 else \
+            f"My {inr(t.amount)} payment to {t.counterparty} on {aware(t.created_at):%d %b} failed but the money was debited." \
+            if cat == "failed_debit" else f"Problem with {t.id} ({inr(t.amount)}, {t.counterparty})."
+        return _case_readback(turn, t, cat, desc)
+    words = re.sub(r"\b(raise|file|lodge|register|make|open|a|the|complaint|case|please|i want to|complain)\b", " ",
+                   turn.text, flags=re.I)
+    if len(words.split()) < 3:
+        turn.st.pending_action = {"type": "await_case_text"}
+        return _reply(turn, "case_ask_what", kind="clarification", sugg="case")
+    return _case_readback(turn, None, _category_for(None, turn.text), turn.text.strip())
+
+
+def _do_create_case(turn: Turn, pa: dict[str, Any]) -> BrainReply:
+    c, dedup = create_case(turn.db, turn.user, txn_id=pa.get("txn_id"), category=pa["category"],
+                           description=pa["description"], channel=turn.channel, request_id=turn.request_id)
+    turn.st.pending_action = None
+    if dedup:
+        return _dedupe_reply(turn, c)
+    turn.st.case_created = True
+    turn.st.focus_case = c.id
+    turn.ops.append(CardOp(card=CaseCard(case=case_schema(turn.db, c))))
+    turn.ops.append(NavigateOp(route=f"/app/cases/{c.id}"))
+    return _reply(turn, "case_created", sugg="case", case_id=c.id, case_id_spoken=_spoken_id(c.id))
+
+
+def h_confirm(turn: Turn, yes: bool) -> BrainReply:
+    pa = turn.st.pending_action
+    if not pa or pa.get("type") == "await_case_text":
+        turn.st.pending_action = None
+        return _reply(turn, "nothing_pending" if yes else "cancelled", kind="smalltalk")
+    if not yes:
+        turn.st.pending_action = None
+        return _reply(turn, "cancelled", kind="data")
+    if pa["type"] == "offer_case":
+        t = turn.db.get(TxnRow, pa["txn_id"])
+        return _case_readback(turn, t, _category_for(t, ""),
+                              f"My {inr(t.amount)} payment to {t.counterparty} on {aware(t.created_at):%d %b} failed "
+                              f"but the money was debited.")
+    if pa["type"] == "case.create":
+        return _do_create_case(turn, pa)
+    if pa["type"] == "savings.change":
+        g = turn.db.get(GoalRow, pa["goal_id"])
+        g.mode, g.value = pa["mode"], pa["value"]
+        audit.record(turn.db, actor=turn.user.id, action="savings.goal.updated", entity="goal", entity_id=g.id,
+                     details={"mode": g.mode, "value": g.value, "via": turn.channel}, request_id=turn.request_id)
+        turn.db.commit()
+        turn.st.pending_action = None
+        sim = _simulate(turn, g)
+        turn.ops.append(CardOp(card=GoalCard(goal=goal_schema(g), sim=sim)))
+        return _reply(turn, "savings_changed", sugg="savings", **_rule_words(g.mode, g.value))
+    turn.st.pending_action = None
+    return _reply(turn, "nothing_pending", kind="smalltalk")
+
+
+def h_case_status(turn: Turn) -> BrainReply:
+    m = re.search(r"\bBH-\d{3,5}\b", turn.text, re.I)
+    q = select(CaseRow).where(CaseRow.user_id == turn.user.id)
+    c = None
+    if m:
+        c = turn.db.scalars(q.where(CaseRow.id == m.group(0).upper())).first()
+    if not c and turn.st.focus_case:
+        c = turn.db.scalars(q.where(CaseRow.id == turn.st.focus_case)).first()
+    if not c:
+        c = turn.db.scalars(q.where(CaseRow.status.in_(OPEN_STATUSES)).order_by(CaseRow.updated_at.desc())).first()
+    if not c:
+        turn.ops.append(NavigateOp(route="/app/cases"))
+        return _reply(turn, "case_none", sugg="default")
+    turn.st.focus_case = c.id
+    cs = case_schema(turn.db, c)
+    turn.ops += [CardOp(card=CaseCard(case=cs)), NavigateOp(route=f"/app/cases/{c.id}")]
+    last = cs.events[-1].title if cs.events else c.title
+    return _reply(turn, "case_status", sugg="case", case_id=c.id, case_id_spoken=_spoken_id(c.id), last=last,
+                  status_en=status_word(c.status, "en"), status_hi=status_word(c.status, "hi"),
+                  status_kn=status_word(c.status, "kn"))
+
+
+def h_scan(turn: Turn) -> BrainReply:
+    m = re.search(r"(?:check (?:this|the|my)?\s*(?:message|sms|msg|link|request)?|scan(?: this)?|is this (?:a )?(?:scam|fraud|safe)\??)\s*[:\-–]?\s*(.+)$",
+                  turn.text, re.I | re.S)
+    body = (m.group(1).strip() if m else "").strip(" :\"'“”")
+    if len(body) < 12:
+        turn.ops.append(OpenSheetOp(sheet="scan", params={}))
+        return _reply(turn, "scan_ask", kind="clarification", sugg="safety")
+    res = scan_text(body, kind=None)
+    audit.record(turn.db, actor=turn.user.id, action="scan.run", entity="scan", entity_id=res.id,
+                 details={"verdict": res.verdict, "pattern": res.pattern, "via": turn.channel},
+                 request_id=turn.request_id)
+    turn.db.commit()
+    turn.ai_used = turn.ai_used or res.ai_used
+    turn.ops.append(CardOp(card=ScanCard(result=res)))
+    return _reply(turn, f"scan_{res.verdict}", sugg="safety", headline=res.headline,
+                  pattern=(res.pattern or "several warning signs").lower() if res.pattern else "several warning signs")
+
+
+def h_golden_hour(turn: Turn) -> BrainReply:
+    g = gh_service.start(turn.db, turn.user, narrative=turn.text, txn_id=None, fraud_at=None, channel=turn.channel,
+                         request_id=turn.request_id)
+    turn.ai_used = turn.ai_used or g.ai_used
+    turn.st.focus_case = g.case_id
+    turn.st.case_created = True
+    turn.ops += [CardOp(card=GoldenHourCard(gh=g)), OpenSheetOp(sheet="golden_hour", params={"id": g.id})]
+    return _reply(turn, "gh_started", sugg="safety", case_id=g.case_id, case_id_spoken=_spoken_id(g.case_id or ""))
+
+
+def _summary(turn: Turn):
+    return finance_summary(turn.db, turn.user)
+
+
+def _summary_card(fs) -> CardOp:
+    return CardOp(card=SummaryCard(summary=SummaryPick(today=fs.today, week=fs.week, month=fs.month,
+                                                       safe_to_spend=fs.safe_to_spend, pending_in=fs.pending_in)))
+
+
+def h_today(turn: Turn) -> BrainReply:
+    fs = _summary(turn)
+    turn.ops += [_summary_card(fs), HighlightOp(target="today")]
+    return _reply(turn, "today", sugg="money", m_earned=fs.today.earned, m_spent=fs.today.spent,
+                  count=fs.today.txn_count, m_sts=fs.safe_to_spend)
+
+
+def h_week(turn: Turn) -> BrainReply:
+    fs = _summary(turn)
+    turn.ops += [_summary_card(fs), HighlightOp(target="week")]
+    return _reply(turn, "week", sugg="money", m_earned=fs.week.earned, m_spent=fs.week.spent, m_net=fs.month.net)
+
+
+def h_safe(turn: Turn) -> BrainReply:
+    fs = _summary(turn)
+    commit = -sum(b.amount for b in fs.safe_to_spend_breakdown if b.kind in {"commitment", "buffer"})
+    turn.ops += [_summary_card(fs), HighlightOp(target="safe-to-spend")]
+    return _reply(turn, "safe_to_spend", sugg="money", m_sts=fs.safe_to_spend, m_bal=fs.balance, m_commit=commit,
+                  m_pending=fs.pending_in)
+
+
+_PURPOSE = re.compile(r"\b(?:for|on|to buy|buy|purchase|kharidne|ke liye|ge|kke)\s+(?:a |an |the |new |naya )?([a-zA-Z][a-zA-Z ]{2,30})", re.I)
+
+
+def h_afford(turn: Turn) -> BrainReply:
+    amount = parse_amount(turn.text)
+    if not amount:
+        turn.ops.append(OpenSheetOp(sheet="afford", params={}))
+        return _reply(turn, "afford_ask", kind="clarification", sugg="money")
+    pm = _PURPOSE.search(turn.text)
+    purpose = pm.group(1).strip() if pm else "this purchase"
+    purpose = re.split(r"\b(by|in|within|next|this|today|tomorrow|now)\b", purpose)[0].strip() or "this purchase"
+    by = None
+    wm = re.search(r"(?:in|within|next)\s+(\d+|a|one|two)\s+(day|days|week|weeks)", turn.text, re.I)
+    now = now_ist()
+    if wm:
+        n = {"a": 1, "one": 1, "two": 2}.get(wm.group(1).lower(), None) or int(wm.group(1))
+        by = now + (timedelta(weeks=n) if wm.group(2).startswith("week") else timedelta(days=n))
+    elif re.search(r"\b(today|now|abhi|aaj)\b", turn.text, re.I):
+        by = now
+    elif re.search(r"\btomorrow|kal\b", turn.text, re.I):
+        by = now + timedelta(days=1)
+    fs = _summary(turn)
+    txns = user_txns(turn.db, turn.user.id)
+    res = fin_rules.afford(amount=amount, purpose=purpose, by_date=by, fin=fs, txns=txns,
+                           pending=fin_rules.pending_incoming(txns), now=now)
+    audit.record(turn.db, actor=turn.user.id, action="afford.checked", entity="afford", entity_id=res.receipt.id,
+                 details={"amount": amount, "verdict": res.verdict, "via": turn.channel}, request_id=turn.request_id)
+    turn.db.commit()
+    turn.ops.append(CardOp(card=AffordCard(result=res)))
+    return _reply(turn, f"afford_{res.verdict}", sugg="money", m_amount=amount, purpose=res.purpose,
+                  m_left=res.safe_to_spend - amount, m_short=res.shortfall,
+                  d_by=datetime.fromisoformat(res.by_date))
+
+
+def _goal(turn: Turn) -> Optional[GoalRow]:
+    return turn.db.scalars(select(GoalRow).where(GoalRow.user_id == turn.user.id).order_by(GoalRow.created_at)).first()
+
+
+def _simulate(turn: Turn, g: GoalRow, mode: Optional[str] = None, value: Optional[float] = None):
+    hist = fin_rules.weekly_sales_and_net(user_txns(turn.db, turn.user.id), now_ist())
+    return sav_rules.simulate(history=hist, target=g.target, saved=g.saved, mode=mode or g.mode,
+                              value=value if value is not None else g.value, now=now_ist())
+
+
+def _rule_words(mode: str, value: float) -> dict[str, str]:
+    if mode == "percent":
+        return {"rule_en": f"{value:g} percent of every sale", "rule_hi": f"हर बिक्री का {value:g}%",
+                "rule_kn": f"ಪ್ರತಿ ಮಾರಾಟದ {value:g}%"}
+    return {"rule_en": f"{inr(value)} every week", "rule_hi": f"हर हफ़्ते {inr(value)}",
+            "rule_kn": f"ಪ್ರತಿ ವಾರ {inr(value)}"}
+
+
+def h_savings_status(turn: Turn) -> BrainReply:
+    g = _goal(turn)
+    if not g:
+        turn.ops.append(OpenSheetOp(sheet="goal", params={}))
+        return _reply(turn, "savings_none", kind="clarification", sugg="savings")
+    sim = _simulate(turn, g)
+    turn.ops += [CardOp(card=GoalCard(goal=goal_schema(g), sim=sim)), NavigateOp(route="/app/savings")]
+    return _reply(turn, "savings_status", sugg="savings", m_saved=g.saved, m_target=g.target, goal=g.name,
+                  weeks=sim.weeks_p50, weeks_fast=sim.weeks_p10, weeks_slow=sim.weeks_p90)
+
+
+def h_savings_change(turn: Turn) -> BrainReply:
+    g = _goal(turn)
+    if not g:
+        return h_savings_status(turn)
+    pct = parse_percent(turn.text)
+    if pct is not None:
+        mode, value = "percent", pct
+    else:
+        amt = parse_amount(turn.text)
+        if not amt:
+            return _reply(turn, "savings_ask", kind="clarification", sugg="savings")
+        mode, value = "fixed", amt
+    if mode == "percent" and not (0 < value <= 50):
+        return _reply(turn, "savings_ask", kind="clarification", sugg="savings")
+    sim = _simulate(turn, g, mode, value)
+    turn.st.pending_action = {"type": "savings.change", "goal_id": g.id, "mode": mode, "value": value}
+    words = _rule_words(mode, value)
+    turn.ops.append(CardOp(card=ConfirmCard(title="Change your savings?",
+                                            lines=[f"Goal: {g.name}", f"New rule: {words['rule_en']}",
+                                                   f"Likely in about {sim.weeks_p50} weeks", sim.note],
+                                            confirm_text={"hi": "हाँ, बदलो", "kn": "ಹೌದು, ಬದಲಿಸಿ"}.get(turn.lang, "Yes, change it"),
+                                            cancel_text={"hi": "नहीं", "kn": "ಬೇಡ"}.get(turn.lang, "No"))))
+    return _reply(turn, "savings_readback", kind="clarification", options=["yes", "no"], sugg="confirm",
+                  goal=g.name, weeks=sim.weeks_p50, **words)
+
+
+def h_credit(turn: Turn) -> BrainReply:
+    amount = parse_amount(turn.text)
+    if not amount:
+        turn.ops.append(OpenSheetOp(sheet="credit", params={}))
+        return _reply(turn, "credit_ask", kind="clarification", sugg="credit")
+    tenure = parse_tenure_months(turn.text) or 12
+    offer = credit_rules.pick_offer(amount, tenure)
+    lean, typical = fin_rules.lean_and_typical_month(user_txns(turn.db, turn.user.id), now_ist())
+    res = credit_rules.check(offer, amount, tenure, lean, typical)
+    audit.record(turn.db, actor=turn.user.id, action="credit.checked", entity="credit", entity_id=res.receipt.id,
+                 details={"amount": amount, "tenure": tenure, "verdict": res.verdict, "via": turn.channel},
+                 request_id=turn.request_id)
+    turn.db.commit()
+    turn.ops.append(CardOp(card=CreditCard(result=res)))
+    return _reply(turn, f"credit_{res.verdict}", sugg="credit", m_amount=amount, months=tenure, m_emi=round(res.emi),
+                  m_suggest=res.suggested_amount or 0)
+
+
+def _product_for(text: str) -> str:
+    t = text.lower()
+    if re.search(r"hospital cash|accident|injur|disab|kamai|daily cash|durghatna|apaghata", t):
+        return "ins_kamai"
+    if re.search(r"health|hospital|doctor|maternity|pregnan|delivery|illness|disease|surgery|swasthya|aspatre|aspatal|बीमारी|अस्पताल", t):
+        return "ins_health"
+    return "ins_shop"
+
+
+def h_insurance(turn: Turn) -> BrainReply:
+    pid = _product_for(turn.text)
+    ans = policy_ask(pid, turn.text, lang=turn.lang)
+    turn.ai_used = turn.ai_used or ans.ai_used
+    audit.record(turn.db, actor=turn.user.id, action="policy.asked", entity="product", entity_id=pid,
+                 details={"covered": ans.covered, "via": turn.channel}, request_id=turn.request_id)
+    turn.db.commit()
+    turn.ops.append(CardOp(card=PolicyCard(answer=ans)))
+    product = next(p.name for p in PRODUCTS if p.id == pid)
+    clause = ans.citations[0].clause_id if ans.citations else ""
+    short = ans.answer.split(". ")[0].rstrip(".") + "." if ans.answer else ""
+    return _reply(turn, f"policy_{ans.covered}", sugg="policy", product=product, clause=clause, answer=ans.answer,
+                  answer_short=short)
+
+
+def h_lang(turn: Turn) -> BrainReply:
+    lang = target_lang(turn.text) or turn.lang
+    turn.st.lang = lang
+    turn.lang = lang
+    if turn.st.session_id:
+        row = turn.db.get(VoiceSessionRow, turn.st.session_id)
+        if row:
+            row.lang = lang
+            turn.db.commit()
+    return _reply(turn, "lang_switched", kind="smalltalk", lang_name=LANG_NAMES[lang])
+
+
+def h_nav(turn: Turn) -> BrainReply:
+    key = screen_for(turn.text) or "home"
+    route, names = SCREENS[key]
+    turn.ops.append(NavigateOp(route=route))
+    return _reply(turn, "nav_open", kind="data", screen_en=names["en"], screen_hi=names["hi"], screen_kn=names["kn"])
+
+
+def h_payments_status(turn: Turn) -> BrainReply:
+    pend = re.search(r"pending|aaya nahi|not (yet )?received|bandilla|अटका|पेंडिंग", turn.text, re.I)
+    t = _find_txn(turn, statuses={"pending"} if pend else None)
+    if not t and pend:
+        txns = [x for x in user_txns(turn.db, turn.user.id) if x.status == "pending" and x.rail != "UPI-Collect"]
+        t = max(txns, key=lambda x: aware(x.created_at)) if txns else None
+    if not t:
+        turn.ops.append(NavigateOp(route="/app/payments"))
+        return _reply(turn, "txn_none", kind="clarification")
+    if t.status in {"failed"} or (t.direction == "in" and t.status == "pending" and t.rail != "UPI-Collect"):
+        turn.st.focus_txn = t.id
+        return h_failed_rights_for(turn, t)
+    case = cases_by_txn(turn.db, [t.id]).get(t.id)
+    turn.st.focus_txn = t.id
+    turn.ops += [CardOp(card=TxnCard(txn=txn_schema(t, case))), NavigateOp(route=f"/app/payments/{t.id}")]
+    return _reply(turn, "txn_found", **_txn_params(t, turn.lang))
+
+
+def h_failed_rights_for(turn: Turn, t: TxnRow) -> BrainReply:
+    turn.text = f"{t.id}"
+    return h_failed_rights(turn)
+
+
+def _pending_text_case(turn: Turn) -> BrainReply:
+    turn.st.pending_action = None
+    t = _find_txn(turn, failed_only=True)
+    return _case_readback(turn, t, _category_for(t, turn.text), turn.text.strip())
+
+
+HANDLERS = {
+    "payments.failed_rights": h_failed_rights, "case.create": h_case_create, "case.status": h_case_status,
+    "trust.scan": h_scan, "trust.golden_hour": h_golden_hour, "money.today": h_today, "money.week": h_week,
+    "money.safe_to_spend": h_safe, "money.afford": h_afford, "savings.status": h_savings_status,
+    "savings.change": h_savings_change, "credit.check": h_credit, "insurance.ask": h_insurance,
+    "lang.switch": h_lang, "nav.open": h_nav, "payments.status": h_payments_status,
+}
+
+
+def _llm_intent(text: str) -> Optional[tuple[str, Optional[float]]]:
+    out = get_llm().json(
+        "You classify a message from a small shop owner in India (English, Hindi or Kannada, maybe romanised) "
+        "into exactly one intent. Reply only JSON {\"intent\": one of " + ", ".join(INTENTS) +
+        ", \"amount\": number|null, \"name\": string|null}.", text, max_tokens=60)
+    if not out or out.get("intent") not in INTENTS:
+        return None
+    amt = out.get("amount")
+    if isinstance(amt, (int, float)) and str(int(amt)) not in re.sub(r"[,\s]", "", text):
+        amt = None  # a model never introduces a figure the user did not say
+    return out["intent"], amt
+
+
+# ------------------------------------------------------------------ entry point
+def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], lang: Optional[str], channel: str,
+           request_id: Optional[str]) -> BrainReply:
+    sid = session_id or make_id("S")
+    st = sessions.get(db, sid, user.id)
+    if st.user_id != user.id:  # a session id cannot be used to act as someone else
+        st = SessionState(session_id=sid, user_id=user.id, lang=lang or user.lang)
+    text = " ".join((text or "").split())[:2000]
+    detected = detect_lang(text)
+    turn_lang = lang or st.lang or user.lang or "en"
+    if detected in {"hi", "kn"}:
+        turn_lang = detected
+    st.lang = turn_lang
+    turn = Turn(db=db, user=user, st=st, text=text, lang=turn_lang, channel=channel, request_id=request_id)
+
+    intent = classify(text, has_pending=bool(st.pending_action))
+    if intent == "unknown" and st.pending_action and st.pending_action.get("type") == "await_case_text":
+        intent = "case.create"
+        turn.intent = intent
+        reply = _pending_text_case(turn)
+    else:
+        if intent == "unknown":
+            got = _llm_intent(text)
+            if got and got[0] not in {"unknown", "confirm.yes", "confirm.no"}:
+                intent, turn.ai_used = got[0], True
+        turn.intent = intent
+        if intent == "refuse.pin":
+            turn.intent = "smalltalk"
+            reply = _reply(turn, "refuse_pin", kind="refusal", sugg="safety")
+        elif intent in ("confirm.yes", "confirm.no"):
+            reply = h_confirm(turn, intent == "confirm.yes")
+        elif intent in HANDLERS:
+            if intent != "case.create":
+                st.pending_action = None  # the user moved on; never act on a stale confirmation
+            reply = HANDLERS[intent](turn)
+        elif intent == "greet":
+            reply = _reply(turn, "greet", kind="smalltalk", name=user.name.split()[0])
+        elif intent == "help":
+            reply = _reply(turn, "help", kind="smalltalk")
+        elif intent == "identity":
+            reply = _reply(turn, "identity", kind="smalltalk", app=APP_NAME)
+        elif intent == "smalltalk":
+            key = "how_are_you" if re.search(r"how are you|kaise ho|hegiddira", text, re.I) else "thanks"
+            reply = _reply(turn, key, kind="smalltalk")
+        else:
+            reply = _reply(turn, "unknown", kind="clarification")
+
+    st.turns += 1
+    audit.record(db, actor=user.id, action="voice.turn" if channel == "voice" else "chat.turn", entity="session",
+                 entity_id=sid, details={"q": mask_text(text)[:300], "intent": reply.data.intent, "lang": turn.lang,
+                                         "kind": reply.kind, "ai_used": reply.data.ai_used,
+                                         "case_created": bool(st.case_created)},
+                 request_id=request_id)
+    db.commit()
+    st.case_created = False
+    return reply

@@ -1,0 +1,86 @@
+{
+ "name": "Vani",
+ "honorific": "",
+ "identity": "I'm Vani, the voice of Paytm Satark. I'm an AI assistant, not a person. I will never ask for your PIN or OTP.",
+ "function": "ask_sajag",
+ "asr_prompt": "A woman shop owner in Bengaluru talks to a payments assistant about UPI payments, complaints, scams, savings, loans and insurance. Amounts are in rupees.",
+ "vocabulary": [
+  "Vani",
+  "Satark",
+  "Paytm",
+  "UPI",
+  "UPI PIN",
+  "OTP",
+  "QR",
+  "Sri Balaji Provisions",
+  "Anand Caterers",
+  "Lakshmi",
+  "Meena",
+  "Nandini",
+  "complaint",
+  "refund",
+  "scam",
+  "fraud",
+  "KYC",
+  "EMI",
+  "insurance",
+  "Ombudsman",
+  "1930",
+  "rupees",
+  "lakh",
+  "galla"
+ ],
+ "fixes": [
+  {
+   "heard": "\\b(?:vaani|vanee|waani|wani|bani|vaney)\\b",
+   "say": "Vani"
+  },
+  {
+   "heard": "\\b(?:sat ark|satarc|sutark|satrak|sataark)\\b",
+   "say": "Satark"
+  },
+  {
+   "heard": "\\b(?:pay tm|paytem|pay team|paytiem)\\b",
+   "say": "Paytm"
+  },
+  {
+   "heard": "\\b(?:you pee eye|u p i|youpi)\\b",
+   "say": "UPI"
+  },
+  {
+   "heard": "\\b(?:sri bal(?:a|e)ji|shri balaji|sree balaji)\\b",
+   "say": "Sri Balaji"
+  },
+  {
+   "heard": "\\b(?:k y c|kayc)\\b",
+   "say": "KYC"
+  },
+  {
+   "heard": "\\b(?:e m i|emmy)\\b",
+   "say": "EMI"
+  },
+  {
+   "heard": "\\bom buds(?:man|men)\\b",
+   "say": "Ombudsman"
+  }
+ ],
+ "lines": {
+  "greet": "Namaste. I'm Vani. Ask me about a payment, a complaint, a scam message, or your money.",
+  "hear": "Yes, I can hear you. How can I help?",
+  "thanks": "You're welcome. Stay satark, stay safe.",
+  "bye": "Goodbye. Take care.",
+  "stopped": "Okay, stopped.",
+  "english_only": "Sorry, by voice I understand English and Hindi. For Kannada, please type, and I will reply on screen in Kannada.",
+  "resume_prefix": "As I was saying, "
+ },
+ "lead_first": [
+  "One moment.",
+  "Let me check that.",
+  "Checking your records."
+ ],
+ "lead_later": [
+  "Still checking.",
+  "Almost there.",
+  "Just a little longer."
+ ]
+}
