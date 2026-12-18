@@ -123,7 +123,7 @@ def test_agent_transitions_resolution_and_ws(fresh):
         agent_msg = ws_a.receive_json()
         assert agent_msg["type"] in {"case.updated", "metrics.changed", "txn.updated"}
         ws_f.send_text("ping")
-        assert ws_f.receive_json()["type"] == "pong"  # Farida got none of Lakshmi's events before the pong
+        assert ws_f.receive_json()["type"] == "pong"  # Farida got none of Anjali's events before the pong
 
     assert fresh.patch(f"/api/agent/cases/{cid}", json={"status": "in_review"}, headers=AGENT).status_code == 409
     assert fresh.get("/api/transactions/TXN-24081").json()["status"] == "reversed"
@@ -239,7 +239,7 @@ def test_brain_kannada_and_misc(client):
     r = chat(client, "my upi pin is 4321")
     assert r["kind"] == "refusal" and "4321" not in json.dumps(client.get("/api/audit?limit=3").json())
     r = chat(client, "who are you")
-    assert "Vani" in r["say"] and not re.search(r"qwen|gpt|llama|openai|model", r["say"], re.I)
+    assert "Meera" in r["say"] and not re.search(r"qwen|gpt|llama|openai|model", r["say"], re.I)
     r = chat(client, "check this message: Your KYC expires today, enter UPI PIN to receive refund bit.ly/x1")
     assert r["data"]["intent"] == "trust.scan"
     assert next(o for o in _ops(r) if o["op"] == "card")["card"]["result"]["verdict"] == "danger"

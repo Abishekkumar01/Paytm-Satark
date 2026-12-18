@@ -28,7 +28,7 @@ TARGET_BALANCE = 6200.0
 
 USERS = [
     dict(id="u_lakshmi", role="customer", name="Anjali Verma", business="Anjali Tiffin Centre",
-         city="Jayanagar, Bengaluru", lang="en", avatar_initials="LD",
+         city="Jayanagar, Bengaluru", lang="en", avatar_initials="AV",
          trusted_contact={"name": "Meena", "relation": "sister", "phone_masked": "98•••••4310"}),
     dict(id="u_farida", role="customer", name="Farida Begum", business="Farida Tailoring",
          city="Shivajinagar, Bengaluru", lang="en", avatar_initials="FB",
