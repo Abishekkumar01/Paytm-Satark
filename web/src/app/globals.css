@@ -63,7 +63,7 @@ body::before {
   -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 35%, rgba(0,0,0,.75) 90%);
   mask-image: radial-gradient(ellipse at 50% 40%, #000 35%, rgba(0,0,0,.75) 90%);
 }
-/* Sakala-style aurora: three soft blobs drifting slowly behind everything */
+/* Aurora: three soft blobs drifting slowly behind everything */
 body::after {
   content: "";
   position: fixed;

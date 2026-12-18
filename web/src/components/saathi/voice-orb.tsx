@@ -10,7 +10,7 @@ import { cn } from "@/lib/format";
 export type OrbState = "off" | "connecting" | "listening" | "hearing" | "thinking" | "speaking" | "muted" | "error";
 
 type RGB = [number, number, number];
-// Ported from the Sakala "Mitra" core (fibonacci particle sphere + frequency halo + orbit rings + sparks),
+// Meera core: fibonacci particle sphere + frequency halo + orbit rings + sparks,
 // re-tuned for Paytm Satark: Paytm cyan / navy with a teal accent, inked particles on a light page.
 const PAL: Record<OrbState, [RGB, RGB]> = {
   off: [[118, 122, 136], [150, 156, 170]],

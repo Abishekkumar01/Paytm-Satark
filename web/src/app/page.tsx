@@ -1,5 +1,5 @@
 "use client";
-// Landing + 3-step onboarding: language → meet Lakshmi → consent → /app.
+// Landing + 3-step onboarding: language → meet Anjali → consent → /app.
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";

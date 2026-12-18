@@ -586,7 +586,7 @@ def _llm_intent(text: str) -> Optional[tuple[str, Optional[float]]]:
         "case.status=see/track existing complaints; case.create=raise a NEW complaint about a problem or fraud; "
         "payments.failed_rights=a specific failed/stuck payment; payments.status=list of payments; "
         "trust.scan=check a suspicious SMS/message/link/call (KYC, lottery, refund, OTP requests); "
-        "trust.golden_hour=money just stolen by fraud, needs urgent help; money.today/week=earnings; "
+        "trust.golden_hour=money just stolen by fraud, needs urgent help; money.today/week=ONLY when asking about her own earnings/sales/income numbers (weather, news, general questions are chat); "
         "money.safe_to_spend=how much can I spend; money.afford=can I afford X; savings.status/change=savings goal; "
         "credit.check=loan; insurance.ask=insurance policy question; lang.switch=change language. "
         "Reply only JSON {\"intent\": one of " + ", ".join(list(INTENTS) + ["chat"]) +
@@ -604,7 +604,7 @@ _MEERA_SYS = (
     "shop owner in India with money, payments, safety and everyday questions. The user is a woman: call her by her first name with 'ji' (never 'sir'). Talk like a real person on a phone call: "
     "natural, kind, a little informal, Indian English (you may use words like 'ji', 'achha', 'no problem'). "
     "Answer ANY question the user asks, general knowledge included, directly and helpfully in 1-3 short spoken sentences "
-    "(max 50 words). No lists, no markdown, no emojis. For the user's own money use only the figures in Facts; never make "
+    "(max 50 words), and ALWAYS end with one short, caring follow-up question that moves her forward. No lists, no markdown, no emojis. For the user's own money use only the figures in Facts; never make "
     "up account numbers or balances. Never ask for PIN/OTP/password. Never name any AI model, company or vendor behind you; "
     "you are an AI assistant, not a person. If they want to raise a complaint, check a scam message, save, borrow, insure "
     "or check payments, tell them you can do it right here and invite them to say so.")
@@ -634,6 +634,45 @@ def _free_answer(turn: Turn) -> Optional[BrainReply]:
         data=BrainData(intent="chat", lang=turn.lang, session_id=turn.st.session_id, ai_used=True,
                        turn_id=make_id("TRN"), suggestions=suggestions("default", turn.lang), display=out,
                        focus_txn_id=turn.st.focus_txn, focus_case_id=turn.st.focus_case))
+
+
+# Every answer ends with a warm, relevant follow-up question (the conversation never dead-ends).
+_FOLLOW = {
+    "trust.golden_hour": "Have you been able to call 1930 yet, or shall I guide you step by step?",
+    "case.create": "Is there anything else about this I should add?",
+    "confirm.yes": "Is there anything else I can sort out for you today?",
+    "confirm.no": "No problem. What else can I help you with?",
+    "case.status": "Would you like me to escalate it, or explain what happens next?",
+    "payments.failed_rights": "Shall I raise a complaint for you?",
+    "payments.status": "Shall I check any one of these payments for you?",
+    "trust.scan": "Do you want me to check another message?",
+    "money.today": "Would you like a quick tip to save a little more this week?",
+    "money.week": "Shall I show you where most of the money went?",
+    "money.safe_to_spend": "Planning to buy something? I can check if you can afford it.",
+    "money.afford": "Shall I make a small saving plan for it?",
+    "savings.status": "Would you like to change how much you save each day?",
+    "savings.change": "Does this new plan feel comfortable for you?",
+    "credit.check": "Would you like me to explain the EMI in simple words?",
+    "insurance.ask": "Any other question about your policy?",
+    "nav.open": "What would you like to do here?",
+    "lang.switch": "What can I help you with now?",
+    "identity": "How can I help you today?",
+}
+_FOLLOW_LANG = {"hi": "और किसी चीज़ में मदद करूँ?", "kn": "ಇನ್ನೇನಾದರೂ ಸಹಾಯ ಬೇಕೆ?"}
+
+
+def _with_follow_up(reply: BrainReply, intent: str, lang: str, awaiting: bool = False) -> BrainReply:
+    say = (reply.say or "").rstrip()
+    if not say or say.endswith("?") or reply.kind == "refusal" or awaiting or reply.options:
+        return reply
+    q = _FOLLOW.get(intent, "Is there anything else I can help you with?")
+    reply.say = f"{say} {q}"
+    disp = (reply.display or "").rstrip()
+    if disp and not disp.endswith("?"):
+        reply.display = f"{disp} {q if lang == 'en' else _FOLLOW_LANG.get(lang, q)}"
+        if reply.data is not None:
+            reply.data.display = reply.display
+    return reply
 
 
 # ------------------------------------------------------------------ entry point
@@ -690,6 +729,7 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
         else:
             reply = _free_answer(turn) or _reply(turn, "unknown", kind="clarification")
 
+    reply = _with_follow_up(reply, turn.intent, turn.lang, awaiting=bool(st.pending_action))
     st.turns += 1
     audit.record(db, actor=user.id, action="voice.turn" if channel == "voice" else "chat.turn", entity="session",
                  entity_id=sid, details={"q": mask_text(text)[:300], "intent": reply.data.intent, "lang": turn.lang,

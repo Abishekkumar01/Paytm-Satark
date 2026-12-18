@@ -14,7 +14,7 @@ import { cn } from "@/lib/format";
 
 // Shown if the backend is not reachable yet, so the page never goes blank (same persona as the seed, SPEC §8).
 const FALLBACK: User = {
-  id: "u_lakshmi", role: "customer", name: "Lakshmi Devi", business: "Lakshmi Tiffin Centre", city: "Jayanagar, Bengaluru", lang: "en",
+  id: "u_lakshmi", role: "customer", name: "Anjali Verma", business: "Anjali Tiffin Centre", city: "Jayanagar, Bengaluru", lang: "en",
   avatar_initials: "LD", trusted_contact: { name: "Meena", relation: "sister", phone_masked: "+91 98•••••412" },
 };
 

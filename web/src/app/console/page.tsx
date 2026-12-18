@@ -172,7 +172,7 @@ function Pulse({ m, queue }: { m: AgentMetrics; queue: ReturnType<typeof useLoad
         </Item>
         <Item>
           <Card className="h-full p-5">
-            <SectionTitle title="By channel" sub="Voice is how Lakshmi talks to us" />
+            <SectionTitle title="By channel" sub="Voice is how Anjali talks to us" />
             <ChannelDonut data={m.by_channel} />
           </Card>
         </Item>

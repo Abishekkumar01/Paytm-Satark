@@ -9,7 +9,7 @@ A woman running a tiffin stall shouldn't need to know RBI circulars, scam patter
 
 ## Who we built for
 
-**Lakshmi Devi, 38, Lakshmi Tiffin Centre, Jayanagar, Bengaluru.** She takes about 40 QR payments a day, and her income
+**Anjali Verma, 38, Anjali Tiffin Centre, Jayanagar, Bengaluru.** She takes about 40 QR payments a day, and her income
 swings week to week. She speaks Kannada and Hindi. She has never heard of "TAT". Women-led enterprises face the
 largest formal credit gap of any group (SIDBI–CRISIL 2025, via YourStory). Women's borrowing is growing fastest
 (NITI Aayog × TransUnion CIBIL, *From Borrowers to Builders*).
@@ -72,7 +72,7 @@ OTP, never names a model and never promises a refund. Every action is audited wi
 
 ## Demo script (≈3½ minutes)
 
-1. **(15 s) Hook.** Home screen: "Lakshmi's ₹2,000 to her supplier failed two days ago. Her bank owes her money and
+1. **(15 s) Hook.** Home screen: "Anjali's ₹2,000 to her supplier failed two days ago. Her bank owes her money and
    she doesn't know it."
 2. **(25 s) Rights Clock.** The red card: the deadline passed, ₹100 compensation owed so far, ticking.
 3. **(60 s) Meera, full duplex.** Tap the orb: "My two thousand rupee payment failed." Meera answers and the screen
