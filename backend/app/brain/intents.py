@@ -105,12 +105,12 @@ RULES: list[tuple[str, re.Pattern]] = [
 SCREEN_WORDS = {
     "payments": r"payment|transaction|txn|history|पेमेंट",
     "cases": r"complaint|case|shikayat|dooru|शिकायत|ದೂರು",
-    "trust": r"safety|scam|x-?ray|trust|suraksha|सुरक्षा",
-    "money": r"insight|money|report|hisaab|chart",
-    "savings": r"saving|goal|bachat|galla",
+    "trust": r"shield|safety|safe|scam|fraud|x-?ray|trust|protect|security|suraksha|सुरक्षा",
+    "money": r"insight|money|report|hisaab|chart|earning|wallet|cash",
+    "savings": r"saving|goal|bachat|galla|grow",
     "credit": r"loan|credit|emi",
     "insurance": r"insurance|policy|bima",
-    "settings": r"setting|language|profile",
+    "settings": r"setting|language|profile|account|login|my details",
     "home": r"home|main",
 }
 

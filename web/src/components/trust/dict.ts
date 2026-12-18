@@ -84,7 +84,7 @@ const en = {
 
   // case detail
   cd_back: "My complaints",
-  cd_not_found: "We couldn't find this complaint.",
+  cd_not_found: "That complaint is no longer open. Showing your complaints.",
   cd_opened: "opened {date}",
   cd_amount: "Amount",
   cd_resolution: "Resolution",

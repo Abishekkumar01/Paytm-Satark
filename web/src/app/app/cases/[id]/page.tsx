@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowUpRight, Info, MessageCircleQuestion, Scale, Sparkles, Compass } from "lucide-react";
@@ -57,7 +57,14 @@ export default function CaseDetailPage() {
     } finally { setEscalating(false); }
   };
 
+  // A complaint that no longer exists (e.g. data refreshed): quietly go back to the list.
+  const router = useRouter();
+  React.useEffect(() => {
+    if (err?.status === 404 && !c) { toast(t("cd_not_found")); router.replace("/app/cases"); }
+  }, [err, c, router, t]);
+
   if (err && !c) {
+    if (err.status === 404) return <div className="mx-auto w-full max-w-3xl px-4 py-6"><Skeleton className="h-40 w-full" /></div>;
     return (
       <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-6 sm:px-6">
         <BackLink label={t("cd_back")} />
