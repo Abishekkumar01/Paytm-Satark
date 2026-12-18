@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { toast } from "sonner";
-import { FlaskConical, FolderOpen, House, Receipt, Shield, Sprout, User, Wallet, type LucideIcon } from "lucide-react";
+import { FolderOpen, House, Receipt, Shield, Sprout, User, Wallet, type LucideIcon } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { useSaathi } from "@/components/saathi/saathi-provider";
 import { SaathiDock } from "@/components/saathi/saathi-dock";
@@ -91,13 +91,6 @@ function Rail({ path }: { path: string }) {
         <div>
           <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{t("language")}</p>
           <LangSegment />
-        </div>
-        <div className="flex gap-2.5 rounded-2xl border border-dashed border-line bg-surface px-3 py-2.5">
-          <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-violet" aria-hidden />
-          <div>
-            <p className="text-[12px] font-bold text-ink">{t("demo")}</p>
-            <p className="text-[11px] leading-snug text-muted">{t("demoLine")}</p>
-          </div>
         </div>
       </div>
     </aside>

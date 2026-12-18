@@ -10,7 +10,7 @@ const kannada = Noto_Sans_Kannada({ subsets: ["kannada"], variable: "--font-kann
 
 export const metadata: Metadata = {
   title: "Paytm Satark · Aware. Assured. Always.",
-  description: "A trust-first, conversational money companion for women micro-merchants. Concept demo with synthetic data.",
+  description: "A trust-first, conversational money companion for women micro-merchants.",
   manifest: "/manifest.webmanifest",
 };
 

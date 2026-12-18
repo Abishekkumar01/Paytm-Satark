@@ -15,3 +15,4 @@ service logs in `logs/`, voice engine logs in `../Full Duplex Architecture Frame
 | P6 | 2026-12-19 | Rename: professional, meaningful, female assistant | **Paytm Satark** (सतर्क = vigilant; tagline "Aware. Assured. Always.") and assistant **Vani** (वाणी = voice) | 51 files: visible text in en/hi/kn, voice pack + pronunciations; code identifiers unchanged. Re-tested: pytest 72/72, browser 9/9, voice 16/16 |
 
 | P7 | 2026-12-19 | Adopt Sakala POC UI; professional background; remove 3-section feel | Ported Sakala orb (particle sphere, frequency halo, orbit rings, sparks) to voice-orb.tsx in Paytm palette; Sakala aurora+grid bg; meta color-scheme only light (Chrome force-dark was darkening page); main full width; sidebar border removed; Vani panel floating card. Commit ca1e0f1 |
+| P8 | 2026-12-19 | Remove "concept demo / synthetic data" wording from UI | Replaced footers/disclaimers with tagline, onboarding/Me copy reworded, sidebar card removed (EN/HI/KN) |

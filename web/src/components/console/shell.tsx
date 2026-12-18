@@ -149,7 +149,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
                 <div className="truncate text-[11.5px] text-muted">Trust &amp; Safety · on shift</div>
               </div>
             </div>
-            <p className="hidden px-1 text-[10.5px] leading-snug text-muted lg:block">Concept demo · synthetic data · not an official Paytm product</p>
+            <p className="hidden px-1 text-[10.5px] leading-snug text-muted lg:block">Paytm Satark · Trust Desk</p>
           </div>
         </aside>
 

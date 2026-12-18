@@ -160,7 +160,7 @@ function MoneyInner() {
 
         <Item><Upcoming rows={data.upcoming} /></Item>
 
-        <Item><p className="pt-2 text-center text-[11px] text-muted">Concept demo · synthetic data · not an official Paytm product</p></Item>
+        <Item><p className="pt-2 text-center text-[11px] text-muted">Paytm Satark · Aware. Assured. Always.</p></Item>
       </Stagger>
       {planner}
     </div>
