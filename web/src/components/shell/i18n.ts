@@ -8,7 +8,7 @@ type K =
 export const shellDict: Dict<K> = {
   en: {
     home: "Home", money: "Money", shield: "Shield", grow: "Grow", cases: "Cases", payments: "Payments", me: "Me",
-    saathi: "Vani", talkSaathi: "Talk to Vani", language: "Language", demo: "Concept demo",
+    saathi: "Meera", talkSaathi: "Talk to Meera", language: "Language", demo: "Concept demo",
     demoLine: "Synthetic data · not an official Paytm product", nav: "Main navigation",
     caseNow: "Case {id} is now {status}", caseNew: "Complaint {id} registered", st_submitted: "Submitted",
     st_verified: "Verified", st_in_review: "In review", st_action_required: "Action required", st_resolved: "Resolved",
@@ -17,7 +17,7 @@ export const shellDict: Dict<K> = {
   },
   hi: {
     home: "होम", money: "पैसा", shield: "सुरक्षा", grow: "बढ़ें", cases: "शिकायतें", payments: "भुगतान", me: "मैं",
-    saathi: "वाणी", talkSaathi: "वाणी से बात करें", language: "भाषा", demo: "कॉन्सेप्ट डेमो",
+    saathi: "मीरा", talkSaathi: "मीरा से बात करें", language: "भाषा", demo: "कॉन्सेप्ट डेमो",
     demoLine: "नमूना डेटा · Paytm का आधिकारिक प्रोडक्ट नहीं", nav: "मुख्य नेविगेशन",
     caseNow: "केस {id} अब {status} है", caseNew: "शिकायत {id} दर्ज हुई", st_submitted: "जमा हुई",
     st_verified: "सत्यापित", st_in_review: "जाँच में", st_action_required: "आपका कदम ज़रूरी", st_resolved: "हल हो गई",
@@ -26,7 +26,7 @@ export const shellDict: Dict<K> = {
   },
   kn: {
     home: "ಮುಖಪುಟ", money: "ಹಣ", shield: "ರಕ್ಷಣೆ", grow: "ಬೆಳೆಯಿರಿ", cases: "ದೂರುಗಳು", payments: "ಪಾವತಿಗಳು", me: "ನಾನು",
-    saathi: "ವಾಣಿ", talkSaathi: "ವಾಣಿಯೊಂದಿಗೆ ಮಾತನಾಡಿ", language: "ಭಾಷೆ", demo: "ಕಾನ್ಸೆಪ್ಟ್ ಡೆಮೊ",
+    saathi: "ಮೀರಾ", talkSaathi: "ಮೀರಾಯೊಂದಿಗೆ ಮಾತನಾಡಿ", language: "ಭಾಷೆ", demo: "ಕಾನ್ಸೆಪ್ಟ್ ಡೆಮೊ",
     demoLine: "ಮಾದರಿ ಡೇಟಾ · Paytm ನ ಅಧಿಕೃತ ಉತ್ಪನ್ನವಲ್ಲ", nav: "ಮುಖ್ಯ ನ್ಯಾವಿಗೇಶನ್",
     caseNow: "ಕೇಸ್ {id} ಈಗ {status}", caseNew: "ದೂರು {id} ದಾಖಲಾಗಿದೆ", st_submitted: "ಸಲ್ಲಿಸಲಾಗಿದೆ",
     st_verified: "ಪರಿಶೀಲಿಸಲಾಗಿದೆ", st_in_review: "ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ", st_action_required: "ನಿಮ್ಮ ಕ್ರಮ ಬೇಕು", st_resolved: "ಪರಿಹಾರವಾಗಿದೆ",

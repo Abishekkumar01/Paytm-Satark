@@ -2,7 +2,7 @@
 
 **Paytm Satark** (सतर्क, "alert / aware"; tagline "Aware. Assured. Always.") is a concept for Paytm's *Cross-Cutting Plays* hackathon. It is a trust-first, conversational
 money companion for **women micro-merchants** (tiffin stalls, tailors, kirana, beauty parlours) who take QR payments.
-The voice assistant inside it is called **Vani**. The demo uses **synthetic data only**. Label it "Concept demo ·
+The voice assistant inside it is called **Meera**. The demo uses **synthetic data only**. Label it "Concept demo ·
 synthetic data · not an official Paytm product" in the footer/settings, and use no Paytm logo.
 
 Demo persona: **Lakshmi Devi**, 38, runs *Lakshmi Tiffin Centre* in Jayanagar, Bengaluru. Speaks Kannada and Hindi and
@@ -18,7 +18,7 @@ some English. Her income comes from about 30 to 50 small QR payments a day, and 
 | | 12.64 lakh UPI frauds and ₹981 cr lost in FY25. Reporting to 1930 within the **golden hour** (≈2h) gives a 70–80% recovery/freeze chance, which falls to 15–20% later. | **Golden Hour Mode**: a panic button. It starts a timer from the fraud time, shows a 4-step guided response, and turns her spoken story into a ready-to-file cybercrime.gov.in report. |
 | | Users can't tell why a message or collect request is a scam | **Scam X-Ray**: paste or forward an SMS, a UPI collect request or a link. Each red flag is highlighted inline with a plain-language reason, and a verdict says what was and was not checked. |
 | | AI advice is unexplained | **Trust Receipt** on every recommendation or action, with five parts: observed → recommend → why → risks → next steps, plus *verified* vs *not verified*. |
-| Conversations, not screens | Many screens and English jargon; chatbots answer but don't *do* | **Vani**: full-duplex voice (talk any time, interrupt any time) plus chat in en/hi/kn. It completes journeys (raise a complaint with a read-back and a "yes", check payments, plan stock purchases), and **the voice drives the screen** (`ui` ops). |
+| Conversations, not screens | Many screens and English jargon; chatbots answer but don't *do* | **Meera**: full-duplex voice (talk any time, interrupt any time) plus chat in en/hi/kn. It completes journeys (raise a complaint with a read-back and a "yes", check payments, plan stock purchases), and **the voice drives the screen** (`ui` ops). |
 | Underserved segment | Women-led enterprises have the largest formal credit gap; income is irregular; payments, credit, insurance and savings live in separate silos | **One bundle**: Safe-to-Spend (pending money is never counted), Galla smart savings (a % of every QR sale, adapted to good and bad days, with a probabilistic goal ETA), EMI Safety Check (stress-tested on her leanest month), Ask-the-Policy insurance Q&A with cited clauses. |
 
 AI is used **only** where it adds value:
@@ -281,6 +281,6 @@ Matte, calm, premium; no glassmorphism or neon.
 - Type: "Plus Jakarta Sans" (display/body), plus "Noto Sans Devanagari" and "Noto Sans Kannada" for hi/kn. Numbers use tabular-nums.
 - Radius 20–28px for cards, 14px for controls; shadow `0 1px 2px rgba(14,26,43,.04), 0 8px 24px -12px rgba(14,26,43,.12)`.
 - Motion via `motion/react`: springs (stiffness 260, damping 26), stagger 40ms, count-up numbers, `prefers-reduced-motion` respected.
-- Mobile-first: customer app in a 440px column on phones. On ≥1024px a left rail plus content plus a right Vani panel.
+- Mobile-first: customer app in a 440px column on phones. On ≥1024px a left rail plus content plus a right Meera panel.
   The support console is desktop-first.
 - Accessibility: 44px touch targets, focus rings, aria-labels, colour never the only signal (icons + text).

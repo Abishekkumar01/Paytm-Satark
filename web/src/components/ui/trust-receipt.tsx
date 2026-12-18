@@ -1,6 +1,6 @@
 "use client";
 // The Trust Receipt: Satark's signature "show your working" card. observed → recommend → why → risks → next steps,
-// with what was verified vs not. Used by afford, credit, scan, cases and Vani cards. Owned by the lead.
+// with what was verified vs not. Used by afford, credit, scan, cases and Meera cards. Owned by the lead.
 import * as React from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { BadgeCheck, ChevronDown, Eye, Lightbulb, ShieldAlert, ListChecks, CircleSlash, Sparkles, FileText } from "lucide-react";

@@ -1,5 +1,5 @@
 "use client";
-// Home: the first screen judges see. Safe-to-Spend hero, Rights alert, Talk to Vani, Today, Shield, Goal, Upcoming.
+// Home: the first screen judges see. Safe-to-Spend hero, Rights alert, Talk to Meera, Today, Shield, Goal, Upcoming.
 import * as React from "react";
 import { ApiError, api } from "@/lib/api";
 import { useApp } from "@/components/providers";

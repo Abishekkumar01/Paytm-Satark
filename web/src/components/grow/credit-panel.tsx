@@ -1,6 +1,6 @@
 "use client";
 // EMI Safety Check: pick an illustrative offer, an amount and a tenure → /credit/check → CreditResultView.
-// Prefills from ?amount=&tenure= (Vani deep links) and auto-runs the check once offers are loaded.
+// Prefills from ?amount=&tenure= (Meera deep links) and auto-runs the check once offers are loaded.
 import * as React from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Gauge, Landmark } from "lucide-react";
@@ -59,7 +59,7 @@ export function CreditPanel({ initialAmount, initialTenure }: { initialAmount?: 
     }
   }, [t]);
 
-  // Vani deep link: auto-run once.
+  // Meera deep link: auto-run once.
   React.useEffect(() => {
     if (autoRan.current || !offer || !tenure || !initialAmount) return;
     autoRan.current = true;

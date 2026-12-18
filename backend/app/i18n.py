@@ -1,4 +1,4 @@
-"""Localised display templates (en / hi / kn) for Vani's replies.
+"""Localised display templates (en / hi / kn) for Meera's replies.
 
 WHY templates instead of machine translation: the figures, ids and legal deadlines must be
 exactly the computed values, and the wording must be warm and simple for a first-time user.
@@ -23,10 +23,10 @@ MONTHS = {
 
 T: dict[str, dict[str, str]] = {
     "greet": {
-        "say": "Namaste {name}. I am Vani. Ask me about your money, a failed payment, or a message that looks like a scam.",
-        "en": "Namaste {name} 🙏 I'm Vani. Ask me about your money, a failed payment, or a message that looks like a scam.",
-        "hi": "नमस्ते {name} 🙏 मैं वाणी हूँ। अपने पैसे, किसी अटके पेमेंट या किसी शक वाले मैसेज के बारे में पूछिए।",
-        "kn": "ನಮಸ್ಕಾರ {name} 🙏 ನಾನು ವಾಣಿ. ನಿಮ್ಮ ಹಣ, ವಿಫಲವಾದ ಪೇಮೆಂಟ್ ಅಥವಾ ಅನುಮಾನದ ಮೆಸೇಜ್ ಬಗ್ಗೆ ಕೇಳಿ.",
+        "say": "Namaste {name}. I am Meera. Ask me about your money, a failed payment, or a message that looks like a scam.",
+        "en": "Namaste {name} 🙏 I'm Meera. Ask me about your money, a failed payment, or a message that looks like a scam.",
+        "hi": "नमस्ते {name} 🙏 मैं मीरा हूँ। अपने पैसे, किसी अटके पेमेंट या किसी शक वाले मैसेज के बारे में पूछिए।",
+        "kn": "ನಮಸ್ಕಾರ {name} 🙏 ನಾನು ಮೀರಾ. ನಿಮ್ಮ ಹಣ, ವಿಫಲವಾದ ಪೇಮೆಂಟ್ ಅಥವಾ ಅನುಮಾನದ ಮೆಸೇಜ್ ಬಗ್ಗೆ ಕೇಳಿ.",
     },
     "help": {
         "say": "I can check a payment, raise a complaint, tell you what is safe to spend, check if you can afford something, scan a scam message, and help if you were cheated.",
@@ -35,10 +35,10 @@ T: dict[str, dict[str, str]] = {
         "kn": "ನಾನು ಮಾಡಬಹುದು: ಪೇಮೆಂಟ್ ನೋಡುವುದು · ದೂರು ದಾಖಲಿಸುವುದು · ಎಷ್ಟು ಖರ್ಚು ಮಾಡಬಹುದು ಹೇಳುವುದು · ಏನಾದರೂ ಕೊಳ್ಳಬಹುದೇ ನೋಡುವುದು · ಅನುಮಾನದ ಮೆಸೇಜ್ ಪರೀಕ್ಷೆ · ಮೋಸ ಆದರೆ ತಕ್ಷಣ ಸಹಾಯ · ಉಳಿತಾಯ, ಸಾಲ, ವಿಮೆ ವಿವರಿಸುವುದು.",
     },
     "identity": {
-        "say": "I am Vani, the helper inside {app}. I explain your money and do tasks for you. I will never ask for your PIN or OTP.",
-        "en": "I'm Vani, the helper inside {app}. I explain your money and get things done for you. I will never ask for your PIN or OTP.",
-        "hi": "मैं वाणी हूँ, {app} की सहायक। मैं आपके पैसों का हिसाब समझाती हूँ और काम पूरे करती हूँ। मैं कभी आपका PIN या OTP नहीं माँगूँगी।",
-        "kn": "ನಾನು ವಾಣಿ, {app} ಒಳಗಿನ ಸಹಾಯಕಿ. ನಿಮ್ಮ ಹಣದ ಲೆಕ್ಕ ವಿವರಿಸುತ್ತೇನೆ, ಕೆಲಸ ಮಾಡಿಕೊಡುತ್ತೇನೆ. ನಾನು ಎಂದಿಗೂ ನಿಮ್ಮ PIN ಅಥವಾ OTP ಕೇಳುವುದಿಲ್ಲ.",
+        "say": "I am Meera, the helper inside {app}. I explain your money and do tasks for you. I will never ask for your PIN or OTP.",
+        "en": "I'm Meera, the helper inside {app}. I explain your money and get things done for you. I will never ask for your PIN or OTP.",
+        "hi": "मैं मीरा हूँ, {app} की सहायक। मैं आपके पैसों का हिसाब समझाती हूँ और काम पूरे करती हूँ। मैं कभी आपका PIN या OTP नहीं माँगूँगी।",
+        "kn": "ನಾನು ಮೀರಾ, {app} ಒಳಗಿನ ಸಹಾಯಕಿ. ನಿಮ್ಮ ಹಣದ ಲೆಕ್ಕ ವಿವರಿಸುತ್ತೇನೆ, ಕೆಲಸ ಮಾಡಿಕೊಡುತ್ತೇನೆ. ನಾನು ಎಂದಿಗೂ ನಿಮ್ಮ PIN ಅಥವಾ OTP ಕೇಳುವುದಿಲ್ಲ.",
     },
     "refuse_pin": {
         "say": "Please stop. Never tell your PIN or OTP to anyone, not even me. Nobody needs it to send you money.",
@@ -323,8 +323,8 @@ T: dict[str, dict[str, str]] = {
         "kn": "ನಾನು ಚೆನ್ನಾಗಿದ್ದೇನೆ, ಧನ್ಯವಾದ! ಇಂದು ವ್ಯಾಪಾರ ಹೇಗಿದೆ?",
     },
     "unknown": {
-        "say": "Sorry, I did not get that. You can ask about today's earnings, a failed payment, a complaint, or a scam message.",
-        "en": "Sorry, I didn't get that. You can ask about today's earnings, a failed payment, a complaint or a suspicious message.",
+        "say": "Hmm, could you say that once more, a little differently?",
+        "en": "Hmm, could you say that once more, a little differently?",
         "hi": "माफ़ कीजिए, मैं समझ नहीं पाई। आप आज की कमाई, फ़ेल पेमेंट, शिकायत या शक वाले मैसेज के बारे में पूछ सकती हैं।",
         "kn": "ಕ್ಷಮಿಸಿ, ಅರ್ಥವಾಗಲಿಲ್ಲ. ಇಂದಿನ ಗಳಿಕೆ, ವಿಫಲ ಪೇಮೆಂಟ್, ದೂರು ಅಥವಾ ಅನುಮಾನದ ಮೆಸೇಜ್ ಬಗ್ಗೆ ಕೇಳಬಹುದು.",
     },

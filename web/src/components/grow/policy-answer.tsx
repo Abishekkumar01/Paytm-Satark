@@ -1,6 +1,6 @@
 "use client";
 // Ask-the-Policy answer: a covered verdict chip, the plain-words answer, and every cited clause quoted verbatim.
-// Shared: Vani's policy card renders this too.
+// Shared: Meera's policy card renders this too.
 import * as React from "react";
 import { motion } from "motion/react";
 import { BadgeCheck, CircleCheck, CircleDot, CircleHelp, CircleX, Quote, Sparkles } from "lucide-react";

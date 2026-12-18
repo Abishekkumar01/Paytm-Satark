@@ -117,7 +117,7 @@ const ACTOR: Record<CaseEvent["actor"], { icon: React.ElementType; cls: string; 
   customer: { icon: UserIcon, cls: "bg-brand/10 text-brand", label: "Customer" },
   agent: { icon: Headset, cls: "bg-brand-deep/10 text-brand-deep", label: "Agent" },
   system: { icon: Gavel, cls: "bg-ink/[.06] text-ink-2", label: "System" },
-  saathi: { icon: Bot, cls: "bg-violet/10 text-violet", label: "Vani" },
+  saathi: { icon: Bot, cls: "bg-violet/10 text-violet", label: "Meera" },
 };
 
 export function Timeline({ events }: { events: CaseEvent[] }) {

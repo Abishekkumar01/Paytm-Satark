@@ -1,6 +1,6 @@
 """Golden Hour orchestration: extract → timer → p1 fraud case → stored session → events.
 
-Shared by POST /api/trust/golden-hour and Vani's trust.golden_hour intent.
+Shared by POST /api/trust/golden-hour and Meera's trust.golden_hour intent.
 """
 from __future__ import annotations
 

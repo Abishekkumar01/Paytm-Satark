@@ -1,5 +1,5 @@
 "use client";
-// Full-screen Vani (deep link /app/saathi).
+// Full-screen Meera (deep link /app/saathi).
 import * as React from "react";
 import { SaathiConversation } from "@/components/saathi/saathi-conversation";
 

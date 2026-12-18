@@ -406,7 +406,7 @@ NOT_CHECKED = [
 SOURCES = [
     ("RBI: Beware of fraudsters (BE(A)WARE booklet)", "https://www.rbi.org.in/"),
     ("National Cyber Crime Reporting Portal", "https://cybercrime.gov.in"),
-    ("Sanchar Vani – Chakshu", "https://sancharsaathi.gov.in"),
+    ("Sanchar Meera – Chakshu", "https://sancharsaathi.gov.in"),
 ]
 
 # Ordered: first matching named combination wins.
@@ -455,7 +455,7 @@ def _advice(verdict: str, pattern: Optional[str], ids: set[str]) -> list[str]:
             out.append(_PATTERN_ADVICE[pattern])
         out.append("Do not click links or call numbers given in the message.")
         out.append("If you lost money, call 1930 right away or report at cybercrime.gov.in.")
-        out.append("Report suspicious calls/SMS on Sanchar Vani (Chakshu) at sancharsaathi.gov.in.")
+        out.append("Report suspicious calls/SMS on Sanchar Meera (Chakshu) at sancharsaathi.gov.in.")
     else:
         if "link" in ids:
             out.append("Open the link only if you were expecting it.")

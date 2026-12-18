@@ -1,5 +1,5 @@
 "use client";
-// Shared (FRONTEND.md): AffordResultView({ result }). Used by the Money afford planner and by Vani's afford card.
+// Shared (FRONTEND.md): AffordResultView({ result }). Used by the Money afford planner and by Meera's afford card.
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";

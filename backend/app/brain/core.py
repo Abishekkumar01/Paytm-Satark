@@ -1,4 +1,4 @@
-"""Vani's brain: one turn in → BrainReply out. Used by /api/chat AND /api/voice_turn.
+"""Meera's brain: one turn in → BrainReply out. Used by /api/chat AND /api/voice_turn.
 
 Pipeline: language detection → rule intent (closed list) → [LLM fallback only on `unknown`,
 validated against the list] → handler (deterministic numbers from app/rules) → say/display
@@ -579,14 +579,61 @@ HANDLERS = {
 def _llm_intent(text: str) -> Optional[tuple[str, Optional[float]]]:
     out = get_llm().json(
         "You classify a message from a small shop owner in India (English, Hindi or Kannada, maybe romanised) "
-        "into exactly one intent. Reply only JSON {\"intent\": one of " + ", ".join(INTENTS) +
+        "into exactly one intent. Use \"chat\" for general questions, advice, opinions, general knowledge or anything "
+        "that is not one of the app actions. Use an app intent only when the user clearly asks for that action. "
+        "Understand meaning, not exact words (page/screen/portal/section/tab/login all mean a place in the app). Meanings: "
+        "nav.open=open/go to/show any screen or section (home, money, shield, grow, savings, payments, complaints/cases, me/profile/settings/login); "
+        "case.status=see/track existing complaints; case.create=raise a NEW complaint about a problem or fraud; "
+        "payments.failed_rights=a specific failed/stuck payment; payments.status=list of payments; "
+        "trust.scan=check a suspicious SMS/message/link/call (KYC, lottery, refund, OTP requests); "
+        "trust.golden_hour=money just stolen by fraud, needs urgent help; money.today/week=earnings; "
+        "money.safe_to_spend=how much can I spend; money.afford=can I afford X; savings.status/change=savings goal; "
+        "credit.check=loan; insurance.ask=insurance policy question; lang.switch=change language. "
+        "Reply only JSON {\"intent\": one of " + ", ".join(list(INTENTS) + ["chat"]) +
         ", \"amount\": number|null, \"name\": string|null}.", text, max_tokens=60)
-    if not out or out.get("intent") not in INTENTS:
+    if not out or (out.get("intent") not in INTENTS and out.get("intent") != "chat"):
         return None
     amt = out.get("amount")
     if isinstance(amt, (int, float)) and str(int(amt)) not in re.sub(r"[,\s]", "", text):
         amt = None  # a model never introduces a figure the user did not say
     return out["intent"], amt
+
+
+_MEERA_SYS = (
+    "You are Meera, the voice of " + APP_NAME + ": a warm, natural, friendly Indian woman's voice assistant helping a small "
+    "shop owner in India with money, payments, safety and everyday questions. The user is a woman: call her by her first name with 'ji' (never 'sir'). Talk like a real person on a phone call: "
+    "natural, kind, a little informal, Indian English (you may use words like 'ji', 'achha', 'no problem'). "
+    "Answer ANY question the user asks, general knowledge included, directly and helpfully in 1-3 short spoken sentences "
+    "(max 50 words). No lists, no markdown, no emojis. For the user's own money use only the figures in Facts; never make "
+    "up account numbers or balances. Never ask for PIN/OTP/password. Never name any AI model, company or vendor behind you; "
+    "you are an AI assistant, not a person. If they want to raise a complaint, check a scam message, save, borrow, insure "
+    "or check payments, tell them you can do it right here and invite them to say so.")
+
+
+def _free_answer(turn: Turn) -> Optional[BrainReply]:
+    """Open conversation: the model writes a short reply grounded in the merchant's own figures."""
+    try:
+        fs = _summary(turn)
+        facts = (f"Merchant: {turn.user.name}. Today earned {int(fs.today.earned)} rupees, spent {int(fs.today.spent)}. "
+                 f"Safe to spend today {int(fs.safe_to_spend)} rupees. Pending incoming {int(fs.pending_in)} rupees.")
+    except Exception:
+        facts = f"Merchant: {turn.user.name}."
+    hist = ""
+    out = get_llm().chat([{"role": "system", "content": _MEERA_SYS},
+                          {"role": "user", "content": f"Facts: {facts}\nUser said: {turn.text}"}],
+                         max_tokens=160, timeout=12.0)
+    if not out:
+        return None
+    out = " ".join(re.sub(r"[*#_`]+", "", out).split())
+    words = out.split()
+    if len(words) > 60:
+        out = " ".join(words[:60]).rstrip(",;") + "."
+    turn.ai_used = True
+    return BrainReply(
+        say=out, display=out, kind="smalltalk", options=[], ui=UiOps(ops=turn.ops) if turn.ops else None,
+        data=BrainData(intent="chat", lang=turn.lang, session_id=turn.st.session_id, ai_used=True,
+                       turn_id=make_id("TRN"), suggestions=suggestions("default", turn.lang), display=out,
+                       focus_txn_id=turn.st.focus_txn, focus_case_id=turn.st.focus_case))
 
 
 # ------------------------------------------------------------------ entry point
@@ -610,9 +657,12 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
         turn.intent = intent
         reply = _pending_text_case(turn)
     else:
-        if intent == "unknown":
+        trusted = {"confirm.yes", "confirm.no", "refuse.pin", "lang.switch"}
+        if intent not in trusted and not st.pending_action:
             got = _llm_intent(text)
-            if got and got[0] not in {"unknown", "confirm.yes", "confirm.no"}:
+            if got and got[0] == "chat":
+                intent, turn.ai_used = "chat", True
+            elif got and got[0] not in {"unknown", "confirm.yes", "confirm.no"}:
                 intent, turn.ai_used = got[0], True
         turn.intent = intent
         if intent == "refuse.pin":
@@ -620,10 +670,14 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
             reply = _reply(turn, "refuse_pin", kind="refusal", sugg="safety")
         elif intent in ("confirm.yes", "confirm.no"):
             reply = h_confirm(turn, intent == "confirm.yes")
+        elif intent == "chat":
+            reply = _free_answer(turn) or _reply(turn, "unknown", kind="clarification")
         elif intent in HANDLERS:
             if intent != "case.create":
                 st.pending_action = None  # the user moved on; never act on a stale confirmation
             reply = HANDLERS[intent](turn)
+        elif intent in ("greet", "help", "smalltalk") and (len(text.split()) > 3 or "?" in text):
+            reply = _free_answer(turn) or _reply(turn, "help", kind="smalltalk")
         elif intent == "greet":
             reply = _reply(turn, "greet", kind="smalltalk", name=user.name.split()[0])
         elif intent == "help":
@@ -634,7 +688,7 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
             key = "how_are_you" if re.search(r"how are you|kaise ho|hegiddira", text, re.I) else "thanks"
             reply = _reply(turn, key, kind="smalltalk")
         else:
-            reply = _reply(turn, "unknown", kind="clarification")
+            reply = _free_answer(turn) or _reply(turn, "unknown", kind="clarification")
 
     st.turns += 1
     audit.record(db, actor=user.id, action="voice.turn" if channel == "voice" else "chat.turn", entity="session",

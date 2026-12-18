@@ -33,7 +33,7 @@ largest formal credit gap of any group (SIDBI–CRISIL 2025, via YourStory). Wom
 | **Golden Hour Mode** | 2 | "I've been scammed" starts a timer from the fraud time. Five guided steps: call 1930, freeze, report on cybercrime.gov.in, dispute, keep evidence. Her panicked story becomes a ready-to-paste police report | AI extracts the amount, time, channel and handle from free speech; any amount it returns must appear in her words |
 | **Scam X-Ray** | 3 | Paste or forward an SMS, a collect request or a link. Every red flag is highlighted *inside the message* with a one-line reason. The result shows what was checked and what wasn't | 15+ explainable rules make the verdict; AI may only add a plain-language summary |
 | **Trust Receipt** | 3 | Every recommendation shows: what we saw → what we suggest → why → what could go wrong → next steps, plus verified vs not verified | — |
-| **Vani, full-duplex voice + chat** | 4 | Talk any time and interrupt any time, with barge-in in about 0.2 s. The voice *drives the screen*: it opens her payment, highlights the clock and fills the planner. Chat in English, Hindi or Kannada | AI picks one intent from a closed list; numbers come from code. Sovereign models: Kyutai STT + qwen3-asr + qwen3-tts on our own GPUs |
+| **Meera, full-duplex voice + chat** | 4 | Talk any time and interrupt any time, with barge-in in about 0.2 s. The voice *drives the screen*: it opens her payment, highlights the clock and fills the planner. Chat in English, Hindi or Kannada | AI picks one intent from a closed list; numbers come from code. Sovereign models: Kyutai STT + qwen3-asr + qwen3-tts on our own GPUs |
 | **Safe-to-Spend** | 5 | Balance − bills due this week − buffer. Pending money is *never* counted until it arrives | Deterministic |
 | **Galla smart savings** | 5 | Save a % of every QR sale, so lean weeks save less automatically. A Monte-Carlo bootstrap of her own past weeks gives the honest ETA: fast, likely and slow | Deterministic simulation (2,000 runs) |
 | **EMI Safety Check** | 5 | The EMI is tested against her *leanest* month, not her average: comfortable, stretch or risky, plus the largest safe loan | Deterministic. No eligibility decision; RBI Digital Lending / KFS noted |
@@ -75,7 +75,7 @@ OTP, never names a model and never promises a refund. Every action is audited wi
 1. **(15 s) Hook.** Home screen: "Lakshmi's ₹2,000 to her supplier failed two days ago. Her bank owes her money and
    she doesn't know it."
 2. **(25 s) Rights Clock.** The red card: the deadline passed, ₹100 compensation owed so far, ticking.
-3. **(60 s) Vani, full duplex.** Tap the orb: "My two thousand rupee payment failed." Vani answers and the screen
+3. **(60 s) Meera, full duplex.** Tap the orb: "My two thousand rupee payment failed." Meera answers and the screen
    jumps to the payment. *Interrupt it mid-sentence*: "Raise a complaint." Read-back → "Yes." Case BH-xxxx created.
 4. **(30 s) Trust Desk.** Switch to the console: the case is at the top, sorted by breach risk, with the AI summary.
    Priya marks it *In review*, then *Resolved*. The customer phone updates live and the compensation is credited.

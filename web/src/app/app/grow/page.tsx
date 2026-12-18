@@ -1,6 +1,6 @@
 "use client";
 // Grow: the underserved-segment bundle (Galla savings, EMI Safety Check, Ask the Policy) for an irregular earner.
-// Tabs are synced to ?tab= so Vani deep links (goal / credit / policy) land on the right section, prefilled.
+// Tabs are synced to ?tab= so Meera deep links (goal / credit / policy) land on the right section, prefilled.
 import * as React from "react";
 import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";

@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 APP_NAME = "Paytm Satark"
 APP_TAGLINE = "Aware. Assured. Always."
-ASSISTANT_NAME = "Vani"
+ASSISTANT_NAME = "Meera"
 VERSION = "1.0.0"
 DISCLAIMER = "Concept demo · synthetic data · not an official Paytm product"
 

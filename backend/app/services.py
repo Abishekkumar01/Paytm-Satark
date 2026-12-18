@@ -1,6 +1,6 @@
 """Domain services shared by the REST routers and the conversational brain.
 
-WHY one layer: /api/cases and Vani's "raise a complaint" must behave identically
+WHY one layer: /api/cases and Meera's "raise a complaint" must behave identically
 (dedupe, events, audit, WebSocket push). Routers stay thin; the brain calls the same functions.
 """
 from __future__ import annotations
@@ -256,7 +256,7 @@ def create_case(db: Session, user: UserRow, *, txn_id: Optional[str], category: 
                 updated_at=now, amount=amount, golden_hour_id=golden_hour_id)
     db.add(c)
     db.flush()
-    who = {"voice": "by voice with Vani", "chat": "in chat with Vani", "app": "in the app"}[channel]
+    who = {"voice": "by voice with Meera", "chat": "in chat with Meera", "app": "in the app"}[channel]
     add_event(db, c, actor="saathi" if channel in {"voice", "chat"} else actor_kind, status="submitted",
               title=f"Complaint raised {who}", detail="Details read back and confirmed." if channel != "app" else None)
     if rights and not rights.informational:

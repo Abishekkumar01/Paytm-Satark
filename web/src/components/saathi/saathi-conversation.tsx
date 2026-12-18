@@ -1,5 +1,5 @@
 "use client";
-// The Vani conversation surface, shared by the desktop panel, the phone drawer and the /app/saathi page:
+// The Meera conversation surface, shared by the desktop panel, the phone drawer and the /app/saathi page:
 // header (orb + status + language) that grows into a voice stage when full-duplex voice is live, the message list,
 // and the composer. High-frequency voice values are read only in leaf components (LiveOrb, Caption, HearingBubble).
 import * as React from "react";

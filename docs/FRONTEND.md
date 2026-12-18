@@ -1,7 +1,7 @@
 # Front-end build plan (Next.js 15 App Router, React 19, Tailwind v4, TypeScript)
 
 App: `bharosa/web`. Read `docs/SPEC.md` first (product, API, types, design system). Product name in the UI:
-**Paytm Satark** (tagline "Aware. Assured. Always."). The assistant is **Vani**. Every page footer/settings carries
+**Paytm Satark** (tagline "Aware. Assured. Always."). The assistant is **Meera**. Every page footer/settings carries
 "Concept demo · synthetic data · not an official Paytm product". Use no Paytm logo; make our own wordmark (text +
 a simple shield-eye mark drawn in SVG).
 
@@ -31,7 +31,7 @@ Do NOT add new npm packages without saying so in your final reply. If you truly 
 
 - **Error handling**: every fetch is in try/catch. On `ApiError` show `ErrorState` with `errorId`, or a sonner
   toast with `Error ID: …`. Never a blank screen; always skeletons while loading.
-- **Deep links instead of global sheets.** Vani's `open_sheet` UiOps are turned into routes by the Vani agent:
+- **Deep links instead of global sheets.** Meera's `open_sheet` UiOps are turned into routes by the Meera agent:
   - afford → `/app/money?sheet=afford&amount=&purpose=`
   - scan → `/app/shield?text=`
   - goal → `/app/grow?tab=savings`
@@ -55,8 +55,8 @@ Do NOT add new npm packages without saying so in your final reply. If you truly 
   - Grow area: `components/grow/policy-answer.tsx` → `export function PolicyAnswerView({ answer }: { answer: PolicyAnswer })`
   - Core area: `components/money/afford-result.tsx` → `export function AffordResultView({ result }: { result: AffordResult })`
   - Core area: `components/payments/txn-row.tsx` → `export function TxnRow({ txn, href }: { txn: Txn; href?: string })`
-  - Vani area: `components/saathi/saathi-dock.tsx` → `export function SaathiDock()` (mounted ONCE by the customer shell: a right-hand panel on ≥1024px, and on phones a floating orb button that opens a full-height sheet)
-  - Vani area: `components/saathi/voice-orb.tsx` → `export function VoiceOrb({ state, level, size }: { state: "off"|"connecting"|"listening"|"hearing"|"thinking"|"speaking"|"muted"|"error"; level?: number; size?: number })`. The home hero uses it as a decorative orb.
+  - Meera area: `components/saathi/saathi-dock.tsx` → `export function SaathiDock()` (mounted ONCE by the customer shell: a right-hand panel on ≥1024px, and on phones a floating orb button that opens a full-height sheet)
+  - Meera area: `components/saathi/voice-orb.tsx` → `export function VoiceOrb({ state, level, size }: { state: "off"|"connecting"|"listening"|"hearing"|"thinking"|"speaking"|"muted"|"error"; level?: number; size?: number })`. The home hero uses it as a decorative orb.
 - If you import a component another area owns and it doesn't exist yet, still import it by the agreed path and
   props. The lead integrates at the end. Do NOT create or edit files outside your ownership.
 - **Type-check**: run `npx tsc --noEmit` in `bharosa/web` and fix every error in YOUR files. Errors that are only
@@ -71,8 +71,8 @@ Do NOT add new npm packages without saying so in your final reply. If you truly 
 
 | Agent | Owns (create only these) |
 |---|---|
-| **Core** | `src/app/page.tsx` (landing + 3-step onboarding: language, meet Lakshmi, consent → `/app`), `src/app/app/layout.tsx` (customer shell: desktop left rail + content + `<SaathiDock/>`; phone bottom nav with a centre Vani button; WS `subscribeEvents` → toast + `bump()`), `src/app/app/page.tsx` (Home), `src/app/app/money/**`, `src/app/app/payments/**`, `src/app/app/me/**`, `src/components/shell/**`, `src/components/home/**`, `src/components/money/**`, `src/components/payments/**`, `src/components/brand/**` |
+| **Core** | `src/app/page.tsx` (landing + 3-step onboarding: language, meet Lakshmi, consent → `/app`), `src/app/app/layout.tsx` (customer shell: desktop left rail + content + `<SaathiDock/>`; phone bottom nav with a centre Meera button; WS `subscribeEvents` → toast + `bump()`), `src/app/app/page.tsx` (Home), `src/app/app/money/**`, `src/app/app/payments/**`, `src/app/app/me/**`, `src/components/shell/**`, `src/components/home/**`, `src/components/money/**`, `src/components/payments/**`, `src/components/brand/**` |
 | **Trust** | `src/app/app/shield/**` (Scam X-Ray + Golden Hour), `src/app/app/cases/**`, `src/components/trust/**` |
 | **Grow** | `src/app/app/grow/**` (tabs Savings / Credit / Insurance), `src/components/grow/**` |
-| **Vani** | `src/components/saathi/**` (replace the provider stub, keeping its API), `src/app/app/saathi/**` (optional full-screen route) |
+| **Meera** | `src/components/saathi/**` (replace the provider stub, keeping its API), `src/app/app/saathi/**` (optional full-screen route) |
 | **Console** | `src/app/console/**` (its own desktop shell), `src/components/console/**` |

@@ -1,5 +1,5 @@
 "use client";
-// App-wide state: the signed-in demo user, the UI language, and the Vani assistant (provided by
+// App-wide state: the signed-in demo user, the UI language, and the Meera assistant (provided by
 // components/saathi/saathi-provider.tsx). Global error capture reports to /api/client-log with an id.
 import * as React from "react";
 import { api, setApiUser } from "@/lib/api";
@@ -11,7 +11,7 @@ interface AppCtx {
   lang: Lang;
   setLang: (l: Lang) => void;
   refreshUser: () => Promise<void>;
-  /** bump to make pages refetch (e.g. after Vani created a case or the agent console changed something) */
+  /** bump to make pages refetch (e.g. after Meera created a case or the agent console changed something) */
   version: number;
   bump: () => void;
 }

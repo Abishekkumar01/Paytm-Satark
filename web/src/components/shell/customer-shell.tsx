@@ -1,6 +1,6 @@
 "use client";
-// Customer shell. ≥1024px: left rail | content (max 720px) | <SaathiDock/> (right panel, built by the Vani area).
-// Phones: sticky top bar + bottom nav with a raised centre Vani orb. Live server events → toast + bump().
+// Customer shell. ≥1024px: left rail | content (max 720px) | <SaathiDock/> (right panel, built by the Meera area).
+// Phones: sticky top bar + bottom nav with a raised centre Meera orb. Live server events → toast + bump().
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";

@@ -1,5 +1,5 @@
 "use client";
-// Vani: the conversation state for chat AND full-duplex voice, plus the UiOps executor ("the voice drives the screen").
+// Meera: the conversation state for chat AND full-duplex voice, plus the UiOps executor ("the voice drives the screen").
 // Public API (kept from the lead's stub): SaathiProvider, useSaathi() → { isOpen, open({voice}), close(), ask(text) }.
 // Added: messages, voiceState, voiceLive, muted, voiceError, send, startVoice, stopVoice, interrupt, mute, reset, answer.
 // High-frequency values (mic/speaker level, the live caption) live in a tiny external store read with

@@ -1,9 +1,9 @@
 "use client";
-// Vani's orb: a 3D particle sphere (Fibonacci lattice, slowly rotating, depth-shaded) with a constellation mesh,
+// Meera's orb: a 3D particle sphere (Fibonacci lattice, slowly rotating, depth-shaded) with a constellation mesh,
 // wrapped in a ring of radial waveform bars driven by the live audio level. Canvas + rAF, DPR-aware, pauses
 // off-screen, a single still frame for prefers-reduced-motion.
 //   listening → slow breathing · hearing → bars follow the mic · thinking/connecting → a sweeping arc
-//   speaking → bars follow Vani's voice, warm accent · muted/off → grey · error → red ring
+//   speaking → bars follow Meera's voice, warm accent · muted/off → grey · error → red ring
 import * as React from "react";
 import { cn } from "@/lib/format";
 
@@ -69,7 +69,7 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label }: { s
       const { state, level } = live.current;
       const now = performance.now(), t = (now - t0) / 1000;
       const W = cv!.width, H = cv!.height, cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.25;
-      // synthetic spectrum from the live level (the mic / Vani's voice drive `level`)
+      // synthetic spectrum from the live level (the mic / Meera's voice drive `level`)
       const lv = Math.max(0, Math.min(1, level || 0));
       smooth += (lv - smooth) * (lv > smooth ? 0.3 : 0.06);
       const active = state === "speaking" || state === "hearing" || state === "listening";
@@ -170,7 +170,7 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label }: { s
   }, [size]);
 
   return (
-    <canvas ref={ref} role="img" aria-label={label || `Vani is ${state}`} className={cn("block shrink-0 touch-none", className)} style={{ width: size, height: size }} />
+    <canvas ref={ref} role="img" aria-label={label || `Meera is ${state}`} className={cn("block shrink-0 touch-none", className)} style={{ width: size, height: size }} />
   );
 }
 

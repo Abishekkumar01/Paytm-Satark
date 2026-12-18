@@ -44,7 +44,7 @@ export function SaathiDock() {
 
   return (
     <>
-      <aside className="sticky top-3 my-3 mr-3 hidden h-[calc(100dvh-24px)] w-[370px] shrink-0 overflow-hidden rounded-[26px] border border-white/70 bg-white/65 shadow-[0_20px_50px_-30px_rgba(10,42,102,.45)] backdrop-blur-xl lg:flex lg:flex-col" aria-label={saathiDict.en.name}>
+      <aside className="sticky top-3 my-3 mr-3 hidden h-[calc(100dvh-24px)] w-[370px] shrink-0 overflow-hidden rounded-[26px] border border-white/60 bg-[#eef4f8]/80 shadow-[0_20px_50px_-30px_rgba(10,42,102,.45)] backdrop-blur-xl lg:flex lg:flex-col" aria-label={saathiDict.en.name}>
         <SaathiConversation variant="panel" focusSignal={focusTick} />
       </aside>
       {!desktop && <PhoneDock />}

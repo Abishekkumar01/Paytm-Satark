@@ -1,7 +1,7 @@
 "use client";
 // EMI Safety Check result: verdict hero, an EMI-vs-income semicircle gauge (lean month needle + typical month marker),
 // the numbers, a "Try ₹X" smaller loan, an amortisation chart, a collapsible schedule, and the Trust Receipt.
-// Shared: Vani's credit card renders this too (without onTry the button deep-links to the Grow credit tab).
+// Shared: Meera's credit card renders this too (without onTry the button deep-links to the Grow credit tab).
 import * as React from "react";
 import Link from "next/link";
 import { animate, AnimatePresence, motion } from "motion/react";

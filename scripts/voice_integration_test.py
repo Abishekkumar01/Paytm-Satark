@@ -143,7 +143,7 @@ def cards(reply: dict | None) -> list[str]:
 async def journey():
     async with websockets.connect(f"ws://127.0.0.1:{P['bridge']}/ws/voice", max_size=None) as ws:
         ready = json.loads(await asyncio.wait_for(ws.recv(), 15))
-        check("bridge ready with Vani + http brain", ready.get("assistant") == "Vani" and ready.get("brain") == "http", str(ready))
+        check("bridge ready with Meera + http brain", ready.get("assistant") == "Meera" and ready.get("brain") == "http", str(ready))
         r = await turn(ws, "My 2000 rupees payment to Sri Balaji failed")
         rep = r["reply"] or {}
         check("failed payment: brain answered", bool(rep.get("say")), rep.get("say", ""))

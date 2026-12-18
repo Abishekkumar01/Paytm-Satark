@@ -1,6 +1,6 @@
 "use client";
 // The Galla fan chart: the p10–p90 band of cumulative savings as a soft area, the p50 path as a line, the goal as a
-// dashed reference, and today's saved amount as the starting dot. Shared: Vani's goal card renders this too.
+// dashed reference, and today's saved amount as the starting dot. Shared: Meera's goal card renders this too.
 import * as React from "react";
 import { Area, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CalendarClock, CloudRain, Info, TrendingUp } from "lucide-react";

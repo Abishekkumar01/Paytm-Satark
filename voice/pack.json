@@ -1,11 +1,11 @@
 {
- "name": "Vani",
+ "name": "Meera",
  "honorific": "",
- "identity": "I'm Vani, the voice of Paytm Satark. I'm an AI assistant, not a person. I will never ask for your PIN or OTP.",
+ "identity": "I'm Meera, the voice of Paytm Satark. I'm an AI assistant, not a person. I will never ask for your PIN or OTP.",
  "function": "ask_sajag",
  "asr_prompt": "A woman shop owner in Bengaluru talks to a payments assistant about UPI payments, complaints, scams, savings, loans and insurance. Amounts are in rupees.",
  "vocabulary": [
-  "Vani",
+  "Meera",
   "Satark",
   "Paytm",
   "UPI",
@@ -32,8 +32,8 @@
  ],
  "fixes": [
   {
-   "heard": "\\b(?:vaani|vanee|waani|wani|bani|vaney)\\b",
-   "say": "Vani"
+   "heard": "\\b(?:mira|meira|meara|myra|maira|meerah)\\b",
+   "say": "Meera"
   },
   {
    "heard": "\\b(?:sat ark|satarc|sutark|satrak|sataark)\\b",
@@ -65,7 +65,7 @@
   }
  ],
  "lines": {
-  "greet": "Namaste. I'm Vani. Ask me about a payment, a complaint, a scam message, or your money.",
+  "greet": "Namaste. I'm Meera. Ask me about a payment, a complaint, a scam message, or your money.",
   "hear": "Yes, I can hear you. How can I help?",
   "thanks": "You're welcome. Stay satark, stay safe.",
   "bye": "Goodbye. Take care.",

@@ -88,7 +88,7 @@ export function RightsAlert({ txns }: { txns: Txn[] }) {
   );
 }
 
-/* ───────────────────────── Talk to Vani ───────────────────────── */
+/* ───────────────────────── Talk to Meera ───────────────────────── */
 const CHIPS = [
   { key: "chip1", en: "Can I spend ₹5,000 on stock this Friday?" },
   { key: "chip2", en: "Is this message a scam?" },
