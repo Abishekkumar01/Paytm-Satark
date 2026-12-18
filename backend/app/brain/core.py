@@ -52,6 +52,7 @@ class SessionState:
     turns: int = 0
     case_created: bool = False
     followup: Optional[dict[str, Any]] = None
+    last_say: str = ""
 
 
 class SessionStore:
@@ -605,13 +606,13 @@ _MEERA_SYS = (
     "shop owner in India with money, payments, safety and everyday questions. The user is a woman: call her by her first name with 'ji' (never 'sir'). Talk like a real person on a phone call: "
     "natural, kind, a little informal, Indian English (you may use words like 'ji', 'achha', 'no problem'). "
     "Answer ANY question the user asks, general knowledge included, directly and helpfully in 1-3 short spoken sentences "
-    "(max 50 words), and end with ONE short follow-up question that is specific to what she just said and genuinely useful (e.g. asks a detail you need, or offers the next concrete step). Never a generic 'anything else?'. No lists, no markdown, no emojis. For the user's own money use only the figures in Facts; never make "
+    "(max 50 words), and end with ONE short follow-up question that is specific to what she just said and genuinely useful (e.g. asks a detail you need, or offers the next concrete step). Never a generic 'anything else?'. Only offer things you can really do in this app: show earnings, safe-to-spend, check if she can afford something, show payments or failed payments, raise or track a complaint, check a message for scams, urgent fraud help (1930), savings goal, loan check, insurance questions, or explain/advise in words. Never offer to call, message, contact anyone, send SMS or do anything outside the app. No lists, no markdown, no emojis. For the user's own money use only the figures in Facts; never make "
     "up account numbers or balances. Never ask for PIN/OTP/password. Never name any AI model, company or vendor behind you; "
     "you are an AI assistant, not a person. If they want to raise a complaint, check a scam message, save, borrow, insure "
     "or check payments, tell them you can do it right here and invite them to say so.")
 
 
-def _free_answer(turn: Turn) -> Optional[BrainReply]:
+def _free_answer(turn: Turn, context: str = "") -> Optional[BrainReply]:
     """Open conversation: the model writes a short reply grounded in the merchant's own figures."""
     try:
         fs = _summary(turn)
@@ -621,7 +622,7 @@ def _free_answer(turn: Turn) -> Optional[BrainReply]:
         facts = f"Merchant: {turn.user.name}."
     hist = ""
     out = get_llm().chat([{"role": "system", "content": _MEERA_SYS},
-                          {"role": "user", "content": f"Facts: {facts}\nUser said: {turn.text}"}],
+                          {"role": "user", "content": f"Facts: {facts}\n{context}User said: {turn.text}"}],
                          max_tokens=160, timeout=12.0)
     if not out:
         return None
@@ -630,10 +631,11 @@ def _free_answer(turn: Turn) -> Optional[BrainReply]:
     if len(words) > 60:
         out = " ".join(words[:60]).rstrip(",;") + "."
     turn.ai_used = True
+    chips = (["Yes, please", "No, thanks", _SAFE] if out.rstrip().endswith("?") and not re.search(r"tell me|what is the|which|how much is", out, re.I) else ["Can I afford 8000 for a fridge?", _SAFE, "Check a message for scam"])
     return BrainReply(
         say=out, display=out, kind="smalltalk", options=[], ui=UiOps(ops=turn.ops) if turn.ops else None,
         data=BrainData(intent="chat", lang=turn.lang, session_id=turn.st.session_id, ai_used=True,
-                       turn_id=make_id("TRN"), suggestions=suggestions("default", turn.lang), display=out,
+                       turn_id=make_id("TRN"), suggestions=chips, display=out,
                        focus_txn_id=turn.st.focus_txn, focus_case_id=turn.st.focus_case))
 
 
@@ -695,6 +697,8 @@ def _with_follow_up(reply: BrainReply, intent: str, lang: str, st: "SessionState
         fu = _SCAN_SAFE if re.search(r"no scam signs|looks safe|normal", say, re.I) else _SCAN_RISKY
     else:
         fu = _FOLLOW.get(intent)
+        if intent == "confirm.yes" and not re.search(r"\bBH[ -]?\d", say):
+            fu = None
     if not fu:
         return reply
     if reply.data is not None and fu.get("chips"):
@@ -729,6 +733,23 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
 
     intent = classify(text, has_pending=bool(st.pending_action))
     fu = st.followup
+    if (not fu and not st.pending_action and st.last_say.rstrip().endswith("?")
+            and intent in ("confirm.yes", "confirm.no", "unknown", "smalltalk")):
+        ctx = f"Meera just asked: {st.last_say}\n"
+        got = _llm_intent(f"{ctx}User answered: {text}")
+        turn.text = f"{text} (answering: {st.last_say})"
+        if got and got[0] not in ("chat", "unknown", "confirm.yes", "confirm.no", "greet", "help", "smalltalk") and got[0] in HANDLERS:
+            intent, turn.ai_used = got[0], True
+            turn.intent = intent
+            reply = HANDLERS[intent](turn)
+        else:
+            turn.intent = "chat"
+            reply = _free_answer(turn, ctx) or _reply(turn, "unknown", kind="clarification")
+        reply = _with_follow_up(reply, turn.intent, turn.lang, st)
+        st.last_say = reply.say or ""
+        st.turns += 1
+        db.commit()
+        return reply
     if fu and not st.pending_action and (intent in ("confirm.yes", "confirm.no")
                                          or re.match(r"^\s*(yes|yeah|haan|ha|ok|okay|sure|no|nope|nahi|not yet)\b", text, re.I)):
         yes = intent == "confirm.yes" or not re.match(r"^\s*(no|nope|nahi|not yet)\b", text, re.I)
@@ -785,6 +806,7 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
             reply = _free_answer(turn) or _reply(turn, "unknown", kind="clarification")
 
     reply = _with_follow_up(reply, turn.intent, turn.lang, st)
+    st.last_say = reply.say or ""
     st.turns += 1
     audit.record(db, actor=user.id, action="voice.turn" if channel == "voice" else "chat.turn", entity="session",
                  entity_id=sid, details={"q": mask_text(text)[:300], "intent": reply.data.intent, "lang": turn.lang,
