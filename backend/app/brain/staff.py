@@ -733,7 +733,9 @@ _STAFF_SYS = (
     "Answer any question, including how grievance rules work (L1 2 business days, L2, nodal officer, internal ombudsman by day 20, "
     "final reply by day 30, then RBI CMS; failed UPI credit reversal T+1 then Rs 100 per day). Use only the facts given "
     "for numbers. End with one specific, useful follow-up question that this desk can act on. Never name any AI model "
-    "or vendor; you are an AI assistant, not a person." + guard.DATA_RULE.replace("{", "{{").replace("}", "}}"))
+    "or vendor; you are an AI assistant, not a person. Answer ONLY what was asked; never recite figures that were not asked "
+    "for. If the words sound like people talking to each other near the microphone (fragments, not addressed to you), "
+    "reply with exactly: 'Sorry, were you talking to me?'" + guard.DATA_RULE.replace("{", "{{").replace("}", "}}"))
 
 
 def h_chat(turn, role: str, context: str = "") -> BrainReply:

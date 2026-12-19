@@ -206,6 +206,7 @@ export function SaathiProvider({ children }: { children: React.ReactNode }) {
 
   const sessionRef = React.useRef<string>("");
   const voiceRef = React.useRef<FDXVoiceInstance | null>(null);
+  const spokenRef = React.useRef<{ text: string; logged: boolean }>({ text: "", logged: true });
   const bridgeSessionRef = React.useRef<string | null>(null);
   const typedEchoRef = React.useRef<{ text: string; at: number }[]>([]);
   const langRef = React.useRef<Lang>(lang);
@@ -393,6 +394,11 @@ export function SaathiProvider({ children }: { children: React.ReactNode }) {
         if (voiceRef.current !== voice) return;
         setVoiceState(s);
         if (s === "off" || s === "error") { live.set({ level: 0, mic: 0, out: 0, caption: "", say: "" }); bridgeSessionRef.current = null; }
+        // a spoken answer that came with no reply message (the engine's own quick greeting): log it as Meera's turn
+        if ((s === "listening" || s === "hearing") && spokenRef.current.text && !spokenRef.current.logged) {
+          spokenRef.current.logged = true;
+          push({ role: "saathi", text: spokenRef.current.text.trim(), via: "voice" } as Omit<SaathiMessage, "id" | "at">);
+        }
         if (s === "listening" && live.get().caption) {
           if (captionTimer.current) window.clearTimeout(captionTimer.current);
           captionTimer.current = window.setTimeout(() => live.set({ caption: "", say: "" }), 3200);
@@ -405,16 +411,19 @@ export function SaathiProvider({ children }: { children: React.ReactNode }) {
         if (echo >= 0) { typedEchoRef.current.splice(echo, 1); return; } // the bridge echoing a typed turn
         if (captionTimer.current) window.clearTimeout(captionTimer.current);
         live.set({ heard: text, caption: "", say: "" });
+        spokenRef.current = { text: "", logged: false };
         push({ role: "user", text, via: "voice" });
       },
       onCaption: (_piece, full) => {
         if (voiceRef.current !== voice) return;
         if (captionTimer.current) window.clearTimeout(captionTimer.current);
+        if (!spokenRef.current.logged) spokenRef.current.text = full;
         live.set({ caption: full });
       },
       onReply: (m) => {
         if (voiceRef.current !== voice) return;
         live.set({ say: m.say || "", caption: "" });
+        spokenRef.current = { text: "", logged: true }; // the real reply is logged below
         const msg = replyToMessage({
           display: m.data?.display || m.say, say: m.say, options: m.options?.length ? m.options : m.data?.options,
           suggestions: m.data?.suggestions, ops: m.ui?.ops, intent: m.data?.intent,
