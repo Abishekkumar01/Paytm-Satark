@@ -96,6 +96,7 @@ STAFF_INTENTS = {
     "summary": "how are we doing, today's numbers, at a glance, KPIs",
     "chart": "show a chart/graph/trend/breakdown (by category, by desk, TAT trend, scam types, activations)",
     "map": "show on the map / across Karnataka or Bengaluru / by district / where are complaints or fraud",
+    "district": "explain one district in depth (e.g. tell me more about Belagavi)",
     "compare": "compare two districts or cities (e.g. Bengaluru vs Mysuru)",
     "ladder": "RBI clock, day 20 / day 30, internal ombudsman, RBI CMS, aging",
     "alerts": "fraud / risk alerts, high-risk, suspicious VPAs",
@@ -157,7 +158,15 @@ _KN_RULES: list[tuple[str, re.Pattern]] = [  # Kannada (script and common romani
 ]
 
 
+_DRILL = re.compile(r"\b(tell me|more|deep ?dive|drill|zoom|details?|explain|open|show|break ?down|split|how is|how are|"
+                    r"what'?s|status|numbers|figures|data|report|about|for|in)\b", re.I)
+
+
 def _rule_intent(text: str) -> Optional[str]:
+    # one district named with "tell me more / explain / zoom": its own deep-dive (a tap on the map says exactly this)
+    if _DRILL.search(text) and not re.search(r"\b(compare|versus|vs|across|whole|all districts|map)\b|bh-?\d", text, re.I) \
+            and len(_district(text, region())) == 1:
+        return "district"
     for name, rx in _KN_RULES:
         if rx.search(text):
             return name
@@ -378,6 +387,16 @@ def _district(text: str, reg: dict) -> list[dict]:
         if f" {n} " in t or (n.startswith("bengaluru") is False and f" {n.split()[0]} " in t and len(n.split()[0]) > 4):
             if d not in found:
                 found.append(d)
+    if not found:
+        # speech often mishears a district ("Balagavi", "Mysore", "Dharvad"): match each word loosely to a district name
+        import difflib
+        firsts = {d["name"].split()[0].lower(): d for d in reg["states"] if len(d["name"].split()[0]) > 4}
+        for w in t.split():
+            if len(w) < 5 or w in ("karnataka", "district", "complaints", "grievances", "breakdown"):
+                continue
+            hit = difflib.get_close_matches(w, list(firsts), n=1, cutoff=0.78)
+            if hit and firsts[hit[0]] not in found:
+                found.append(firsts[hit[0]])
     if " bengaluru " in t and not any(d["name"].startswith("Bengaluru") for d in found):
         found.insert(0, next(d for d in reg["states"] if d["name"] == "Bengaluru Urban"))
     return found
@@ -395,7 +414,7 @@ def h_map(turn, role: str) -> BrainReply:
     saved = sum(d["saved"] for d in reg["states"])
     if fraud and metric == "open":
         say = (f"Across Karnataka there are {reg['open']:,} open grievances and {tot_fraud:,} fraud reports. Bengaluru Urban "
-               f"alone has {blr['open']:,} grievances and {blr['fraud']} fraud reports. After it come {ranked[1]['name']} with "
+               f"alone has {blr['open']:,} of them, about {round(100 * blr['open'] / max(1, reg['open']))} percent, with {blr['fraud']} fraud reports. Next come {ranked[1]['name']} with "
                f"{ranked[1]['open']} and {ranked[2]['name']} with {ranked[2]['open']}. Freezing saved {inr(saved)} for merchants. "
                "Shall I compare Bengaluru Urban with Mysuru?")
     elif metric == "fraud":
@@ -420,6 +439,36 @@ def h_map(turn, role: str) -> BrainReply:
     return _r(turn.st, turn.lang, "map", say, ops=[VizOp(title="Karnataka · on the map", cards=cards)],
               chips=["Compare Bengaluru Urban with Mysuru", "Which scam types are rising this week?",
                      "Which team is breaching the RBI turnaround?", "Back to dashboard"])
+
+
+def h_district(turn, role: str) -> BrainReply:
+    """One district, explained: its share of the state, fraud, the promise clock, what the complaints are about, 14 days."""
+    import random
+    reg = region()
+    d = _district(turn.text, reg)[0]
+    share = round(100 * d["open"] / max(1, reg["open"]))
+    rng = random.Random(f"{d['code']}{reg['trend'][-1]['date']}")
+    weights = [x["value"] * rng.uniform(0.75, 1.25) for x in reg["by_category"]]
+    tw = sum(weights) or 1
+    cats = sorted(({"label": c["label"], "value": max(1, round(d["open"] * w / tw))} for c, w in zip(reg["by_category"], weights)),
+                  key=lambda x: -x["value"])
+    k = d["open"] / max(1, reg["open"])
+    trend = [{"label": t["label"], "value": max(1, round(t["opened"] * k * rng.uniform(0.85, 1.15)))} for t in reg["trend"]]
+    other = "Mysuru" if d["name"] == "Bengaluru Urban" else "Bengaluru Urban"
+    say = (f"{d['name']} has {d['open']:,} open grievances, {share} percent of Karnataka, with {d['fraud']} fraud reports "
+           f"and {d['breached']} past the promise. Turnaround is {d['tat']} percent, and freezing saved {inr(d['saved'])} there. "
+           f"The biggest reason is {cats[0]['label'].lower()}, with {cats[0]['value']}. Shall I compare it with {other}?")
+    turn.st.followup = {"yes": f"compare {d['name'].lower()} with {other.lower()}"}
+    cards = [{"type": "tiles", "title": f"{d['name']} · at a glance", "items": [
+                {"label": "Open grievances", "value": d["open"], "tone": "ok"},
+                {"label": "Fraud reports", "value": d["fraud"], "tone": "bad"},
+                {"label": "Past the promise", "value": d["breached"], "tone": "warn"},
+                {"label": "Turnaround", "value": d["tat"], "unit": "%", "tone": "vio"}]},
+             {"type": "donut", "title": "What the complaints are about", "items": cats},
+             {"type": "line", "title": "New complaints · last 14 days", "items": trend}]
+    return _r(turn.st, turn.lang, "district", say, ops=[VizOp(title=f"{d['name']} · district view", cards=cards)],
+              chips=[f"Compare {d['name']} with {other}", "Show fraud across Karnataka on the map", "Which team is breaching the RBI turnaround?",
+                     "Back to dashboard"])
 
 
 def h_compare(turn, role: str) -> BrainReply:
@@ -679,7 +728,7 @@ def execute(turn, pa: dict[str, Any]) -> BrainReply:
 # ------------------------------------------------------------------ open conversation
 _STAFF_SYS = (
     "You are Meera, the voice assistant inside Paytm Satark's operations console. You are talking to {person} desk "
-    "({title}); address them by their role, never by a personal name. "
+    "({title}); address them by their role, never by a personal name. Staff desks work in English: if asked to speak Kannada or another language (speech may mishear Kannada as Kerala), say in one friendly line that staff desks work in English and Kannada is available on the Merchant desk, then offer to continue. "
     "Write for the ear, because every word is spoken aloud: short complete sentences, each ending with a full stop or a question mark; a comma wherever a person would naturally take a breath; amounts as '2,000 rupees'; no brackets, slashes, colons, semicolons, bullet points, abbreviations or emojis. Speak like a sharp, warm Indian colleague: 1-3 short spoken sentences (max 50 words), no lists, no markdown. "
     "Answer any question, including how grievance rules work (L1 2 business days, L2, nodal officer, internal ombudsman by day 20, "
     "final reply by day 30, then RBI CMS; failed UPI credit reversal T+1 then Rs 100 per day). Use only the facts given "
@@ -705,7 +754,7 @@ def h_chat(turn, role: str, context: str = "") -> BrainReply:
     return _r(turn.st, turn.lang, "chat", out, chips=list(r.asks), kind="smalltalk", ai=True)
 
 
-READ: dict[str, Callable] = {"compare": h_compare, "queue": h_queue, "case_open": h_case_open, "breached": h_breached, "summary": h_summary,
+READ: dict[str, Callable] = {"district": h_district, "compare": h_compare, "queue": h_queue, "case_open": h_case_open, "breached": h_breached, "summary": h_summary,
                              "chart": h_chart, "map": h_map, "ladder": h_ladder, "alerts": h_alerts, "beat": h_beat}
 
 

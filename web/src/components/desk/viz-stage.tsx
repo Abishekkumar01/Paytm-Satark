@@ -61,8 +61,8 @@ type StageProps = {
 /* ────────────────────────────────────────────────────────────────────────── */
 
 const TONES = {
-  ok: { base: "#0e9f6e", light: "#34d399", dark: "#06734f", top: "#a7f3d0", tint: "#e8f7f0" },
-  teal: { base: "#14b8a6", light: "#5eead4", dark: "#0f766e", top: "#99f6e4", tint: "#e6f8f6" },
+  ok: { base: "#0A84D6", light: "#5ED6FA", dark: "#002E6E", top: "#BFE8FB", tint: "#E6F6FD" },
+  teal: { base: "#00BAF2", light: "#7FDBFA", dark: "#0A5BB0", top: "#CDEFFC", tint: "#EAF8FE" },
   info: { base: "#2563eb", light: "#60a5fa", dark: "#1e40af", top: "#bfdbfe", tint: "#eaf1fd" },
   vio: { base: "#7c3aed", light: "#a78bfa", dark: "#5b21b6", top: "#ddd6fe", tint: "#f2ecfd" },
   warn: { base: "#ea6a22", light: "#fb923c", dark: "#b44f16", top: "#fed7aa", tint: "#fdf1e8" },
@@ -554,7 +554,7 @@ function BarsChart({ card, spoken, done, onAsk, onAll, reduced }: ChartProps) {
               </linearGradient>
             ))}
             <linearGradient id={`${uid}-floor`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#0e9f6e" stopOpacity={0.08} />
+              <stop offset="0%" stopColor="#0A84D6" stopOpacity={0.08} />
               <stop offset="100%" stopColor="#2563eb" stopOpacity={0.02} />
             </linearGradient>
           </defs>
@@ -799,11 +799,11 @@ function LineChartView({ card, spoken, done, onAsk, onAll, reduced }: ChartProps
         <svg width={w} height={h} className="block overflow-visible">
           <defs>
             <linearGradient id={`${uid}-area`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#14b8a6" stopOpacity={0.35} />
-              <stop offset="100%" stopColor="#14b8a6" stopOpacity={0} />
+              <stop offset="0%" stopColor="#00BAF2" stopOpacity={0.35} />
+              <stop offset="100%" stopColor="#00BAF2" stopOpacity={0} />
             </linearGradient>
             <linearGradient id={`${uid}-stroke`} x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#0e9f6e" />
+              <stop offset="0%" stopColor="#0A84D6" />
               <stop offset="100%" stopColor="#2563eb" />
             </linearGradient>
             <filter id={`${uid}-glow`} x="-20%" y="-20%" width="140%" height="140%">
@@ -875,7 +875,7 @@ function LineChartView({ card, spoken, done, onAsk, onAll, reduced }: ChartProps
               cy={p.y}
               r={rv.revealed[i] ? 3.2 : 0}
               fill="#fff"
-              stroke="#0e9f6e"
+              stroke="#0A84D6"
               strokeWidth={1.8}
               style={{ transition: "r .4s" }}
             />
@@ -890,9 +890,9 @@ function LineChartView({ card, spoken, done, onAsk, onAll, reduced }: ChartProps
             ))}
           {F >= 0 && (
             <g pointerEvents="none">
-              <motion.circle cx={headX} cy={headY} r={11} fill="#14b8a6" opacity={0.18} className={reduced ? undefined : "vs-pulse"} />
-              <motion.circle cx={headX} cy={headY} r={5.5} fill="#fff" stroke="#0e9f6e" strokeWidth={3} style={{ filter: "drop-shadow(0 0 6px #34d399)" }} />
-              <motion.text x={headX} y={headLabelY} textAnchor="middle" fontSize={12} fontWeight={700} fill="#06734f" className="tabular-nums">
+              <motion.circle cx={headX} cy={headY} r={11} fill="#00BAF2" opacity={0.18} className={reduced ? undefined : "vs-pulse"} />
+              <motion.circle cx={headX} cy={headY} r={5.5} fill="#fff" stroke="#0A84D6" strokeWidth={3} style={{ filter: "drop-shadow(0 0 6px #5ED6FA)" }} />
+              <motion.text x={headX} y={headLabelY} textAnchor="middle" fontSize={12} fontWeight={700} fill="#002E6E" className="tabular-nums">
                 {headTxt}
               </motion.text>
             </g>
@@ -1139,8 +1139,8 @@ function KpiChart({ card, spoken, done, onAll, reduced }: ChartProps) {
 /* Map — hex-tile cartogram                                                    */
 /* ────────────────────────────────────────────────────────────────────────── */
 
-const MAP_LO = "#e6f6ef";
-const MAP_HI = "#047857";
+const MAP_LO = "#E3F4FD";
+const MAP_HI = "#002E6E";
 
 function hexPts(cx: number, cy: number, r: number): [number, number][] {
   const out: [number, number][] = [];
@@ -1158,7 +1158,7 @@ function MapChart({ card, spoken, done, onAsk, onAll, reduced }: ChartProps) {
   const [outerRef, outer] = useSize<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const wide = outer.w >= 600;
-  const aw = Math.max(10, outer.w - (wide ? 236 : 0));
+  const aw = Math.max(10, outer.w - (wide ? 220 : 0));
   const ah = Math.max(10, outer.h - (wide ? 0 : 46));
 
   const valid = items.map((it) => typeof it.col === "number" && typeof it.row === "number");
@@ -1170,7 +1170,7 @@ function MapChart({ card, spoken, done, onAsk, onAll, reduced }: ChartProps) {
   const maxR = rs.length ? Math.max(...rs) : 0;
   const cols = maxC - minC + 1;
   const rows = maxR - minR + 1;
-  const chipPad = 30;
+  const chipPad = 6;
   const r0 = Math.min((aw - 8) / ((cols + 0.5) * SQ3), (ah - 16 - chipPad - 6) / ((rows - 1) * 1.5 + 2));
   const r = Math.max(6, r0);
   const depth = Math.min(16, r * 0.45);
@@ -1236,7 +1236,7 @@ function MapChart({ card, spoken, done, onAsk, onAll, reduced }: ChartProps) {
               const [T, UR, LR, B, LL, UL] = P;
               const sideD = ptsToD([T, UR, [LR[0], LR[1] + depth], [B[0], B[1] + depth], [LL[0], LL[1] + depth], UL]);
               const fill = fillOf(it.value);
-              const side = mixRgb(fill, "#022c22", 0.38);
+              const side = mixRgb(fill, "#001A40", 0.38);
               const tt = tOf(it.value);
               const on = rv.revealed[i];
               const isHover = hover === i;
@@ -1257,7 +1257,7 @@ function MapChart({ card, spoken, done, onAsk, onAll, reduced }: ChartProps) {
                       fill={fill}
                       stroke={isHover ? "#0b1220" : "rgba(255,255,255,0.9)"}
                       strokeWidth={isHover ? 1.6 : 1.2}
-                      style={{ filter: isHover ? "drop-shadow(0 6px 10px rgba(4,120,87,.35))" : undefined }}
+                      style={{ filter: isHover ? "drop-shadow(0 6px 10px rgba(0,46,110,.35))" : undefined }}
                     />
                     <path d={ptsToD(hexPts(x, y - r * 0.1, r * 0.62))} fill="#fff" opacity={0.08} />
                     <text
@@ -1266,12 +1266,26 @@ function MapChart({ card, spoken, done, onAsk, onAll, reduced }: ChartProps) {
                       textAnchor="middle"
                       fontSize={fs}
                       fontWeight={700}
-                      fill={tt > 0.55 ? "#ffffff" : "#065f46"}
+                      fill={tt > 0.55 ? "#ffffff" : "#002E6E"}
                       pointerEvents="none"
                       style={{ letterSpacing: "0.02em" }}
                     >
                       {(it.code ?? it.label.replace(NON_WORD, "").slice(0, 4)).toUpperCase()}
                     </text>
+                    {top5.has(i) && r >= 20 && (
+                      <text
+                        x={x}
+                        y={y + fs * 0.36 + fs * 1.15}
+                        textAnchor="middle"
+                        fontSize={Math.max(9, fs * 0.82)}
+                        fontWeight={600}
+                        fill={tt > 0.55 ? "rgba(255,255,255,.85)" : "#0A5BB0"}
+                        pointerEvents="none"
+                        className="tabular-nums"
+                      >
+                        {fmtNum(it.value, decimalsFor(it.value))}
+                      </text>
+                    )}
                   </g>
                 </motion.g>
               );
@@ -1280,37 +1294,13 @@ function MapChart({ card, spoken, done, onAsk, onAll, reduced }: ChartProps) {
               <path
                 d={ptsToD(hexPts(centers[iTop].x, centers[iTop].y, r * 1.08))}
                 fill="none"
-                stroke="#0e9f6e"
+                stroke="#00BAF2"
                 strokeWidth={2.2}
                 className={reduced ? undefined : "vs-breathe"}
                 pointerEvents="none"
-                style={{ filter: "drop-shadow(0 0 6px #34d399)" }}
+                style={{ filter: "drop-shadow(0 0 6px #5ED6FA)" }}
               />
             )}
-            {ranked
-              .filter((i) => top5.has(i) && valid[i] && rv.revealed[i])
-              .map((i) => {
-                const it = items[i];
-                const txt = `${it.label} ${fmtNum(it.value, decimalsFor(it.value))}`;
-                const tw = txt.length * 6.1 + 18;
-                const cx = Math.min(aw - tw / 2 - 2, Math.max(tw / 2 + 2, centers[i].x));
-                const cy = centers[i].y - r - 8;
-                return (
-                  <motion.g
-                    key={`c${i}`}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: hover != null && hover !== i ? 0.35 : 1, y: 0 }}
-                    transition={{ duration: reduced ? 0 : 0.5, delay: reduced ? 0 : delayOf(i) + 0.55 }}
-                    pointerEvents="none"
-                  >
-                    <line x1={centers[i].x} x2={centers[i].x} y1={cy} y2={centers[i].y - r * 0.6} stroke="#047857" strokeWidth={1} opacity={0.5} />
-                    <rect x={cx - tw / 2} y={cy - 19} width={tw} height={19} rx={9.5} fill="rgba(255,255,255,0.94)" stroke="#a7f3d0" style={{ filter: "drop-shadow(0 4px 8px rgba(4,120,87,.18))" }} />
-                    <text x={cx} y={cy - 5.5} textAnchor="middle" fontSize={10.5} fontWeight={600} fill="#0b1220" className="tabular-nums">
-                      {txt}
-                    </text>
-                  </motion.g>
-                );
-              })}
           </svg>
         )}
         <AnimatePresence>
@@ -1327,7 +1317,7 @@ function MapChart({ card, spoken, done, onAsk, onAll, reduced }: ChartProps) {
               <div className="font-semibold text-[#0b1220]">{hv.label}</div>
               <div className="mt-0.5 flex justify-between gap-4 tabular-nums">
                 <span className="text-slate-500">{card.title.length < 22 ? card.title : "Value"}</span>
-                <span className="font-bold text-[#047857]">{withUnit(fmtNum(hv.value, decimalsFor(hv.value)), unit)}</span>
+                <span className="font-bold text-[#0A5BB0]">{withUnit(fmtNum(hv.value, decimalsFor(hv.value)), unit)}</span>
               </div>
               {extras(hv).map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4 tabular-nums">
@@ -1342,7 +1332,7 @@ function MapChart({ card, spoken, done, onAsk, onAll, reduced }: ChartProps) {
 
       {wide ? (
         <aside className="flex w-[224px] shrink-0 flex-col gap-3 overflow-hidden rounded-2xl border border-white/70 bg-white/60 p-3">
-          <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#0e9f6e]">Top districts</div>
+          <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#0079B8]">Top districts</div>
           <ol className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-auto">
             {ranked.slice(0, 8).map((i, k) => {
               const it = items[i];
@@ -1353,14 +1343,14 @@ function MapChart({ card, spoken, done, onAsk, onAll, reduced }: ChartProps) {
                   onClick={onAsk ? ask(onAsk, it.label) : undefined}
                   onPointerEnter={() => setHover(i)}
                   onPointerLeave={() => setHover(null)}
-                  className={clsx("rounded-lg px-1.5 py-1 transition-colors", onAsk && "cursor-pointer", hover === i && "bg-emerald-50")}
+                  className={clsx("rounded-lg px-1.5 py-1 transition-colors", onAsk && "cursor-pointer", hover === i && "bg-sky-50")}
                 >
                   <div className="flex items-center gap-2 text-[12px]">
                     <span className="w-4 text-right font-bold tabular-nums text-slate-400">{k + 1}</span>
                     <span className="min-w-0 flex-1 truncate font-medium text-[#0b1220]" title={it.label}>
                       {it.label}
                     </span>
-                    <CountUp value={it.value} revealed={on} reduced={reduced} className="font-bold text-[#047857]" />
+                    <CountUp value={it.value} revealed={on} reduced={reduced} className="font-bold text-[#0A5BB0]" />
                   </div>
                   <div className="ml-6 mt-1 h-1.5 overflow-hidden rounded-full bg-slate-200/70">
                     <motion.div
@@ -1396,7 +1386,7 @@ function MapChart({ card, spoken, done, onAsk, onAll, reduced }: ChartProps) {
 function MapLegend({ vmin, vmax }: { vmin: number; vmax: number }) {
   return (
     <div>
-      <div className="h-2 rounded-full" style={{ background: `linear-gradient(90deg, ${MAP_LO}, #6fcfa6, ${MAP_HI})` }} />
+      <div className="h-2 rounded-full" style={{ background: `linear-gradient(90deg, ${MAP_LO}, #00BAF2, ${MAP_HI})` }} />
       <div className="mt-1 flex justify-between text-[10.5px] font-medium tabular-nums text-slate-500">
         <span>{compact(vmin)}</span>
         <span>{compact(vmax)}</span>
@@ -1457,7 +1447,7 @@ function CardShell({
   return (
     <motion.div className="h-full min-h-0 w-full" style={{ perspective: 1400 }} {...motionProps}>
       <motion.div
-        className="relative flex h-full min-h-0 flex-col overflow-hidden rounded-[24px] border border-white/80 bg-white/[0.78] shadow-[0_1px_0_rgba(255,255,255,.9)_inset,0_24px_60px_-28px_rgba(11,18,32,.38),0_8px_20px_-12px_rgba(14,159,110,.22)] backdrop-blur-xl"
+        className="relative flex h-full min-h-0 flex-col overflow-hidden rounded-[24px] border border-white/80 bg-white/[0.78] shadow-[0_1px_0_rgba(255,255,255,.9)_inset,0_24px_60px_-28px_rgba(11,18,32,.38),0_8px_20px_-12px_rgba(10,132,214,.22)] backdrop-blur-xl"
         style={reduced ? undefined : { rotateX: rx, rotateY: ry, transformStyle: "preserve-3d" }}
         onPointerMove={
           reduced
@@ -1479,7 +1469,7 @@ function CardShell({
               }
         }
       >
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px]" style={{ background: "linear-gradient(90deg,#0e9f6e,#14b8a6 45%,#2563eb)" }} />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px]" style={{ background: "linear-gradient(90deg,#0A84D6,#00BAF2 45%,#2563eb)" }} />
         {!reduced && (
           <>
             <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px]">
@@ -1538,7 +1528,7 @@ const STAGE_CSS = `
 .vs-breathe { transform-box: fill-box; transform-origin: center; animation: vs-breathe 2.2s ease-in-out infinite; }
 @keyframes vs-pulse { 0%,100% { transform: scale(.8); opacity: .35 } 50% { transform: scale(1.5); opacity: .1 } }
 .vs-pulse { transform-box: fill-box; transform-origin: center; animation: vs-pulse 1.6s ease-in-out infinite; }
-@keyframes vs-dot { 0%,100% { box-shadow: 0 0 0 0 rgba(14,159,110,.55), 0 0 10px rgba(14,159,110,.7) } 50% { box-shadow: 0 0 0 6px rgba(14,159,110,0), 0 0 14px rgba(14,159,110,.9) } }
+@keyframes vs-dot { 0%,100% { box-shadow: 0 0 0 0 rgba(10,132,214,.55), 0 0 10px rgba(10,132,214,.7) } 50% { box-shadow: 0 0 0 6px rgba(10,132,214,0), 0 0 14px rgba(10,132,214,.9) } }
 .vs-dot { animation: vs-dot 1.8s ease-in-out infinite; }
 .vs-bar:hover path { filter: brightness(1.06) drop-shadow(0 0 6px rgba(52,211,153,.55)); }
 .vs-seg { transition: filter .2s; }
@@ -1611,12 +1601,12 @@ function StageInner({ spec, spoken, done, onClose, onAsk, className }: StageProp
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-1">
         <div className="relative min-w-0 pb-1.5">
           <div className="flex items-center gap-2">
-            <span className="vs-dot h-2 w-2 shrink-0 rounded-full bg-[#0e9f6e]" />
-            <span className="truncate text-[12px] font-bold uppercase tracking-[0.18em] text-[#0e9f6e]">{spec.title}</span>
+            <span className="vs-dot h-2 w-2 shrink-0 rounded-full bg-[#0A84D6]" />
+            <span className="truncate text-[12px] font-bold uppercase tracking-[0.18em] text-[#0A84D6]">{spec.title}</span>
           </div>
           <motion.div
             className="absolute bottom-0 left-0 h-[2px] w-full origin-left rounded-full"
-            style={{ background: "linear-gradient(90deg,#0e9f6e,#14b8a6,rgba(37,99,235,0))" }}
+            style={{ background: "linear-gradient(90deg,#0A84D6,#00BAF2,rgba(37,99,235,0))" }}
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
             transition={{ duration: reduced ? 0 : 1.1, delay: reduced ? 0 : 0.2, ease: EASE_OUT_CUBIC }}
@@ -1630,9 +1620,9 @@ function StageInner({ spec, spoken, done, onClose, onAsk, className }: StageProp
               animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
               exit={{ opacity: 0 }}
               transition={{ duration: reduced ? 0 : 0.6, ease: EASE_OUT_CUBIC }}
-              className="flex min-w-0 max-w-[560px] items-center gap-2 rounded-full border border-emerald-200/80 bg-white/80 px-3 py-1 text-[12.5px] font-medium text-[#065f46] shadow-[0_8px_24px_-14px_rgba(14,159,110,.6)] backdrop-blur"
+              className="flex min-w-0 max-w-[560px] items-center gap-2 rounded-full border border-sky-200/80 bg-white/80 px-3 py-1 text-[12.5px] font-medium text-[#065f46] shadow-[0_8px_24px_-14px_rgba(10,132,214,.6)] backdrop-blur"
             >
-              <span className="text-[#0e9f6e]">✦</span>
+              <span className="text-[#0A84D6]">✦</span>
               <span className="truncate" title={spec.insight}>
                 {spec.insight}
               </span>
@@ -1665,7 +1655,7 @@ function StageInner({ spec, spoken, done, onClose, onAsk, className }: StageProp
                       <motion.span
                         layoutId="vs-switch-pill"
                         className="absolute inset-0 rounded-full"
-                        style={{ background: "linear-gradient(135deg,#0e9f6e,#14b8a6)", boxShadow: "0 4px 14px -4px rgba(14,159,110,.7)" }}
+                        style={{ background: "linear-gradient(135deg,#0A84D6,#00BAF2)", boxShadow: "0 4px 14px -4px rgba(10,132,214,.7)" }}
                         transition={{ type: "spring", stiffness: 420, damping: 32 }}
                       />
                     )}

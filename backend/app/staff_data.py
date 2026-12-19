@@ -100,14 +100,14 @@ def all_case_views(db: Session) -> list[dict[str, Any]]:
 # ------------------------------------------------------------------ regional scale (fixed seed)
 DISTRICTS = [  # (code, district, hex col, hex row, weight) - a hex cartogram of Karnataka, north at the top
     ("BDR", "Bidar", 3, 0, 4), ("VJP", "Vijayapura", 2, 1, 5), ("KLB", "Kalaburagi", 3, 1, 7), ("YDG", "Yadgir", 4, 1, 3),
-    ("BGM", "Belagavi", 0, 2, 10), ("BGK", "Bagalkot", 1, 2, 5), ("KPL", "Koppal", 2, 2, 4), ("RCR", "Raichur", 3, 2, 5),
-    ("DWD", "Dharwad", 0, 3, 9), ("GDG", "Gadag", 1, 3, 3), ("VNR", "Vijayanagara", 2, 3, 4), ("BLR", "Ballari", 3, 3, 6),
+    ("BGM", "Belagavi", 0, 2, 11), ("BGK", "Bagalkot", 1, 2, 5), ("KPL", "Koppal", 2, 2, 4), ("RCR", "Raichur", 3, 2, 5),
+    ("DWD", "Dharwad", 0, 3, 11), ("GDG", "Gadag", 1, 3, 3), ("VNR", "Vijayanagara", 2, 3, 4), ("BLR", "Ballari", 3, 3, 6),
     ("UKN", "Uttara Kannada", 0, 4, 4), ("HVR", "Haveri", 1, 4, 4), ("DVG", "Davanagere", 2, 4, 6), ("CTA", "Chitradurga", 3, 4, 4),
     ("UDP", "Udupi", 0, 5, 5), ("SMG", "Shivamogga", 1, 5, 7), ("CKM", "Chikkamagaluru", 2, 5, 4), ("TMK", "Tumakuru", 3, 5, 7),
     ("BRR", "Bengaluru Rural", 4, 5, 5), ("CKB", "Chikkaballapura", 5, 5, 4),
-    ("DKA", "Dakshina Kannada", 0, 6, 9), ("HSN", "Hassan", 1, 6, 5), ("MDY", "Mandya", 2, 6, 5), ("RMN", "Ramanagara", 3, 6, 4),
-    ("BLU", "Bengaluru Urban", 4, 6, 42), ("KLR", "Kolar", 5, 6, 4),
-    ("KDG", "Kodagu", 1, 7, 2), ("MYS", "Mysuru", 2, 7, 12), ("CMN", "Chamarajanagar", 3, 7, 3),
+    ("DKA", "Dakshina Kannada", 0, 6, 12), ("HSN", "Hassan", 1, 6, 5), ("MDY", "Mandya", 2, 6, 5), ("RMN", "Ramanagara", 3, 6, 4),
+    ("BLU", "Bengaluru Urban", 4, 6, 125), ("KLR", "Kolar", 5, 6, 4),
+    ("KDG", "Kodagu", 1, 7, 2), ("MYS", "Mysuru", 2, 7, 16), ("CMN", "Chamarajanagar", 3, 7, 3),
 ]
 CATS = ["Failed payment", "Refund", "Fraud / scam", "Settlement delay", "Wrong transfer", "Soundbox / device", "KYC", "Loan EMI"]
 
@@ -120,10 +120,11 @@ def region(now: Optional[datetime] = None) -> dict[str, Any]:
     states = []
     for code, name, col, row, w in DISTRICTS:
         n = max(9, int(open_total * w / total_w * rng.uniform(0.85, 1.15)))
-        fraud = int(n * rng.uniform(0.08, 0.2))
+        # fraud is a larger share where digital payments are densest (Bengaluru ~16 %, smaller towns ~9-12 %)
+        fraud = int(n * (rng.uniform(0.145, 0.17) if code == "BLU" else rng.uniform(0.085, 0.125)))
         states.append({"code": code, "name": name, "col": col, "row": row, "open": n,
                        "breached": int(n * rng.uniform(0.01, 0.06)), "fraud": fraud,
-                       "saved": fraud * rng.randint(2600, 6400), "tat": round(rng.uniform(86, 99), 1)})
+                       "saved": int(fraud * 0.38 * rng.randint(7800, 10400)), "tat": round(rng.uniform(86, 99), 1)})
     open_total = sum(s["open"] for s in states)
     cats = [int(open_total * p) for p in (0.31, 0.18, 0.14, 0.11, 0.08, 0.08, 0.06, 0.04)]
     trend = []
@@ -131,7 +132,7 @@ def region(now: Optional[datetime] = None) -> dict[str, Any]:
     for i in range(13, -1, -1):
         d = (now - timedelta(days=i)).date()
         tat = max(86.0, min(98.5, tat + rng.uniform(-1.6, 1.6)))
-        opened = rng.randint(380, 520)
+        opened = rng.randint(880, 1120)
         trend.append({"date": d.isoformat(), "label": d.strftime("%d %b"), "opened": opened,
                       "resolved": opened + rng.randint(-60, 70), "tat": round(tat, 1)})
     l1, l2 = int(open_total * 0.71), int(open_total * 0.22)
