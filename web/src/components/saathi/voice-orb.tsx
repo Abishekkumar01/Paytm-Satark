@@ -87,7 +87,7 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
       }
       const target = (calm ? CALM[state] : glow ? GLOWC[state] : PAL[state]) || PAL.listening;
       // the louder the voice, the warmer the colours: Paytm blue at rest, violet when lively, magenta/coral when loud
-      const heat = calm && (state === "hearing" || state === "speaking") ? Math.min(1, Math.max(0, (smooth - 0.18) * 1.6)) : 0;
+      const heat = 0; // colours stay in the Paytm blues
       const HOT: [RGB, RGB] = state === "speaking" ? [[120, 60, 220], [235, 70, 140]] : [[220, 50, 120], [255, 120, 80]];
       for (let j = 0; j < 2; j++) for (let k = 0; k < 3; k++) col[j][k] = lerp(col[j][k], lerp(target[j][k], HOT[j][k], heat), 0.08);
       const spinT = state === "thinking" || state === "connecting" ? (calm ? 1.1 : 2.2) : state === "speaking" ? 0.45 : state === "hearing" ? 0.35 : state === "listening" ? 0.22 : state === "muted" || state === "off" ? 0.04 : 0.1;
@@ -144,7 +144,7 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
       ctx!.fillStyle = core; ctx!.beginPath(); ctx!.arc(cx, cy, R * 1.25, 0, 6.29); ctx!.fill();
       // frequency halo: a dense crown of fine radial lines that never stops moving. At rest it ripples gently; with
       // your voice or hers each line jumps with its own band, so the crown visibly vibrates and grows.
-      const NBH = calm && !small ? 150 : NB;
+      const NBH = calm && !small ? 200 : NB;
       const r0 = R * (calm ? 1.12 : 1.42);
       const idle = state === "listening" || state === "muted" || state === "off";
       const think = state === "thinking" || state === "connecting";
@@ -161,8 +161,8 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
           v = Math.max(v, idle ? 0.03 + (Math.sin(t * 2 + i * 0.3) + 1) * 0.015 : think ? (Math.sin(t * 8 - i * 0.4) + 1) * 0.07 : 0.02);
         }
         v = Math.min(1, v);
-        const len = R * (calm ? 0.06 + v * 0.62 : 0.04 + v * 0.55);
-        ctx!.strokeStyle = rgba(dk(i % 2 ? col[0] : col[1]), (calm ? 0.45 : 0.25) + v * 0.55); ctx!.lineWidth = (small ? 1.1 : calm ? 2.6 + smooth * 2.4 : 1.6) * dpr; ctx!.lineCap = "round";
+        const len = R * (calm ? 0.05 + v * 0.55 : 0.04 + v * 0.55);
+        ctx!.strokeStyle = rgba(dk(i % 2 ? col[0] : col[1]), (calm ? 0.34 : 0.25) + v * 0.6); ctx!.lineWidth = (small ? 1.1 : calm ? 1.7 + smooth * 1.6 : 1.6) * dpr; ctx!.lineCap = "round";
         ctx!.beginPath(); ctx!.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
         ctx!.lineTo(cx + Math.cos(ang) * (r0 + len), cy + Math.sin(ang) * (r0 + len)); ctx!.stroke();
       }

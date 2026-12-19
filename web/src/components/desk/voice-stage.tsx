@@ -65,11 +65,11 @@ function Backdrop({ state }: { state: OrbState }) {
       {/* a soft bloom that follows the voice */}
       <div className="absolute left-1/2 top-[40%] h-[60vh] w-[60vh] rounded-full transition-[opacity,transform] duration-300 ease-out"
         style={{ background: "radial-gradient(circle, rgba(0,186,242,.16), transparent 64%)", opacity: "calc(var(--lvl) * .9)", transform: "translate(-50%,-50%) scale(calc(.95 + var(--lvl) * .15))" }} />
-      {/* when the voice gets loud the page warms: violet, then magenta and coral, fading back to blue as it calms */}
+      {/* the louder the voice, the wider and brighter the blue bloom behind Meera */}
       <div className="absolute left-1/2 top-[40%] h-[78vh] w-[78vh] rounded-full transition-opacity duration-500 ease-out"
-        style={{ background: "radial-gradient(circle, rgba(124,58,237,.14), rgba(0,46,110,.05) 45%, transparent 66%)", opacity: "max(0, calc((var(--lvl) - .25) * 1.6))", transform: "translate(-50%,-50%)" }} />
+        style={{ background: "radial-gradient(circle, rgba(0,140,230,.12), rgba(0,46,110,.05) 45%, transparent 66%)", opacity: "max(0, calc((var(--lvl) - .25) * 1.6))", transform: "translate(-50%,-50%)" }} />
       <div className="absolute left-1/2 top-[40%] h-[62vh] w-[62vh] rounded-full transition-opacity duration-500 ease-out"
-        style={{ background: "radial-gradient(circle, rgba(236,72,153,.16), rgba(255,120,80,.07) 40%, transparent 64%)", opacity: "max(0, calc((var(--lvl) - .5) * 2))", transform: "translate(-50%,-50%)" }} />
+        style={{ background: "radial-gradient(circle, rgba(0,186,242,.16), rgba(0,120,200,.06) 40%, transparent 64%)", opacity: "max(0, calc((var(--lvl) - .5) * 2))", transform: "translate(-50%,-50%)" }} />
       <div className="absolute inset-0" style={{ backgroundImage: "radial-gradient(rgba(0,46,110,.08) 1px, transparent 1.2px)", backgroundSize: "22px 22px", maskImage: "radial-gradient(ellipse at 50% 40%, #000 15%, transparent 70%)" }} />
       <style>{`@keyframes pw1{to{transform:translate(10vw,8vh)}}@keyframes pw2{to{transform:translate(-8vw,-6vh)}}@keyframes pdot{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}@keyframes pbreathe{0%,100%{box-shadow:0 0 0 0 rgba(0,186,242,.35)}50%{box-shadow:0 0 0 6px rgba(0,186,242,0)}}`}</style>
     </div>
@@ -570,25 +570,28 @@ export function VoiceStage(props: {
 
             <section className="order-1 flex flex-col items-center lg:order-2 lg:min-h-0">
               {viz ? (
-                <div className="flex min-h-[calc(100vh-250px)] w-full max-w-[1500px] flex-1 flex-col">
-                  <div className="mb-2 flex items-center gap-4 px-2">
-                    <div className="relative size-[92px] shrink-0 cursor-pointer" onClick={props.onOrb}>
-                      <div className="pointer-events-none absolute -inset-[40%]"><VoiceOrb state={state} level={Math.max(level, mic * 2.2, out * 2)} size={170} calm className="!h-full !w-full" /></div>
-                    </div>
-                    <div className="min-w-0 flex-1"><div className="text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: "#0079B8" }}>{LABEL[state]}</div><Caption key={capKey} text={props.meeraText} upto={props.upto} small /></div>
-                  </div>
-                  <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: "easeOut" }}
-                    className={`${card} min-h-0 flex-1 overflow-hidden p-3`}>
+                // full-screen chart: the chart takes the stage, Meera moves to a slim rail on the right
+                <div className="flex min-h-0 w-full flex-1 gap-4 lg:h-[calc(100vh-170px)]">
+                  <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                    className={`${card} min-h-[70vh] min-w-0 flex-1 overflow-hidden p-3 lg:min-h-0`}>
                     <VizStage spec={viz} spoken={props.spoken} done={props.vizDone} onClose={props.onCloseViz} onAsk={props.onAsk} className="h-full" />
                   </motion.div>
+                  <div className="hidden w-[210px] shrink-0 flex-col items-center lg:flex">
+                    <motion.div layoutId="meera-orb" transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                      className="relative mt-3 aspect-square w-[150px] shrink-0 cursor-pointer" onClick={props.onOrb}>
+                      <div className="pointer-events-none absolute -inset-[34%]"><VoiceOrb state={state} level={Math.max(level, mic * 2.2, out * 2)} size={300} calm className="!h-full !w-full" /></div>
+                    </motion.div>
+                    <div className="mt-2 flex h-7 items-center gap-2 rounded-full border border-[#E2EAF3] bg-white/90 px-3 text-[10.5px] font-bold uppercase tracking-[0.16em] shadow-sm" style={{ color: "#0079B8" }}>{LABEL[state]}</div>
+                    <div className={`mt-3 min-h-0 w-full flex-1 overflow-y-auto px-1 text-center ${thin}`}><Caption key={capKey} text={props.meeraText} upto={props.upto} small /></div>
+                  </div>
                 </div>
               ) : (
                 <>
-                  <div className="relative mt-[4vh] grid place-items-center" style={{ width: "min(46vh,86vw,460px)", height: "min(46vh,86vw,460px)" }}>
+                  <motion.div layoutId="meera-orb" transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} className="relative mt-[4vh] grid aspect-square shrink-0 place-items-center" style={{ width: "min(46vh,86vw,460px)", height: "min(46vh,86vw,460px)" }}>
                     {/* the canvas is far larger than this box and transparent, so the crown, rings and glow spread freely into the page */}
                     <div className="pointer-events-none absolute -inset-[34%]"><VoiceOrb state={state} level={Math.max(level, mic * 2.2, out * 2)} size={840} calm className="!h-full !w-full" /></div>
                     <button aria-label="Meera" className="absolute inset-[18%] cursor-pointer rounded-full" onClick={props.onOrb} />
-                  </div>
+                  </motion.div>
                   <div className="-mt-3 flex h-7 items-center gap-2 rounded-full border border-[#E2EAF3] bg-white/90 px-3 text-[11px] font-bold uppercase tracking-[0.16em] shadow-sm" style={{ color: "#0079B8" }}>
                     <AnimatePresence mode="wait" initial={false}>
                       <motion.span key={state} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>{LABEL[state]}</motion.span>
@@ -601,8 +604,8 @@ export function VoiceStage(props: {
                   </div>
                 </>
               )}
-              <div className="mt-2 w-full max-w-[720px] space-y-3">
-                <div className="flex justify-center"><Wave state={state} /></div>
+              <div className={`w-full max-w-[720px] ${viz ? "mt-3 space-y-0" : "mt-2 space-y-3"}`}>
+                {!viz && <div className="flex justify-center"><Wave state={state} /></div>}
                 {props.showTrace !== false && !viz && <Stepper state={state} intent={props.intent} />}
                 <Controls state={state} voiceLive={props.voiceLive} muted={props.muted} lang={props.lang} text={text} setText={setText} submit={submit}
                   onMic={props.onMic} onStop={props.onStopSpeaking} onMute={props.onMute} onLang={props.onLang} showLang={props.showLang} />
