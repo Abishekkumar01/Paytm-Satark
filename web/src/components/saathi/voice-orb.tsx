@@ -52,13 +52,17 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
     const GLOWC: Record<string, [RGB, RGB]> = { listening: [[60, 214, 255], [40, 230, 170]], hearing: [[110, 230, 255], [40, 200, 255]], thinking: [[170, 140, 255], [255, 170, 70]], connecting: [[120, 160, 255], [60, 214, 255]], speaking: [[40, 235, 170], [80, 200, 255]], muted: [[130, 136, 150], [90, 96, 110]], off: [[90, 150, 200], [60, 110, 160]], error: [[255, 180, 90], [90, 150, 220]] };
     // calm: Paytm navy + sky ink on a white page, slow colour fades, no flashes
     const CALM: Record<string, [RGB, RGB]> = { listening: [[0, 46, 110], [0, 170, 230]], hearing: [[0, 190, 240], [0, 200, 190]], thinking: [[52, 64, 190], [0, 140, 230]], connecting: [[40, 70, 160], [0, 150, 230]], speaking: [[0, 100, 210], [0, 186, 242]], muted: [[120, 130, 150], [150, 160, 175]], off: [[60, 90, 140], [110, 150, 200]], error: [[60, 90, 140], [110, 150, 200]] };
+    const near: number[] = [];
     const t0 = performance.now();
     const P = { over: false, down: false, x: 0, y: 0, lx: 0, vx: 0, vy: 0 };
-    const pos = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); P.x = (e.clientX - r.left) * dpr; P.y = (e.clientY - r.top) * dpr; };
+    const pos = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); P.x = (e.clientX - r.left) * (cv.width / (r.width || 1)); P.y = (e.clientY - r.top) * (cv.height / (r.height || 1)); };
     const onEnter = (e: PointerEvent) => { P.over = true; pos(e); };
     const onLeave = () => { P.over = false; };
     const onDown = (e: PointerEvent) => { P.down = true; pos(e); P.lx = P.x; };
-    const onMove = (e: PointerEvent) => { pos(e); if (P.down) { const mx = P.x - P.lx; P.lx = P.x; P.vy = lerp(P.vy, mx / (size * dpr * 0.25) * 2.2, 0.5); } };
+    const onMove = (e: PointerEvent) => {
+      pos(e);
+      if (live.current.calm) { const W0 = cv.width, H0 = cv.height; P.over = Math.hypot(P.x - W0 / 2, P.y - H0 / 2) < Math.min(W0, H0) * 0.36; }
+      if (P.down) { const mx = P.x - P.lx; P.lx = P.x; P.vy = lerp(P.vy, mx / (size * dpr * 0.25) * 2.2, 0.5); } };
     const onUp = () => { P.down = false; };
     cv.addEventListener("pointerenter", onEnter); cv.addEventListener("pointerleave", onLeave);
     cv.addEventListener("pointerdown", onDown); window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onUp);
@@ -93,7 +97,9 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
       const spinT = state === "thinking" || state === "connecting" ? (calm ? 1.1 : 2.2) : state === "speaking" ? 0.45 : state === "hearing" ? 0.35 : state === "listening" ? 0.22 : state === "muted" || state === "off" ? 0.04 : 0.1;
       spin = lerp(spin, spinT, 0.03);
       rotY += spin / 60 + P.vy / 6; P.vy *= 0.955;
-      rotX = lerp(rotX, 0.35 + Math.sin(t * 0.3) * 0.12, 0.02);
+      const tilt = P.over && calm ? ((P.y - cy) / (cy || 1)) * -0.5 : 0;
+      rotX = lerp(rotX, 0.35 + Math.sin(t * 0.3) * 0.12 + tilt, 0.04);
+      if (P.over && calm) rotY += ((P.x - cx) / (cx || 1)) * 0.004;
       const hov = P.over && !P.down ? Math.max(0, 1 - Math.hypot(P.x - cx, P.y - cy) / (R * 1.6)) : 0;
 
       ctx!.clearRect(0, 0, W, H);
@@ -110,6 +116,7 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
       const sy = Math.sin(rotY), cyy = Math.cos(rotY), sx = Math.sin(rotX), cxx = Math.cos(rotX);
       const f = 2.6, hovR = R * 0.5;
       for (const b of batch) b.length = 0;
+      near.length = 0;
       for (const p of pts) {
         const n = Math.sin(p.x * 3.1 + t * 1.4 + p.k) * 0.5 + Math.sin(p.y * 4.3 - t * 1.1) * 0.3 + Math.sin(p.z * 5.7 + t * 2.3) * 0.2;
         let d = 1 + n * amp + (!calm && (state === "thinking" || state === "connecting") ? Math.sin(p.y * 10 + t * 6) * 0.028 + Math.sin(Math.atan2(p.z, p.x) * 3 - t * (calm ? 3 : 5)) * 0.03 : 0);
@@ -123,7 +130,7 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
         let a = (0.1 + depth * 0.75) * (0.6 + smooth * 0.6), lift = 0;
         if (hov > 0 && depth > 0.4) {
           const ddx = P.x - px, ddy = P.y - py, dd = Math.hypot(ddx, ddy);
-          if (dd < hovR) { lift = (1 - dd / hovR) * hov; px += (ddx / (dd + 1)) * lift * R * 0.18; py += (ddy / (dd + 1)) * lift * R * 0.18; a += lift * 0.5; }
+          if (dd < hovR) { lift = (1 - dd / hovR) * hov; px += (ddx / (dd + 1)) * lift * R * 0.18; py += (ddy / (dd + 1)) * lift * R * 0.18; a += lift * 0.5; if (calm && lift > 0.2 && near.length < 90) near.push(px, py, lift); }
         }
         const sz = (0.7 + depth * 1.9 + p.s * 0.6 + lift * 1.4) * dpr * (small ? 0.8 : 1.08);
         const al = Math.min(1, a * 1.05 + 0.05);
@@ -135,6 +142,20 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
         ctx!.beginPath();
         for (let i = 0; i < b.length; i += 3) ctx!.rect(b[i], b[i + 1], b[i + 2], b[i + 2]);
         ctx!.fill();
+      }
+      // hover: a soft light under the cursor and fine threads to the dots it pulls
+      if (calm && hov > 0.02) {
+        const hg = ctx!.createRadialGradient(P.x, P.y, 0, P.x, P.y, R * 0.55);
+        hg.addColorStop(0, rgba(col[1], 0.4 * hov)); hg.addColorStop(1, rgba(col[1], 0));
+        ctx!.fillStyle = hg; ctx!.beginPath(); ctx!.arc(P.x, P.y, R * 0.55, 0, 6.29); ctx!.fill();
+        ctx!.lineWidth = 0.8 * dpr;
+        for (let i = 0; i < near.length; i += 3) {
+          ctx!.strokeStyle = rgba(col[0], near[i + 2] * 0.45);
+          ctx!.beginPath(); ctx!.moveTo(P.x, P.y); ctx!.lineTo(near[i], near[i + 1]); ctx!.stroke();
+          ctx!.fillStyle = rgba([255, 255, 255], near[i + 2] * 0.9);
+          ctx!.beginPath(); ctx!.arc(near[i], near[i + 1], (1 + near[i + 2] * 2.2) * dpr, 0, 6.29); ctx!.fill();
+        }
+        ctx!.fillStyle = rgba(col[0], 0.85 * hov); ctx!.beginPath(); ctx!.arc(P.x, P.y, 2.6 * dpr, 0, 6.29); ctx!.fill();
       }
       // core light
       const core = ctx!.createRadialGradient(cx - R * 0.2, cy - R * 0.25, 0, cx, cy, R * (0.95 + smooth * 0.25));

@@ -21,7 +21,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={`${jakarta.variable} ${deva.variable} ${kannada.variable}`}>
       <body className="min-h-dvh antialiased">
         <Providers>{children}</Providers>
-        <Toaster position="top-center" richColors closeButton />
+        <Toaster position="top-center" closeButton duration={4200} gap={10} toastOptions={{ classNames: { toast: "satark-toast", title: "satark-toast-title", description: "satark-toast-desc", icon: "satark-toast-icon", closeButton: "satark-toast-close" } }} />
       </body>
     </html>
   );
