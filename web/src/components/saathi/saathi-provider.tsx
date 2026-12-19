@@ -7,7 +7,7 @@
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { api, ApiError, VOICE_BRIDGE } from "@/lib/api";
+import { api, ApiError, ensureBases, voiceBase } from "@/lib/api";
 import type { BrainReply, Lang, SaathiCard, UiOp } from "@/lib/types";
 import { useApp } from "@/components/providers";
 import { saathiDict } from "./i18n";
@@ -350,6 +350,7 @@ export function SaathiProvider({ children }: { children: React.ReactNode }) {
     setVoiceError(null);
     setVoiceState("connecting");
     try {
+      await ensureBases();
       await loadVoiceScript();
     } catch (e) {
       setVoiceState("error");
@@ -359,7 +360,7 @@ export function SaathiProvider({ children }: { children: React.ReactNode }) {
     const Ctor = window.FDXVoice!;
     try { voiceRef.current?.close(); } catch { /* old instance */ }
     const voice = new Ctor({
-      url: VOICE_BRIDGE.replace(/^http/, "ws").replace(/\/$/, "") + "/ws/voice",
+      url: voiceBase().replace(/^http/, "ws").replace(/\/$/, "") + "/ws/voice",
       workletUrl: "/fdx-worklet.js",
       onState: (s) => {
         if (voiceRef.current !== voice) return;

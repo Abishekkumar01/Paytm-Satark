@@ -15,9 +15,15 @@ not an official Paytm product.
 powershell -ExecutionPolicy Bypass -File scripts\setup-all.ps1
 
 # every time (connect FortiClient VPN first for live voice: ..\Full Duplex Architecture Framework Plug and Play\docs\VPN.md)
-powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1          # add -NoVoice to skip voice, -Dev for hot reload
-powershell -ExecutionPolicy Bypass -File scripts\stop-all.ps1
+powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1                  # on this laptop only
+powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1 -Share           # + a public link to send (printed as PUBLIC LINK)
+powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1 -Share -Rebuild  # after code changes
+powershell -ExecutionPolicy Bypass -File scripts\stop-all.ps1                   # stops everything incl. the public links
 ```
+Options: `-NoVoice` skip voice · `-Dev` hot reload · `-NoBrowser` don't open a tab.
+The public link is a free Cloudflare quick tunnel: it is new on every `-Share` run and works only while this laptop
+(and the VPN, for voice) stays on. One build serves both localhost and the public link: the page reads the current
+public API/voice URLs from `logs/public-urls.json` at runtime (`/runtime-config`), so a new link needs no rebuild.
 
 | What | URL |
 |---|---|
@@ -28,7 +34,7 @@ powershell -ExecutionPolicy Bypass -File scripts\stop-all.ps1
 | Voice bridge health | http://localhost:8200/health |
 
 Port 3000 is used by another app on this machine, so Satark's web app runs on **3100**.
-Reset the demo at any time with **Me → Reset demo data** or `POST /api/demo/reset`.
+Reset the demo at any time with **Me → Refresh my data** or `POST /api/demo/reset`.
 
 ## Architecture
 

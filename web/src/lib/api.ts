@@ -5,9 +5,24 @@ import type {
   GoldenHour, Goal, InsuranceProduct, Lang, PolicyAnswer, SavingsSim, ScanResult, Txn, User,
 } from "./types";
 
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8020";
-export const WS_BASE = API_BASE.replace(/^http/, "ws");
-export const VOICE_BRIDGE = process.env.NEXT_PUBLIC_VOICE_URL || "http://localhost:8200";
+// Where the API and the voice bridge live is decided at RUNTIME, so one build works everywhere:
+//  - opened on localhost  -> http://localhost:8020 and http://localhost:8200
+//  - opened on a public link (Cloudflare tunnel) -> the URLs in bharosa/logs/public-urls.json, served by /runtime-config
+const bases = { api: "http://localhost:8020", voice: "http://localhost:8200" };
+let basesReady: Promise<void> | null = null;
+export function ensureBases(): Promise<void> {
+  if (basesReady) return basesReady;
+  if (typeof window === "undefined" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname)) {
+    return (basesReady = Promise.resolve());
+  }
+  basesReady = fetch("/runtime-config", { cache: "no-store" })
+    .then((r) => r.json())
+    .then((j: { api?: string; voice?: string }) => { if (j.api) bases.api = j.api.replace(/\/$/, ""); if (j.voice) bases.voice = j.voice.replace(/\/$/, ""); })
+    .catch(() => { /* keep the defaults */ });
+  return basesReady;
+}
+export const apiBase = () => bases.api;
+export const voiceBase = () => bases.voice;
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public errorId: string, public requestId?: string) {
@@ -24,8 +39,9 @@ const clientId = () => "ERR-WEB-" + Math.random().toString(36).slice(2, 10).toUp
 async function req<T>(path: string, init: RequestInit & { user?: string } = {}): Promise<T> {
   const { user, ...rest } = init;
   let res: Response;
+  await ensureBases();
   try {
-    res = await fetch(API_BASE + "/api" + path, {
+    res = await fetch(bases.api + "/api" + path, {
       ...rest,
       headers: { "Content-Type": "application/json", "X-User-Id": user || currentUser, ...(rest.headers || {}) },
       cache: "no-store",
@@ -96,7 +112,10 @@ export function subscribeEvents(user: string, onEvent: (e: { type: string; paylo
   let ws: WebSocket | null = null; let closed = false; let delay = 800;
   const open = () => {
     if (closed) return;
-    ws = new WebSocket(`${WS_BASE}/ws/events?user=${encodeURIComponent(user)}`);
+    ensureBases().then(() => { if (!closed) connect(); });
+  };
+  const connect = () => {
+    ws = new WebSocket(`${bases.api.replace(/^http/, "ws")}/ws/events?user=${encodeURIComponent(user)}`);
     ws.onopen = () => { delay = 800; };
     ws.onmessage = (m) => { try { onEvent(JSON.parse(m.data)); } catch { /* ignore */ } };
     ws.onclose = () => { if (!closed) setTimeout(open, (delay = Math.min(delay * 1.7, 8000))); };
