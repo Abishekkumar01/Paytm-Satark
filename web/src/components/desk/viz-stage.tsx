@@ -17,7 +17,6 @@ import {
   motion,
   useMotionTemplate,
   useMotionValue,
-  useReducedMotion,
   useSpring,
   useTransform,
   type MotionValue,
@@ -1544,7 +1543,6 @@ const STAGE_CSS = `
 .vs-bar:hover path { filter: brightness(1.06) drop-shadow(0 0 6px rgba(52,211,153,.55)); }
 .vs-seg { transition: filter .2s; }
 .vs-seg:hover { filter: brightness(1.08) drop-shadow(0 0 6px rgba(20,184,166,.6)); }
-@media (prefers-reduced-motion: reduce) { .vs-sheen, .vs-breathe, .vs-pulse, .vs-dot { animation: none !important; } }
 `;
 
 type MorphType = "bars" | "line" | "donut" | "map";
@@ -1563,7 +1561,7 @@ export function VizStage(props: StageProps): React.JSX.Element {
 }
 
 function StageInner({ spec, spoken, done, onClose, onAsk, className }: StageProps) {
-  const reduced = !!useReducedMotion();
+  const reduced = false as boolean;
   const cards = spec.cards;
   const fi = cards.findIndex((c) => c.type !== "tiles" && c.type !== "kpi");
   const [override, setOverride] = useState<MorphType | null>(null);

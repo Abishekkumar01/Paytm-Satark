@@ -3,7 +3,7 @@
 // response (each step ticks via the API) and a ready-to-file cybercrime.gov.in report.
 import * as React from "react";
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import {
   ArrowRight, AtSign, Check, ClipboardCopy, Clock, ExternalLink, FileWarning, Hash, IndianRupee, Lock, Pencil, Phone,
@@ -40,7 +40,7 @@ async function copy(text: string): Promise<boolean> {
 
 export function GoldenHourView({ gh, onChange }: { gh: GoldenHour; onChange?: (g: GoldenHour) => void }) {
   const t = useT(trustDict);
-  const reduce = useReducedMotion();
+  const reduce = false as boolean; // motion stays on even when the OS asks to reduce it (the presenter's PC has it off)
   const [local, setLocal] = React.useState(gh);
   const [busy, setBusy] = React.useState<string | null>(null);
   React.useEffect(() => setLocal(gh), [gh]);

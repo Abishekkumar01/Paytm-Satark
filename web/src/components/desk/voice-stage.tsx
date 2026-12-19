@@ -114,7 +114,7 @@ function Meters() {
   const bar = (v: number, label: string, grad: string) => (
     <div className="flex flex-col items-center gap-1.5">
       <div className="relative h-36 w-1.5 overflow-hidden rounded-full bg-[#002E6E]/10">
-        <div className="absolute inset-x-0 bottom-0 rounded-full transition-[height] duration-100 ease-out" style={{ height: `${Math.min(100, v * 500)}%`, background: grad }} />
+        <div className="absolute inset-x-0 bottom-0 rounded-full transition-[height] duration-100 ease-out" style={{ height: `${Math.min(100, Math.sqrt(Math.max(0, v - 0.012)) * 190)}%`, background: grad }} />
       </div>
       <span className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#5B7090]">{label}</span>
     </div>

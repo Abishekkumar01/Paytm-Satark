@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { ArrowLeft, HeartHandshake, Phone, RotateCcw, Wind } from "lucide-react";
 import type { GoldenHour } from "@/lib/types";
@@ -39,7 +39,7 @@ export default function GoldenHourPage() {
 
 function GoldenInner() {
   const t = useT(trustDict);
-  const reduce = useReducedMotion();
+  const reduce = false as boolean; // motion stays on even when the OS asks to reduce it (the presenter's PC has it off)
   const sp = useSearchParams();
   const { bump } = useApp();
   const [gh, setGh] = React.useState<GoldenHour | null>(null);

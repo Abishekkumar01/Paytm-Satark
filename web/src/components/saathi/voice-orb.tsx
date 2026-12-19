@@ -1,7 +1,7 @@
 "use client";
 // Meera's orb: a 3D particle sphere (Fibonacci lattice, slowly rotating, depth-shaded) with a constellation mesh,
 // wrapped in a ring of radial waveform bars driven by the live audio level. Canvas + rAF, DPR-aware, pauses
-// off-screen, a single still frame for prefers-reduced-motion.
+// off-screen. It always moves (the OS "reduce motion" switch is ignored on purpose).
 //   listening → slow breathing · hearing → bars follow the mic · thinking/connecting → a sweeping arc
 //   speaking → bars follow Meera's voice, warm accent · muted/off → grey · error → red ring
 import * as React from "react";
@@ -64,31 +64,30 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
     cv.addEventListener("pointerdown", onDown); window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onUp);
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
     io.observe(cv);
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
     function frame() {
       raf = requestAnimationFrame(frame);
       if (!visible || document.hidden) return;
       const { state, level, glow, calm } = live.current;
       const now = performance.now(), t = (now - t0) / 1000;
-      if (state !== prev) { if (prev && !calm) wake = 1; prev = state; }
+      if (state !== prev) { if (prev) wake = calm ? 0.75 : 1; prev = state; }
       wake *= 0.94;
       // speaking with no audio level (a typed reply being read out) still moves like a voice
       let lv = Math.max(0, Math.min(1, level || 0));
-      if (state === "speaking" && lv < 0.03) lv = calm ? 0.2 + 0.14 * (Math.sin(t * 3.1) * 0.5 + 0.5) * (Math.sin(t * 1.3 + 1) * 0.5 + 0.5) : 0.18 + 0.32 * Math.abs(Math.sin(t * 6.3) * Math.sin(t * 2.1 + 1));
-      if (state === "hearing" && lv < 0.03) lv = calm ? 0.12 : 0.12 + 0.15 * Math.abs(Math.sin(t * 5));
-      breath = state === "listening" || state === "off" ? Math.sin(t * (calm ? 1.1 : 1.6)) * (calm ? 0.018 : 0.025) : state === "thinking" || state === "connecting" ? Math.sin(t * (calm ? 1.6 : 4)) * 0.02 : 0;
+      if (state === "speaking" && lv < 0.03) lv = 0.2 + 0.4 * Math.abs(Math.sin(t * 6.3) * Math.sin(t * 2.1 + 1)) + 0.1 * Math.abs(Math.sin(t * 11.7));
+      if (state === "hearing" && lv < 0.03) lv = 0.14 + 0.18 * Math.abs(Math.sin(t * 5));
+      breath = state === "listening" || state === "off" ? Math.sin(t * 1.6) * 0.03 : state === "thinking" || state === "connecting" ? Math.sin(t * 4) * 0.022 : 0;
       const W = cv!.width, H = cv!.height, cx = W / 2, cy = H / 2;
-      const R = Math.min(W, H) * 0.25 * (1 + breath + smooth * 0.16 + wake * 0.08);
-      smooth += (lv - smooth) * (lv > smooth ? (calm ? 0.12 : 0.3) : (calm ? 0.04 : 0.06));
+      const R = Math.min(W, H) * 0.25 * (1 + breath + smooth * 0.22 + wake * 0.08);
+      smooth += (lv - smooth) * (lv > smooth ? 0.3 : 0.07);
       const active = state === "speaking" || state === "hearing" || state === "listening";
       for (let i = 0; i < 64; i++) {
         const target = active ? smooth * (0.35 + 0.65 * Math.abs(Math.sin(i * 0.7 + t * (3 + (i % 5)))) ) * (1 - i / 90) : 0;
         bands[i] = lerp(bands[i], target, 0.25);
       }
       const target = (calm ? CALM[state] : glow ? GLOWC[state] : PAL[state]) || PAL.listening;
-      for (let j = 0; j < 2; j++) for (let k = 0; k < 3; k++) col[j][k] = lerp(col[j][k], target[j][k], calm ? 0.025 : 0.06);
-      const spinT = state === "thinking" || state === "connecting" ? (calm ? 0.75 : 2.2) : state === "speaking" ? 0.35 : state === "hearing" ? 0.22 : state === "muted" || state === "off" ? 0.04 : 0.1;
+      for (let j = 0; j < 2; j++) for (let k = 0; k < 3; k++) col[j][k] = lerp(col[j][k], target[j][k], 0.06);
+      const spinT = state === "thinking" || state === "connecting" ? (calm ? 1.1 : 2.2) : state === "speaking" ? 0.45 : state === "hearing" ? 0.35 : state === "listening" ? 0.22 : state === "muted" || state === "off" ? 0.04 : 0.1;
       spin = lerp(spin, spinT, 0.03);
       rotY += spin / 60 + P.vy / 6; P.vy *= 0.955;
       rotX = lerp(rotX, 0.35 + Math.sin(t * 0.3) * 0.12, 0.02);
@@ -104,13 +103,13 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
       ctx!.fillStyle = gl; ctx!.fillRect(0, 0, W, H);
       ctx!.globalCompositeOperation = glow ? "lighter" : "source-over";
 
-      const amp = state === "listening" ? 0.035 + Math.sin(t * 1.3) * 0.015 : state === "thinking" || state === "connecting" ? 0.08 : 0.05 + smooth * 0.42;
+      const amp = state === "listening" ? 0.045 + Math.sin(t * 1.3) * 0.02 + smooth * 0.3 : state === "thinking" || state === "connecting" ? 0.08 : 0.05 + smooth * 0.42;
       const sy = Math.sin(rotY), cyy = Math.cos(rotY), sx = Math.sin(rotX), cxx = Math.cos(rotX);
       const f = 2.6, hovR = R * 0.5;
       for (const b of batch) b.length = 0;
       for (const p of pts) {
         const n = Math.sin(p.x * 3.1 + t * 1.4 + p.k) * 0.5 + Math.sin(p.y * 4.3 - t * 1.1) * 0.3 + Math.sin(p.z * 5.7 + t * 2.3) * 0.2;
-        let d = 1 + n * amp + (state === "thinking" || state === "connecting" ? (calm ? Math.sin(Math.atan2(p.z, p.x) * 3 - t * 1.8) * 0.035 : Math.sin(p.y * 10 + t * 6) * 0.03 + Math.sin(Math.atan2(p.z, p.x) * 3 - t * 5) * 0.03) : 0);
+        let d = 1 + n * amp + (state === "thinking" || state === "connecting" ? Math.sin(p.y * 10 + t * 6) * 0.028 + Math.sin(Math.atan2(p.z, p.x) * 3 - t * (calm ? 3 : 5)) * 0.03 : 0);
         if (active) d += bands[(p.s * 60) | 0] * 0.22 * (0.5 + p.s);
         const x = p.x * d, y = p.y * d, z = p.z * d;
         const x1 = x * cyy - z * sy, z1 = x * sy + z * cyy;
@@ -145,7 +144,7 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
       for (let i = 0; i < NB; i++) {
         const ang = (i / NB) * 6.283 - 1.5708 + rotY * 0.15;
         let v = bands[3 + ((((i < NB / 2 ? i : NB - i) * 1.2) | 0) % 60)] * (calm ? 1.5 : 1);
-        v = Math.max(v, state === "listening" || state === "muted" || state === "off" ? 0.03 + (Math.sin(t * 2 + i * 0.3) + 1) * 0.015 : state === "thinking" || state === "connecting" ? (Math.sin(t * (calm ? 3 : 8) - i * 0.4) + 1) * 0.06 : 0.02);
+        v = Math.max(v, state === "listening" || state === "muted" || state === "off" ? 0.03 + (Math.sin(t * 2 + i * 0.3) + 1) * 0.015 : state === "thinking" || state === "connecting" ? (Math.sin(t * 8 - i * 0.4) + 1) * 0.07 : 0.02);
         v = Math.min(1, v);
         const len = R * (calm ? 0.05 + v * 1.05 : 0.04 + v * 0.55);
         ctx!.strokeStyle = rgba(dk(i % 2 ? col[0] : col[1]), (calm ? 0.3 : 0.25) + v * 0.7); ctx!.lineWidth = (small ? 1.1 : calm ? 2.1 : 1.6) * dpr; ctx!.lineCap = "round";
@@ -159,9 +158,9 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
       }
       // thinking arcs
       // the arcs fade in and out instead of popping
-      tf = lerp(tf, state === "thinking" || state === "connecting" ? 1 : 0, calm ? 0.04 : 0.2);
-      if (tf > 0.01) for (let k = 0; k < (calm ? 2 : 4); k++) {
-        const a0 = t * (calm ? 0.9 + k * 0.25 : 2.4 + k * 0.8) * (k % 2 ? -1 : 1) + k * 1.7;
+      tf = lerp(tf, state === "thinking" || state === "connecting" ? 1 : 0, 0.12);
+      if (tf > 0.01) for (let k = 0; k < 3; k++) {
+        const a0 = t * (2 + k * 0.7) * (k % 2 ? -1 : 1) + k * 1.7;
         const rr = R * (1.28 + k * 0.07);
         const g = ctx!.createLinearGradient(cx + Math.cos(a0) * rr, cy + Math.sin(a0) * rr, cx + Math.cos(a0 + 1.4) * rr, cy + Math.sin(a0 + 1.4) * rr);
         g.addColorStop(0, rgba(col[k % 2], 0)); g.addColorStop(1, rgba(col[k % 2], 0.95 * tf));
@@ -173,14 +172,13 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
       if (state === "error" && !calm) { ctx!.strokeStyle = rgba(col[0], 0.7); ctx!.lineWidth = 2.5 * dpr; ctx!.beginPath(); ctx!.arc(cx, cy, R * 1.3, 0, 6.29); ctx!.stroke(); }
       // sparks
       for (const s of sparks) {
-        s.a += (s.v * (state === "thinking" || state === "connecting" ? (calm ? 1.6 : 3.2) : state === "speaking" ? (calm ? 1.2 : 1.6) : 1)) / 60;
+        s.a += (s.v * (state === "thinking" || state === "connecting" ? 2.6 : state === "speaking" ? 1.6 : state === "hearing" ? 1.4 : 1)) / 60;
         const rr = R * s.r * (1 + smooth * 0.2), x = cx + Math.cos(s.a) * rr, y = cy + Math.sin(s.a) * rr * 0.45 + s.y * R;
         ctx!.fillStyle = rgba(dk(col[s.s > 0.5 ? 0 : 1]), 0.35 + s.s * 0.4); ctx!.fillRect(x, y, 1.6 * dpr, 1.6 * dpr);
       }
       if (wake > 0.02) { ctx!.strokeStyle = rgba(glow ? [255, 255, 255] : col[0], wake * 0.6); ctx!.lineWidth = 2.5 * dpr; ctx!.beginPath(); ctx!.arc(cx, cy, R * (1.1 + (1 - wake) * 1.4), 0, 6.29); ctx!.stroke(); }
       ctx!.globalCompositeOperation = "source-over";
       cv!.style.cursor = P.down ? "grabbing" : hov > 0.05 ? "grab" : "default";
-      if (reduce) cancelAnimationFrame(raf);
     }
     raf = requestAnimationFrame(frame);
     return () => {

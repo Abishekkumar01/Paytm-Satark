@@ -71,15 +71,7 @@ export const C = {
   ink: "#0E1A2B",
 };
 
-/** Respect prefers-reduced-motion for Recharts animations. */
+/** Chart animations always run (the OS "reduce motion" switch is ignored on purpose: the motion is part of the product). */
 export function useReducedMotion(): boolean {
-  const [r, setR] = React.useState(false);
-  React.useEffect(() => {
-    const m = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setR(m.matches);
-    const on = () => setR(m.matches);
-    m.addEventListener("change", on);
-    return () => m.removeEventListener("change", on);
-  }, []);
-  return r;
+  return false;
 }

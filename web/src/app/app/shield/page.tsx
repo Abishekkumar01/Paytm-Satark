@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { ArrowRight, ClipboardPaste, Eraser, ScanLine, ShieldCheck, Siren } from "lucide-react";
 import type { ScanResult } from "@/lib/types";
@@ -34,7 +34,7 @@ export default function ShieldPage() {
 
 function ShieldInner() {
   const t = useT(trustDict);
-  const reduce = useReducedMotion();
+  const reduce = false as boolean; // motion stays on even when the OS asks to reduce it (the presenter's PC has it off)
   const sp = useSearchParams();
   const [text, setText] = React.useState("");
   const [kind, setKind] = React.useState<Kind>("sms");

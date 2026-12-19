@@ -2,7 +2,7 @@
 // Transparent complaint timeline: a vertical stepper (submitted → verified → in review → resolved, with the
 // action-required / rejected / escalated branches) and every event nested under the step it belongs to.
 import * as React from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { Bot, Check, Headset, Sparkles, User as UserIcon, X } from "lucide-react";
 import type { Case, CaseEvent, CaseStatus } from "@/lib/types";
 import { cn, fmtDate } from "@/lib/format";
@@ -28,7 +28,7 @@ const ACTOR: Record<CaseEvent["actor"], { icon: React.ElementType; cls: string; 
 
 export function CaseTimeline({ c }: { c: Case }) {
   const t = useT(trustDict);
-  const reduce = useReducedMotion();
+  const reduce = false as boolean; // motion stays on even when the OS asks to reduce it (the presenter's PC has it off)
   const steps = React.useMemo(() => buildSteps(c.status), [c.status]);
   const current = Math.max(0, steps.indexOf(c.status));
   const terminal = c.status === "resolved" || c.status === "rejected";

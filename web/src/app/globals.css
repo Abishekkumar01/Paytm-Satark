@@ -80,7 +80,6 @@ body::after {
   from { transform: translate3d(0, 0, 0) scale(1); }
   to { transform: translate3d(5vw, 3vw, 0) scale(1.1); }
 }
-@media (prefers-reduced-motion: reduce) { body::after { animation: none; } }
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -107,14 +106,6 @@ body {
 }
 .scrollbar-none {
   scrollbar-width: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
 }
 
 /* Vani "look here" pulse, applied by the UiOp `highlight` executor. */

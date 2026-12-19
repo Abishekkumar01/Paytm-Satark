@@ -1,7 +1,7 @@
 "use client";
 // Rights Clock: the legal deadline (RBI TAT 2019) of a failed/pending payment, live, plus compensation owed.
 import * as React from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { BadgeCheck, CalendarClock, ExternalLink, Landmark, Scale, ShieldCheck } from "lucide-react";
 import type { RightsClock, Txn } from "@/lib/types";
 import { cn, inr } from "@/lib/format";
@@ -37,7 +37,7 @@ function useRightsState(rights: RightsClock) {
 }
 
 function Ring({ size, stroke, phase, remaining, children }: { size: number; stroke: number; phase: Phase; remaining: number; children?: React.ReactNode }) {
-  const reduce = useReducedMotion();
+  const reduce = false as boolean; // motion stays on even when the OS asks to reduce it (the presenter's PC has it off)
   const r = (size - stroke) / 2;
   const color = PHASE_COLOR[phase];
   const value = phase === "breached" || phase === "resolved" ? 1 : Math.max(0.015, remaining);
