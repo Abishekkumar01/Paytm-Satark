@@ -21,6 +21,9 @@ export default function Landing() {
   const { lang, setLang } = useApp();
   const router = useRouter();
   const [step, setStep] = React.useState(0);
+  // the picker shows the three languages, but the app runs in English for now: picking one only highlights it
+  const [picked, setPicked] = React.useState<string>("en");
+  React.useEffect(() => { if (lang !== "en") setLang("en"); }, [lang, setLang]);
   const [dir, setDir] = React.useState(1);
   const [consent, setConsent] = React.useState({ data: false, mic: true, privacy: false });
   const go = (n: number) => { setDir(n > step ? 1 : -1); setStep(n); };
@@ -31,6 +34,7 @@ export default function Landing() {
     if (consent.mic && navigator.mediaDevices?.getUserMedia) {
       navigator.mediaDevices.getUserMedia({ audio: true }).then((s) => s.getTracks().forEach((tr) => tr.stop())).catch(() => undefined);
     }
+    if (lang !== "en") setLang("en");
     router.push("/app");
   };
 
@@ -113,9 +117,9 @@ export default function Landing() {
                         <p className="mt-1 text-[14px] text-muted">{t("s1d")}</p>
                         <div className="mt-5 grid gap-3" role="radiogroup" aria-label={t("s1t")}>
                           {LANGS.map((l) => {
-                            const on = lang === l.code;
+                            const on = picked === l.code;
                             return (
-                              <button key={l.code} role="radio" aria-checked={on} onClick={() => setLang(l.code)}
+                              <button key={l.code} role="radio" aria-checked={on} onClick={() => setPicked(l.code)}
                                 className={cn("group flex min-h-[84px] items-center justify-between rounded-[20px] border-2 px-5 text-left transition-all",
                                   on ? "border-brand bg-brand/[.06]" : "border-line bg-surface hover:border-ink/15")}>
                                 <span>
@@ -140,7 +144,7 @@ export default function Landing() {
                           <div className="relative p-5">
                             <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-brand/30 blur-2xl" aria-hidden />
                             <div className="relative flex items-center gap-4">
-                              <div className="grid h-16 w-16 place-items-center rounded-[20px] bg-white/10 text-[22px] font-extrabold ring-1 ring-white/20">LD</div>
+                              <div className="grid h-16 w-16 place-items-center rounded-[20px] bg-white/10 text-[22px] font-extrabold ring-1 ring-white/20">RS</div>
                               <div>
                                 <p className="text-[19px] font-bold leading-tight">{t("persona")}</p>
                                 <p className="mt-1 flex items-center gap-1.5 text-[13px] text-white/75"><Store className="h-3.5 w-3.5" aria-hidden />{t("biz")}</p>
