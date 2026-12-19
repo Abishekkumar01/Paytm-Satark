@@ -10,6 +10,13 @@ not an official Paytm product.
 
 ## Run it (Windows)
 
+**Easiest: double-click `Paytm Satark - START.bat`** (also on the Desktop). In ~1 minute it starts everything, makes a
+public link, waits until the link really works, copies it to the clipboard and opens it. Keep that window open during
+the demo: it keeps the laptop awake and restarts the API / web by itself if they stop. Press **Q** in it (or
+double-click `Paytm Satark - STOP.bat`) to stop everything. Connect FortiClient VPN first for live voice.
+
+Manual commands:
+
 ```powershell
 # one time
 powershell -ExecutionPolicy Bypass -File scripts\setup-all.ps1

@@ -104,5 +104,18 @@ if (Listening 3100) { 'web            3100  already running' } else {
 'Customer app   http://localhost:3100/app'
 'Support desk   http://localhost:3100/console'
 'Voice health   http://localhost:8200/health   (needs FortiClient VPN for the models)'
+if ($WebPublic) {
+  # a brand-new public link takes ~30-60 s before the internet can find it: wait until all three answer
+  ''; 'public link    warming up (up to 2 min)...'
+  $j = Get-Content (Join-Path $Logs 'public-urls.json') -Raw | ConvertFrom-Json
+  $checks = @(($j.web + '/app'), ($j.api + '/api/health'))
+  if (-not $NoVoice -and $j.voice) { $checks += ($j.voice + '/health') }
+  $end = (Get-Date).AddSeconds(120); $pending = $checks
+  while ($pending.Count -and (Get-Date) -lt $end) {
+    $pending = @($pending | Where-Object { -not (Wait-Http $_ 1) })
+    if ($pending.Count) { Start-Sleep -Seconds 3 }
+  }
+  'public link    ' + $(if (-not $pending.Count) { 'reachable from the internet' } else { 'still warming up - give it another minute' })
+}
 if ($WebPublic) { ''; 'PUBLIC LINK    ' + $WebPublic + '/app      <- send this (works while this laptop + VPN stay on)' }
 if (-not $NoBrowser) { Start-Process $(if ($WebPublic) { $WebPublic + '/app' } else { 'http://localhost:3100/app' }) }
