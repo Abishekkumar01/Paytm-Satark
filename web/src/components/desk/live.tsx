@@ -28,8 +28,8 @@ const ago = (at: number) => { const s = Math.round((Date.now() - at) / 1000); re
 export function LiveStrip({ items, onPick }: { items: FeedItem[]; onPick?: (f: FeedItem) => void }) {
   return (
     <div className="flex h-9 items-center gap-3 overflow-hidden px-2">
-      <span className="flex shrink-0 items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.14em] text-emerald-700">
-        <span className="relative flex size-2"><span className="absolute inset-0 animate-ping rounded-full bg-emerald-500 opacity-60" /><span className="relative size-2 rounded-full bg-emerald-500" /></span>
+      <span className="flex shrink-0 items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#0A5BB0]">
+        <span className="relative flex size-2"><span className="absolute inset-0 animate-ping rounded-full bg-[#00BAF2] opacity-50" /><span className="relative size-2 rounded-full bg-[#00BAF2]" /></span>
         Live across all desks
       </span>
       <div className="flex min-w-0 flex-1 gap-2 overflow-hidden [mask-image:linear-gradient(90deg,#000_80%,transparent)]">

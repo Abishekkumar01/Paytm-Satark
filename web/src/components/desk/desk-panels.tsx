@@ -7,11 +7,11 @@ import { AlertTriangle, BadgeIndianRupee, CheckCircle2, Clock3, MapPin, Radio, S
 import type { StaffAlert, StaffCase, StaffKpi, StaffMerchant, StaffOverview } from "@/lib/api";
 
 const TONE: Record<string, { bg: string; fg: string; bar: string }> = {
-  ok: { bg: "bg-emerald-50", fg: "text-emerald-700", bar: "bg-emerald-500" },
-  info: { bg: "bg-sky-50", fg: "text-sky-700", bar: "bg-sky-500" },
-  warn: { bg: "bg-amber-50", fg: "text-amber-700", bar: "bg-amber-500" },
-  bad: { bg: "bg-rose-50", fg: "text-rose-700", bar: "bg-rose-500" },
-  vio: { bg: "bg-violet-50", fg: "text-violet-700", bar: "bg-violet-500" },
+  ok: { bg: "bg-white/80", fg: "text-[#002E6E]", bar: "bg-[#00BAF2]" },
+  info: { bg: "bg-white/80", fg: "text-[#002E6E]", bar: "bg-[#002E6E]" },
+  warn: { bg: "bg-white/80", fg: "text-[#B4610A]", bar: "bg-amber-500" },
+  bad: { bg: "bg-white/80", fg: "text-rose-700", bar: "bg-rose-500" },
+  vio: { bg: "bg-white/80", fg: "text-[#002E6E]", bar: "bg-indigo-500" },
 };
 const inr = (v: number) => "₹" + Math.round(v).toLocaleString("en-IN");
 
@@ -33,8 +33,8 @@ function useCountUp(target: number, ms = 900) {
 
 export function Card({ title, meta, children, className = "", glow }: { title?: string; meta?: React.ReactNode; children: React.ReactNode; className?: string; glow?: boolean }) {
   return (
-    <section className={`relative flex min-h-0 flex-col overflow-hidden rounded-[22px] border border-white/70 bg-white/80 p-4 shadow-[0_12px_32px_rgba(30,45,80,.08)] backdrop-blur ${glow ? "ring-1 ring-emerald-300/60" : ""} ${className}`}>
-      <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-emerald-400 via-teal-400 to-sky-500 opacity-70" />
+    <section className={`relative flex min-h-0 flex-col overflow-hidden rounded-[22px] border border-white/80 bg-white/75 p-4 shadow-[0_12px_34px_-20px_rgba(0,46,110,.38)] backdrop-blur-xl ${glow ? "ring-1 ring-sky-300/60" : ""} ${className}`}>
+      <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#002E6E] via-[#0A5BB0] to-[#00BAF2] opacity-80" />
       {title && (
         <header className="mb-3 flex items-center justify-between gap-2">
           <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">{title}</h3>
@@ -53,7 +53,7 @@ function Kpi({ k, onAsk, i }: { k: StaffKpi; onAsk: (q: string) => void; i: numb
   return (
     <motion.button initial={{ y: 14, opacity: 0, filter: "blur(6px)" }} animate={{ y: 0, opacity: 1, filter: "blur(0px)" }} transition={{ delay: 0.05 * i, duration: 0.5 }}
       onClick={() => onAsk(k.say)} title={`Ask Meera: ${k.say}`}
-      className={`group relative overflow-hidden rounded-2xl border border-white/70 ${t.bg} px-4 py-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md`}>
+      className={`group relative overflow-hidden rounded-2xl border border-white/80 ${t.bg} px-4 py-3 text-left shadow-[0_10px_30px_-18px_rgba(0,46,110,.35)] backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-18px_rgba(0,46,110,.45)]`}>
       <span className={`absolute left-0 top-3 h-8 w-[3px] rounded-r ${t.bar}`} />
       <div className={`text-[28px] font-extrabold tracking-tight tabular-nums ${t.fg}`}>{shown}</div>
       <div className="text-[12px] font-medium text-slate-600">{k.label}</div>
@@ -88,7 +88,7 @@ export function CaseList({ cases, focus, onPick, title }: { cases: StaffCase[]; 
         {cases.map((c, i) => (
           <motion.button key={c.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
             onClick={() => onPick(c)}
-            className={`flex w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition hover:border-emerald-300 hover:bg-emerald-50/40 ${focus === c.id ? "border-emerald-400 bg-emerald-50/70 shadow-[0_0_0_3px_rgba(16,185,129,.15)]" : "border-slate-200/80 bg-white/70"}`}>
+            className={`flex w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition hover:border-sky-300 hover:bg-sky-50/50 ${focus === c.id ? "border-sky-400 bg-sky-50/70 shadow-[0_0_0_3px_rgba(0,186,242,.15)]" : "border-slate-200/80 bg-white/70"}`}>
             <ClockRing c={c} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
@@ -140,7 +140,7 @@ export function CaseDetail({ c, role, onAsk }: { c: StaffCase | null; role: stri
             {c.rbi_cms_open && <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-700">RBI CMS</span>}
           </div>
         </div>
-        <blockquote className="mt-3 rounded-xl border-l-4 border-emerald-400 bg-emerald-50/60 px-3 py-2 text-[13px] text-slate-700">&ldquo;{c.description}&rdquo;</blockquote>
+        <blockquote className="mt-3 rounded-xl border-l-4 border-[#00BAF2] bg-sky-50/70 px-3 py-2 text-[13px] text-slate-700">&ldquo;{c.description}&rdquo;</blockquote>
         <div className="mt-3">
           <div className="mb-1 flex justify-between text-[11px] text-slate-500"><span>Promise clock</span><span>{slaText(c)}</span></div>
           <div className="h-2 overflow-hidden rounded-full bg-slate-100">
@@ -156,7 +156,7 @@ export function CaseDetail({ c, role, onAsk }: { c: StaffCase | null; role: stri
         </dl>
         <div className="mt-3 min-h-0 flex-1 space-y-1.5 overflow-y-auto">
           {c.events.slice().reverse().map((e, i) => (
-            <div key={i} className="flex gap-2 text-[12px]"><span className="mt-1.5 size-2 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]" /><span className="text-slate-700">{e.title}</span></div>
+            <div key={i} className="flex gap-2 text-[12px]"><span className="mt-1.5 size-2 shrink-0 rounded-full bg-[#00BAF2] shadow-[0_0_8px_rgba(0,186,242,.6)]" /><span className="text-slate-700">{e.title}</span></div>
           ))}
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -231,14 +231,14 @@ export function BeatList({ beat, onAsk }: { beat: StaffMerchant[]; onAsk: (q: st
   );
 }
 
-export function MiniBars({ title, items, tone = "bg-emerald-500", onAsk, unit = "" }: { title: string; items: { label: string; value: number }[]; tone?: string; onAsk?: (q: string) => void; unit?: string }) {
+export function MiniBars({ title, items, tone = "bg-gradient-to-r from-[#00BAF2] to-[#0A5BB0]", onAsk, unit = "" }: { title: string; items: { label: string; value: number }[]; tone?: string; onAsk?: (q: string) => void; unit?: string }) {
   const max = Math.max(1, ...items.map((x) => x.value));
   return (
     <Card title={title} className="h-full">
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
         {items.map((x, i) => (
           <button key={x.label} onClick={() => onAsk?.(`Tell me more about ${x.label}`)} className="block w-full text-left">
-            <div className="flex justify-between text-[12px]"><span className="font-medium text-slate-700">{x.label}</span><span className="font-bold tabular-nums text-slate-800">{x.value.toLocaleString("en-IN")}{unit}</span></div>
+            <div className="flex justify-between text-[12px]"><span className="font-medium text-slate-700">{x.label}</span><span className="font-bold tabular-nums text-slate-800">{unit === "₹" ? "₹" : ""}{x.value.toLocaleString("en-IN")}{unit === "₹" ? "" : unit}</span></div>
             <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
               <motion.div initial={{ width: 0 }} animate={{ width: `${(100 * x.value) / max}%` }} transition={{ duration: 0.9, delay: i * 0.06, ease: [0.16, 1, 0.3, 1] }} className={`h-full rounded-full ${tone}`} />
             </div>
@@ -256,8 +256,8 @@ export function AskCard({ asks, onAsk, person }: { asks: string[]; onAsk: (q: st
         {asks.map((q, i) => (
           <motion.button key={q} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.07 }}
             onClick={() => onAsk(q)}
-            className="group rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-emerald-50/50 px-3.5 py-3 text-left text-[13.5px] font-medium leading-snug text-slate-800 transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md">
-            <span className="mr-1.5 text-emerald-600">“</span>{q}<span className="text-emerald-600">”</span>
+            className="group rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-sky-50/70 px-3.5 py-3 text-left text-[13.5px] font-medium leading-snug text-slate-800 transition duration-300 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-[0_12px_28px_-16px_rgba(0,46,110,.4)]">
+            <span className="mr-1.5 font-bold text-[#00BAF2]">“</span>{q}<span className="font-bold text-[#00BAF2]">”</span>
           </motion.button>
         ))}
       </div>
@@ -283,7 +283,7 @@ export function DeskBoard({ ov, role, focus, setFocus, onAsk }: { ov: StaffOverv
         {role === "merchant" && <>
           <CaseList cases={cases} focus={focus} onPick={pick} title="My complaints · promise clock" />
           <div className="flex min-h-0 flex-col gap-3 [&>*:last-child]:shrink-0">
-            <MiniBars title="My sales · last 7 days" unit="₹" items={ov.week || []} tone="bg-gradient-to-r from-sky-400 to-sky-600" onAsk={() => onAsk("How much did I earn this week?")} />
+            <MiniBars title="My sales · last 7 days" unit="₹" items={ov.week || []} tone="bg-gradient-to-r from-[#00BAF2] to-[#0A5BB0]" onAsk={() => onAsk("How much did I earn this week?")} />
             {ov.goal && <GoalCard goal={ov.goal} onAsk={onAsk} />}
           </div>
           <AskCard asks={ov.asks} onAsk={onAsk} person={ov.person} />
@@ -295,12 +295,12 @@ export function DeskBoard({ ov, role, focus, setFocus, onAsk }: { ov: StaffOverv
         </>}
         {role === "field" && <>
           <BeatList beat={ov.beat || []} onAsk={onAsk} />
-          <MiniBars title="Activations · this week" items={ov.activations || []} tone="bg-gradient-to-r from-violet-400 to-violet-600" onAsk={onAsk} />
+          <MiniBars title="Activations · this week" items={ov.activations || []} tone="bg-gradient-to-r from-[#00BAF2] to-[#0A5BB0]" onAsk={onAsk} />
           <AskCard asks={ov.asks} onAsk={onAsk} person={ov.person} />
         </>}
         {role === "ops" && ov.region && <>
           <MiniBars title="Districts · open grievances" items={ov.region.states.slice(0, 10).map((s) => ({ label: s.name, value: s.open }))} onAsk={(q) => onAsk(q.replace("Tell me more about", "Show grievances and fraud in"))} />
-          <MiniBars title="Teams · TAT adherence" unit="%" items={ov.region.teams.map((t) => ({ label: t.team, value: t.tat }))} tone="bg-gradient-to-r from-teal-400 to-emerald-600" onAsk={() => onAsk("Which team is breaching the RBI turnaround, and by how much?")} />
+          <MiniBars title="Teams · TAT adherence" unit="%" items={ov.region.teams.map((t) => ({ label: t.team, value: t.tat }))} tone="bg-gradient-to-r from-[#0A5BB0] to-[#002E6E]" onAsk={() => onAsk("Which team is breaching the RBI turnaround, and by how much?")} />
           <AskCard asks={ov.asks} onAsk={onAsk} person={ov.person} />
         </>}
       </div>
@@ -317,7 +317,7 @@ export function GoalCard({ goal, onAsk }: { goal: { name: string; saved: number;
         <div className="text-[15px] font-semibold text-slate-800">{goal.name}</div>
         <div className="mt-1 text-[12.5px] text-slate-500">₹{goal.saved.toLocaleString("en-IN")} of ₹{goal.target.toLocaleString("en-IN")}</div>
         <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-100">
-          <motion.div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-600" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }} />
+          <motion.div className="h-full rounded-full bg-gradient-to-r from-[#00BAF2] to-[#002E6E]" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }} />
         </div>
       </button>
     </Card>

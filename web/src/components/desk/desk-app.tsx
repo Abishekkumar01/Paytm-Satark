@@ -57,8 +57,8 @@ function Trace({ state, intent }: { state: string; intent?: string }) {
       {steps.map((s, i) => {
         const run = i === at, done = at >= 0 && i < at;
         return (
-          <span key={s} className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-all duration-300 ${run ? "border-amber-300 bg-amber-50 text-amber-700" : done ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-white/60 text-slate-400"}`}>
-            <span className={`size-1.5 rounded-full ${run ? "animate-pulse bg-amber-500 shadow-[0_0_6px_#f59e0b]" : done ? "bg-emerald-500 shadow-[0_0_6px_#10b981]" : "bg-slate-300"}`} />
+          <span key={s} className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-all duration-300 ${run ? "border-sky-300 bg-sky-50 text-[#0A5BB0]" : done ? "border-[#002E6E]/20 bg-white text-[#002E6E]" : "border-slate-200 bg-white/60 text-slate-400"}`}>
+            <span className={`size-1.5 rounded-full ${run ? "animate-pulse bg-[#00BAF2] shadow-[0_0_6px_rgba(0,186,242,.7)]" : done ? "bg-[#002E6E]" : "bg-slate-300"}`} />
             {s}{s === "Understand" && done && intent ? <b className="font-medium opacity-70">· {intent.replace(/[._]/g, " ")}</b> : null}
           </span>
         );
@@ -245,18 +245,18 @@ export function DeskApp() {
       {/* ---------------- sidebar ---------------- */}
       <aside className="relative hidden w-[272px] shrink-0 flex-col gap-3 p-3 lg:flex">
         <div className="flex items-center gap-2.5 px-2 pt-1">
-          <span className="grid size-9 place-items-center rounded-full bg-[conic-gradient(from_0deg,#10b981,#0ea5e9,#14b8a6,#10b981)] p-[2px]"><span className="grid size-full place-items-center rounded-full bg-white text-[13px] font-extrabold text-emerald-700">S</span></span>
-          <div><div className="text-[15px] font-extrabold leading-tight">Paytm Satark</div><div className="text-[11px] text-slate-500">{role === "merchant" ? "Aware. Assured. Always." : "Operations · Karnataka"}</div></div>
+          <span className="grid size-9 place-items-center rounded-full bg-[conic-gradient(from_0deg,#002E6E,#00BAF2,#0A5BB0,#002E6E)] p-[2px]"><span className="grid size-full place-items-center rounded-full bg-white text-[13px] font-extrabold text-[#002E6E]">S</span></span>
+          <div><div className="text-[15px] font-extrabold leading-tight text-[#002E6E]">Paytm <span className="text-[#00BAF2]">Satark</span></div><div className="text-[11px] text-slate-500">{role === "merchant" ? "Aware. Assured. Always." : "Operations · Karnataka"}</div></div>
         </div>
         <button onClick={() => { sa.reset(); setViz(null); }} className="flex items-center gap-2 rounded-xl border border-white/70 bg-white/70 px-3 py-2 text-[13px] font-semibold shadow-sm hover:bg-white">
-          <MessageSquarePlus className="size-4 text-emerald-600" /> New conversation
+          <MessageSquarePlus className="size-4 text-[#00BAF2]" /> New conversation
         </button>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
           <div>
             <div className="px-2 pb-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-400">Desks</div>
             {roles.map((r) => (
               <button key={r.key} onClick={() => goRole(r.key)}
-                className={`group flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition ${r.key === role ? "bg-white shadow-sm ring-1 ring-emerald-200" : "hover:bg-white/60"}`}>
+                className={`group flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition ${r.key === role ? "bg-white shadow-[0_8px_22px_-14px_rgba(0,46,110,.45)] ring-1 ring-sky-200" : "hover:bg-white/60"}`}>
                 <span className="grid size-8 shrink-0 place-items-center rounded-full text-[11px] font-bold text-slate-900" style={{ background: `radial-gradient(circle at 35% 30%, #fff, ${r.color})` }}>
                   {r.key === "merchant" ? <Store className="size-3.5" /> : r.initials}
                 </span>
@@ -265,7 +265,7 @@ export function DeskApp() {
                   <span className="block truncate text-[11px] text-slate-500">{r.title}</span>
                 </span>
                 <span className="rounded-md bg-slate-100 px-1.5 text-[10px] font-bold text-slate-600">{r.level}</span>
-                {r.key === role && <span className="size-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]" />}
+                {r.key === role && <span className="size-2 rounded-full bg-[#00BAF2] shadow-[0_0_8px_rgba(0,186,242,.7)]" />}
               </button>
             ))}
           </div>
@@ -299,8 +299,8 @@ export function DeskApp() {
       <main className="relative flex min-w-0 flex-1 flex-col p-3 pl-0 max-lg:pl-3">
         <header className="flex items-center gap-3 px-2 pb-2">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700"><span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />Live · {me?.level || ""}</div>
-            <h1 className="truncate text-[20px] font-extrabold tracking-tight">{me ? `${me.person} · ${me.title}` : "Loading desks…"}</h1>
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0A5BB0]"><span className="size-1.5 rounded-full bg-[#00BAF2] shadow-[0_0_6px_rgba(0,186,242,.8)]" />Live · {me?.level || ""}</div>
+            <h1 className="truncate text-[20px] font-extrabold tracking-tight text-[#002E6E]">{me ? `${me.person} · ${me.title}` : "Loading desks…"}</h1>
           </div>
           <div className="flex rounded-full border border-white/70 bg-white/70 p-0.5 text-[12px] font-semibold shadow-sm">
             {(["en", "kn"] as const).map((l) => (

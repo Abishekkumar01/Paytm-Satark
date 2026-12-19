@@ -2,15 +2,15 @@
 
 /* Paytm Satark design tokens: matte, calm, premium (docs/SPEC.md section 9). */
 :root {
-  --bg: #e4edf2;
-  --surface: #f7fafc;
-  --surface-2: #edf3f7;
-  --ink: #0e1a2b;
+  --bg: #EEF3F9;
+  --surface: #ffffff;
+  --surface-2: #F5F8FC;
+  --ink: #0B1F3A;
   --ink-2: #4a5568;
   --muted: #8a93a3;
-  --line: #d6e2ea;
-  --brand: #00a3e0;
-  --brand-deep: #0a2a66;
+  --line: #DDE6F0;
+  --brand: #00BAF2;
+  --brand-deep: #002E6E;
   --ok: #1f9d6b;
   --warn: #d98e04;
   --danger: #d64545;
@@ -47,7 +47,7 @@ body {
   background: var(--bg);
   color: var(--ink);
 }
-/* Ambient backdrop: a soft aurora (cyan, mint, a touch of violet) over a faint engineering grid. Fixed, so content
+/* Ambient backdrop: a soft aurora (Paytm sky and navy) over a faint engineering grid. Fixed, so content
    scrolls over it; low contrast so cards stay the hero. */
 body::before {
   content: "";
@@ -56,10 +56,10 @@ body::before {
   z-index: -2;
   pointer-events: none;
   background:
-    linear-gradient(rgba(10, 42, 102, .045) 1px, transparent 1px) 0 0 / 64px 64px,
-    linear-gradient(90deg, rgba(10, 42, 102, .045) 1px, transparent 1px) 0 0 / 64px 64px,
-    radial-gradient(1200px 700px at 50% 120%, #cfeae6 0%, transparent 60%),
-    linear-gradient(160deg, #d8e7f2 0%, #e3eef3 45%, #dcece7 100%);
+    linear-gradient(rgba(0, 46, 110, .03) 1px, transparent 1px) 0 0 / 64px 64px,
+    linear-gradient(90deg, rgba(0, 46, 110, .03) 1px, transparent 1px) 0 0 / 64px 64px,
+    radial-gradient(1200px 700px at 50% 120%, #DCEFFB 0%, transparent 60%),
+    linear-gradient(160deg, #E6EFF9 0%, #F1F5FB 50%, #E9F3FB 100%);
   -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 35%, rgba(0,0,0,.75) 90%);
   mask-image: radial-gradient(ellipse at 50% 40%, #000 35%, rgba(0,0,0,.75) 90%);
 }
@@ -71,10 +71,10 @@ body::after {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(35vmax 35vmax at 15% 10%, rgba(0, 163, 224, .26), transparent 62%),
-    radial-gradient(30vmax 30vmax at 85% 15%, rgba(18, 184, 134, .22), transparent 62%),
-    radial-gradient(28vmax 28vmax at 60% 95%, rgba(10, 42, 102, .14), transparent 62%);
-  animation: satark-drift 26s ease-in-out infinite alternate;
+    radial-gradient(35vmax 35vmax at 15% 10%, rgba(0, 186, 242, .20), transparent 62%),
+    radial-gradient(30vmax 30vmax at 85% 15%, rgba(0, 186, 242, .12), transparent 62%),
+    radial-gradient(28vmax 28vmax at 60% 95%, rgba(0, 46, 110, .10), transparent 62%);
+  animation: satark-drift 40s ease-in-out infinite alternate;
 }
 @keyframes satark-drift {
   from { transform: translate3d(0, 0, 0) scale(1); }
