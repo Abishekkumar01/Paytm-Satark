@@ -756,8 +756,8 @@ _FOLLOW: dict[str, dict[str, Any]] = {
                         "chips": ["Yes, one looks unfamiliar", "No, all fine", "Any failed payments?"]},
     "credit.check": {"q": "Shall I explain the EMI in simple words?", "yes": "Explain this loan EMI to me in very simple words",
                      "chips": ["Yes, explain simply", "How much can I safely spend today?"]},
-    "insurance.ask": {"q": "Shall I check whether your policy covers your shop stock?", "yes": "Does my insurance policy cover my shop stock?",
-                      "chips": ["Yes, check stock cover", "What is not covered?"]},
+    "insurance.ask": {"q": "Shall I tell you what is not covered?", "yes": "What is not covered by my shop insurance policy?",
+                      "chips": ["Yes, what is not covered?", "Does it cover a fire in the shop?"]},
 }
 _SCAN_RISKY = {"q": "Have you clicked the link or replied to them?",
                "yes": "I clicked the link in a scam message and I am worried money may be taken",
