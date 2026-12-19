@@ -68,8 +68,8 @@ def ensure_staff() -> None:
                 db.add(UserRow(**u))
                 added += 1
         pr = db.get(UserRow, "a_priya")
-        if pr and pr.business != "Customer Resolution Officer":
-            pr.business = "Customer Resolution Officer"
+        if pr and pr.business != "Grievance Redressal Officer":
+            pr.business = "Grievance Redressal Officer"
         db.commit()
 
 
