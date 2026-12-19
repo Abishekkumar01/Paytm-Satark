@@ -40,6 +40,7 @@ export interface StaffOverview {
   cases?: StaffCase[]; all_cases?: StaffCase[]; live_cases?: StaffCase[]; fraud_cases?: StaffCase[]; alerts?: StaffAlert[]; beat?: StaffMerchant[];
   ladder?: { label: string; value: number }[]; scam_types?: { label: string; value: number }[]; activations?: { label: string; value: number }[];
   comp_paid_month?: number;
+  week?: { label: string; value: number }[]; goal?: { name: string; saved: number; target: number } | null; failed_count?: number;
   region?: { open: number; tat_today: number; csat: number; fcr: number; reopen: number; rbi_cms: number; by_desk: Record<string, number>;
     by_category: { label: string; value: number }[]; trend: { label: string; tat: number; opened: number; resolved: number }[];
     teams: { team: string; tat: number; backlog: number }[];
@@ -125,6 +126,7 @@ export const api = {
   chat: (b: { message: string; lang?: Lang; session_id?: string }) => post<BrainReply>("/chat", b),
   voiceSession: (b: { bridge_session: string; lang: Lang; user_id?: string }) => post<{ ok: boolean }>("/voice/session", { ...b, user_id: b.user_id || currentUser }),
   staffRoles: () => req<StaffRole[]>("/staff/roles"),
+  staffMe: () => req<StaffOverview>("/staff/me"),
   staffOverview: (role: string) => req<StaffOverview>(`/staff/overview?role=${encodeURIComponent(role)}`),
   reset: () => post<{ ok: boolean }>("/data/reset", {}),
   clientLog: (b: { level: "error" | "warn" | "info"; message: string; error_id?: string; route?: string; context?: unknown }) =>

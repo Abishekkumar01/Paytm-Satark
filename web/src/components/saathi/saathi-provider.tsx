@@ -255,7 +255,9 @@ export function SaathiProvider({ children }: { children: React.ReactNode }) {
     for (const op of ops || []) {
       try {
         if (op.op === "card" && op.card) cards.push(op.card);
-        else if (op.op === "navigate" && op.route) {
+        else if ((op.op === "navigate" || op.op === "open_sheet" || op.op === "highlight") && (pathRef.current || "").startsWith("/desk")) {
+          /* the desk shows answers as cards in place; it does not jump to the older screens */
+        } else if (op.op === "navigate" && op.route) {
           const route = canonicalRoute(op.route);
           if (route !== pathRef.current) { router.push(route); moved = true; }
         } else if (op.op === "open_sheet") {
@@ -268,7 +270,7 @@ export function SaathiProvider({ children }: { children: React.ReactNode }) {
           setApiUser(op.user_id);
           try { localStorage.setItem("satark.user", op.user_id); localStorage.setItem("satark.role", op.role); } catch { /* private mode */ }
           window.dispatchEvent(new CustomEvent("satark:op", { detail: op }));
-          const dest = op.role === "merchant" ? "/app" : "/desk";
+          const dest = "/desk";
           if (!(pathRef.current || "").startsWith(dest)) { window.setTimeout(() => router.push(dest), 900); moved = true; }
         } else if (op.op === "view" || op.op === "viz" || op.op === "confirm") {
           if (op.op === "viz") window.setTimeout(pop, 180);

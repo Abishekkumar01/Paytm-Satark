@@ -168,10 +168,6 @@ function VoiceStage({ big }: { big?: boolean }) {
           className={cn(ctl, s.muted ? "bg-ink text-white" : "border border-line bg-surface text-ink hover:bg-surface-2")}>
           {s.muted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}{s.muted ? t("unmute") : t("mute")}
         </button>
-        <button type="button" onClick={s.interrupt} aria-label={t("interrupt")} disabled={s.voiceState !== "speaking" && s.voiceState !== "thinking"}
-          className={cn(ctl, "border border-line bg-surface text-ink hover:bg-surface-2 disabled:opacity-40")}>
-          <Hand className="h-4 w-4" />{t("interrupt")}
-        </button>
         <button type="button" onClick={s.stopVoice} aria-label={t("end")} className={cn(ctl, "bg-danger text-white hover:bg-[#c03b3b]")}>
           <PhoneOff className="h-4 w-4" />{t("end")}
         </button>

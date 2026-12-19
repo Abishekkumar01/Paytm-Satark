@@ -53,7 +53,7 @@ export const saathiDict: Dict<SaathiKey> = {
     you: "You",
     error_id: "Error ID",
     retry: "Retry",
-    voice_lang_note: "Meera speaks English; captions and cards follow your language.",
+    voice_lang_note: "Talk over Meera any time; she stops and listens. English or Kannada.",
     voice_error_hint: "Voice needs the office VPN + start-all script; chat still works",
     voice_down: "Voice is not available right now. Chat still works.",
     dismiss: "Dismiss",

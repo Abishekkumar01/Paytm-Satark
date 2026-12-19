@@ -15,11 +15,15 @@ import { useSaathi, useSaathiLive } from "@/components/saathi/saathi-provider";
 import { VoiceOrb, type OrbState } from "@/components/saathi/voice-orb";
 import { VizStage, type VizSpec } from "./viz-stage";
 import { DeskBoard } from "./desk-panels";
+import { SaathiCardView } from "@/components/saathi/saathi-cards";
 import { Portal, chime, goLive, micTick, whoosh, type PortalTarget } from "./portal";
 import { LiveStrip, NoticeStack, useLive } from "./live";
 
 type VizOp = Extract<UiOp, { op: "viz" }>;
 const DASH: Record<string, { label: string; say: string; icon: typeof LayoutDashboard }[]> = {
+  merchant: [{ label: "Today's money", say: "How much did I earn today?", icon: BarChart3 }, { label: "Failed payments", say: "Any failed payments?", icon: Scale },
+    { label: "My complaints", say: "What is the status of my complaint?", icon: LayoutDashboard }, { label: "Scam check", say: "Is this message a scam? Your KYC expires today, click the link", icon: MapIcon },
+    { label: "Savings goal", say: "How is my savings goal?", icon: BarChart3 }],
   l1: [{ label: "My queue", say: "Read my queue, most urgent first", icon: LayoutDashboard }, { label: "Promise clock", say: "Which tickets will miss the two-day promise today?", icon: Scale }],
   l2: [{ label: "Escalations", say: "Show my escalations", icon: LayoutDashboard }, { label: "Past promise", say: "Show tickets past the promise and how much compensation they are costing", icon: Scale }],
   nodal: [{ label: "RBI clock", say: "How many cases are past day 20 and at risk of going to the RBI Ombudsman?", icon: Scale }, { label: "Open cases", say: "Show my queue", icon: LayoutDashboard }],
@@ -98,6 +102,7 @@ export function DeskApp() {
   const [err, setErr] = React.useState<string | null>(null);
   const roleRef = React.useRef(role); roleRef.current = role;
   const live = useLive();
+  const [hideCards, setHideCards] = React.useState<string | null>(null);
 
   const me = roles.find((r) => r.key === role);
   const last = [...sa.messages].reverse().find((m) => m.role === "saathi" && !m.pending);
@@ -113,10 +118,10 @@ export function DeskApp() {
   React.useEffect(() => {
     api.staffRoles().then((rs) => {
       setRoles(rs);
-      let k = "ops";
+      let k = "merchant";
       const want = new URLSearchParams(window.location.search).get("role");
-      try { const saved = localStorage.getItem("satark.role"); if (saved && saved !== "merchant" && rs.some((r) => r.key === saved)) k = saved; } catch { /* nothing */ }
-      if (want && rs.some((r) => r.key === want && r.key !== "merchant")) k = want;
+      try { const saved = localStorage.getItem("satark.role"); if (saved && rs.some((r) => r.key === saved)) k = saved; } catch { /* nothing */ }
+      if (want && rs.some((r) => r.key === want)) k = want;
       const r = rs.find((x) => x.key === k)!;
       void sa.bindUser(r.user_id).then(() => setRole(k));
     }).catch((e) => setErr(String(e?.message || e)));
@@ -124,8 +129,8 @@ export function DeskApp() {
   }, []);
 
   const load = React.useCallback(() => {
-    if (!roleRef.current || roleRef.current === "merchant") return;
-    api.staffOverview(roleRef.current).then((o) => { setOv(o); setErr(null); }).catch((e) => setErr(String(e?.message || e)));
+    if (!roleRef.current) return;
+    (roleRef.current === "merchant" ? api.staffMe() : api.staffOverview(roleRef.current)).then((o) => { setOv(o); setErr(null); }).catch((e) => setErr(String(e?.message || e)));
   }, []);
   React.useEffect(() => { if (role) { setOv(null); load(); } }, [role, load]);
   // deep link for sharing and tests: /desk?role=risk&q=Show%20high-risk%20alerts
@@ -139,7 +144,13 @@ export function DeskApp() {
   React.useEffect(() => {
     if (!me) return;
     return subscribeEvents(me.user_id, (e) => {
-      if (e.type === "feed") { live.push(e.payload as { text: string; tone?: string; case_id?: string }); return; }
+      if (e.type === "feed") {
+        const p = e.payload as { text: string; tone?: string; case_id?: string };
+        // a merchant only ever hears about her own complaints; staff desks see everything
+        if (roleRef.current !== "merchant" || (me.person && p.text.includes(me.person))) live.push(p);
+        if (roleRef.current === "merchant") load();
+        return;
+      }
       if (e.type !== "pong") load();
     });
   }, [me, load, live.push]);
@@ -147,7 +158,6 @@ export function DeskApp() {
   const goRole = React.useCallback((k: string, byVoice = false) => {
     const r = roles.find((x) => x.key === k);
     if (!r) return;
-    if (k === "merchant") { void sa.bindUser(r.user_id).then(() => router.push("/app")); return; }
     if (k === roleRef.current) return;
     const from = roles.find((x) => x.key === roleRef.current)?.person.split(" ")[0];
     setPortal({ person: r.person, title: r.title, level: r.level, color: r.color, initials: r.initials, from });
@@ -216,7 +226,7 @@ export function DeskApp() {
       <aside className="relative hidden w-[272px] shrink-0 flex-col gap-3 p-3 lg:flex">
         <div className="flex items-center gap-2.5 px-2 pt-1">
           <span className="grid size-9 place-items-center rounded-full bg-[conic-gradient(from_0deg,#10b981,#0ea5e9,#14b8a6,#10b981)] p-[2px]"><span className="grid size-full place-items-center rounded-full bg-white text-[13px] font-extrabold text-emerald-700">S</span></span>
-          <div><div className="text-[15px] font-extrabold leading-tight">Paytm Satark</div><div className="text-[11px] text-slate-500">Operations · Karnataka</div></div>
+          <div><div className="text-[15px] font-extrabold leading-tight">Paytm Satark</div><div className="text-[11px] text-slate-500">{role === "merchant" ? "Aware. Assured. Always." : "Operations · Karnataka"}</div></div>
         </div>
         <button onClick={() => { sa.reset(); setViz(null); }} className="flex items-center gap-2 rounded-xl border border-white/70 bg-white/70 px-3 py-2 text-[13px] font-semibold shadow-sm hover:bg-white">
           <MessageSquarePlus className="size-4 text-emerald-600" /> New conversation
@@ -302,6 +312,21 @@ export function DeskApp() {
               <motion.div key="viz" className="absolute inset-0 px-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: 30, scale: 0.98 }}>
                 <VizStage spec={viz as unknown as VizSpec} spoken={spoken} done={vizDone} onClose={() => setViz(null)} onAsk={ask} className="h-full" />
               </motion.div>
+            ) : last?.cards?.length && hideCards !== last.id ? (
+              <motion.div key={"cards-" + last.id} className="absolute inset-0 overflow-y-auto px-2 pb-4" initial={{ opacity: 0, y: 30, scale: 0.98, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }} exit={{ opacity: 0, y: 20 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Meera found this</span>
+                  <button onClick={() => setHideCards(last.id)} className="rounded-full bg-white/80 px-3 py-1.5 text-[12.5px] font-semibold text-slate-700 shadow-sm hover:bg-white">Back to my board</button>
+                </div>
+                <div className="mx-auto grid w-full max-w-[760px] gap-4">
+                  {last.cards.map((c, i) => (
+                    <motion.div key={i} initial={{ opacity: 0, y: 24, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 0.12 + i * 0.12, type: "spring", stiffness: 220, damping: 22 }}
+                      className="rounded-[22px] border border-white/80 bg-white/90 p-1 shadow-[0_18px_44px_rgba(30,45,80,.10)]">
+                      <SaathiCardView card={c} onAnswer={(t) => ask(t)} onNavigate={() => undefined} />
+                    </motion.div>
+                  ))}
+                </div>
+              </motion.div>
             ) : ov && role ? (
               <motion.div key={"board-" + role} className="absolute inset-0 px-2" initial={{ opacity: 0, y: 34, scale: 0.97, filter: "blur(10px)" }} animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }} exit={{ opacity: 0 }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}>
                 <DeskBoard ov={ov} role={role} focus={focus} setFocus={setFocus} onAsk={ask} />
@@ -330,7 +355,7 @@ export function DeskApp() {
           </div>
           <div className="mt-1.5 flex justify-center"><Trace state={sa.voiceState} intent={last?.intent} /></div>
         </div>
-        <LiveStrip items={live.feed} onPick={(f) => f.case_id && ask(`Open ${f.case_id}`)} />
+        {role !== "merchant" && <LiveStrip items={live.feed} onPick={(f) => f.case_id && ask(`Open ${f.case_id}`)} />}
 
         {/* read-back bar: nothing changes without a yes */}
         <AnimatePresence>

@@ -271,3 +271,47 @@ def overview(db: Session, role: str) -> dict[str, Any]:
         out["region"] = reg
         out["live_cases"] = open_[:6]
     return out
+
+
+# ------------------------------------------------------------------ the merchant's own board (Anjali's home)
+MERCHANT_ASKS = [
+    "Did my 2,000 to Balaji come back?",
+    "Did 500 from Ramesh really come? He showed a screenshot",
+    "Is this message a scam? Your KYC expires today, click the link",
+    "How much can I safely spend today?",
+]
+MERCHANT_ASKS_KN = ["ಬಾಲಾಜಿಗೆ ಕಳಿಸಿದ ₹2,000 ವಾಪಸ್ ಬಂತಾ?", "ರಮೇಶ್ ₹500 ಕಳ್ಸಿದ್ರು, ಬಂತಾ?", "ಈ message ಮೋಸನಾ?", "ಇವತ್ತು ಎಷ್ಟು ಖರ್ಚು ಮಾಡ್ಬಹುದು?"]
+
+
+def merchant_board(db: Session, user: UserRow) -> dict[str, Any]:
+    from .models import GoalRow
+    from .services import finance_summary, user_txns
+    from sqlalchemy import select
+    now = now_ist()
+    fs = finance_summary(db, user)
+    users = users_by_id(db)
+    mine = [case_view(db, c, users, now) for c in list_cases(db) if c.user_id == user.id]
+    order = {"breached": 0, "due": 1, "ok": 2}
+    mine.sort(key=lambda v: (not v["open"], order[v["clock"]], v["sla_hours_left"]))
+    open_ = [c for c in mine if c["open"]]
+    owed = sum(c["comp_accrued"] for c in open_)
+    failed = [t for t in user_txns(db, user.id) if t.status == "failed" and t.debited and t.direction == "out"]
+    days = fs.daily[-7:]
+    week = [{"label": datetime.fromisoformat(d.date).strftime("%a"), "value": round(d.earned)} for d in days]
+    g = db.scalars(select(GoalRow).where(GoalRow.user_id == user.id)).first()
+    lang = user.lang or "en"
+    return {
+        "role": "merchant", "person": user.name, "title": user.business or "Merchant", "level": "",
+        "generated_at": now.isoformat(),
+        "kpis": [
+            _kpi("today", "Earned today", round(fs.today.earned), "ok", "₹", "How much did I earn today?"),
+            _kpi("safe", "Safe to spend", round(fs.safe_to_spend), "info", "₹", "How much can I safely spend today?"),
+            _kpi("pending", "Pending to you", round(fs.pending_in), "warn", "₹", "Which payments are still pending?"),
+            _kpi("owed", "Owed to you (late refunds)", round(owed), "bad" if owed else "ok", "₹", "Any failed payments?"),
+        ],
+        "cases": open_ or mine[:6],
+        "week": week,
+        "failed_count": len(failed),
+        "goal": {"name": g.name, "saved": g.saved, "target": g.target} if g else None,
+        "asks": MERCHANT_ASKS_KN if lang == "kn" else MERCHANT_ASKS,
+    }

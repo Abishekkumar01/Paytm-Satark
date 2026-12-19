@@ -178,6 +178,8 @@ def classify(text: str, has_pending: bool) -> str:
     if (_scan.search(t) or _kn_scan.search(t) or re.search(r"\b(message|sms|msg|whatsapp)\b|ಮೆಸೇಜ್", t, re.I)) and len(t.split()) > 5 \
             and not re.search(r"\bmy (upi )?(pin|otp)\b.{0,12}\b(is|hai)\b|\b\d{4,6}\b", t, re.I):
         return "trust.scan"
+    if re.search(r"\b(come|came|comes|got|get|be)\s+back\b|\bmoney back\b|\brefund", t, re.I) and not re.search(r"\bscreenshot\b", t, re.I):
+        return "payments.failed_rights"
     if RULES[0][1].search(t):           # "my PIN is ..." is refused before anything else
         return "refuse.pin"
     for intent, rx in KN_RULES:

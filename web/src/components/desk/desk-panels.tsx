@@ -121,6 +121,7 @@ export function CaseDetail({ c, role, onAsk }: { c: StaffCase | null; role: stri
     ? [["Escalate to L2", `Escalate ${c.id} to L2`], ["Resolve", `Resolve ${c.id}`, "ok"], ["Assign to Priya", `Assign ${c.id} to Priya`]]
     : role === "l2" ? [["Resolve", `Resolve ${c.id}`, "ok"], ["Reject (to IO)", `Reject ${c.id} because the payment was completed`, "bad"], ["Escalate to nodal", `Escalate ${c.id} to the nodal officer`], ["Assign to Rohit", `Assign ${c.id} to Rohit`]]
     : role === "nodal" ? [["Approve compensation", `Approve compensation for ${c.id}`, "ok"], ["Resolve", `Resolve ${c.id}`], ["Final reject", `Reject ${c.id} because the payment was completed`, "bad"]]
+    : role === "merchant" ? [["When will I get my money back?", `What is the status of complaint ${c.id}? When will I get my money back?`, "ok"], ["What are my rights?", `What can I do if the bank misses the RBI deadline for ${c.id}?`]]
     : [["Assign to L2", `Assign ${c.id} to Priya`]];
   const used = c.desk === "l1" ? 48 : c.desk === "l2" ? 72 : 720;
   const pct = Math.min(100, Math.max(4, 100 * (1 - c.sla_hours_left / used)));
@@ -279,6 +280,14 @@ export function DeskBoard({ ov, role, focus, setFocus, onAsk }: { ov: StaffOverv
             ? <MiniBars title="RBI clock · by age" items={ov.ladder} tone="bg-gradient-to-r from-amber-400 to-rose-500" onAsk={onAsk} />
             : <AskCard asks={ov.asks} onAsk={onAsk} person={ov.person} />}
         </>}
+        {role === "merchant" && <>
+          <CaseList cases={cases} focus={focus} onPick={pick} title="My complaints · promise clock" />
+          <div className="flex min-h-0 flex-col gap-3 [&>*:last-child]:shrink-0">
+            <MiniBars title="My sales · last 7 days" unit="₹" items={ov.week || []} tone="bg-gradient-to-r from-sky-400 to-sky-600" onAsk={() => onAsk("How much did I earn this week?")} />
+            {ov.goal && <GoalCard goal={ov.goal} onAsk={onAsk} />}
+          </div>
+          <AskCard asks={ov.asks} onAsk={onAsk} person={ov.person} />
+        </>}
         {role === "risk" && <>
           <AlertList alerts={ov.alerts || []} onAsk={onAsk} />
           <MiniBars title="Scams stopped · this week" items={ov.scam_types || []} tone="bg-gradient-to-r from-rose-400 to-rose-600" onAsk={onAsk} />
@@ -296,5 +305,21 @@ export function DeskBoard({ ov, role, focus, setFocus, onAsk }: { ov: StaffOverv
         </>}
       </div>
     </div>
+  );
+}
+
+
+export function GoalCard({ goal, onAsk }: { goal: { name: string; saved: number; target: number }; onAsk: (q: string) => void }) {
+  const pct = Math.min(100, Math.round((100 * goal.saved) / Math.max(1, goal.target)));
+  return (
+    <Card title="Savings goal" meta={<span className="text-[11px] text-slate-500">{pct}%</span>}>
+      <button onClick={() => onAsk("How is my savings goal?")} className="w-full text-left">
+        <div className="text-[15px] font-semibold text-slate-800">{goal.name}</div>
+        <div className="mt-1 text-[12.5px] text-slate-500">₹{goal.saved.toLocaleString("en-IN")} of ₹{goal.target.toLocaleString("en-IN")}</div>
+        <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-100">
+          <motion.div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-600" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }} />
+        </div>
+      </button>
+    </Card>
   );
 }

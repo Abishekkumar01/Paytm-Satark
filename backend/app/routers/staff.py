@@ -8,11 +8,11 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..deps import agent_user
+from ..deps import agent_user, current_user
 from ..models import UserRow
 from ..roles import ROLES, public, role_for_user
 from ..services import AppError
-from ..staff_data import alerts, all_case_views, beat, overview, region
+from ..staff_data import alerts, all_case_views, beat, merchant_board, overview, region
 
 router = APIRouter(prefix="/api/staff")
 
@@ -56,3 +56,9 @@ def staff_alerts(user: UserRow = Depends(agent_user)):
 @router.get("/beat")
 def staff_beat(user: UserRow = Depends(agent_user)):
     return beat()
+
+
+@router.get("/me")
+def my_board(user: UserRow = Depends(current_user), db: Session = Depends(get_db)):
+    """The merchant's own home board (money today, her complaints with their promise clocks, this week's sales)."""
+    return merchant_board(db, user)

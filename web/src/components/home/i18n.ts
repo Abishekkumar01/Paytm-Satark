@@ -20,7 +20,7 @@ export const homeDict: Dict<K> = {
     rightsPending: "{amount} from {name} is still pending. It must settle by {deadline}.",
     owedSoFar: "You are owed {per}/day after that: {owed} so far.", owedAfter: "After that you are owed {per} for every day of delay.",
     raise: "Raise complaint with Meera", seeRights: "See my rights", viewCase: "View case {id}",
-    talkTitle: "Talk to Meera", talkSub: "Ask in Kannada, Hindi or English. Interrupt any time.",
+    talkTitle: "Talk to Meera", talkSub: "Ask in Kannada or English. Talk over her any time.",
     chip1: "Can I spend ₹5,000 on stock this Friday?", chip2: "Is this message a scam?", chip3: "How much did I earn today?", chip4: "Where is my ₹1,500?",
     tapToTalk: "Tap to talk", today: "Today", earned: "earned", vsAvg: "vs your average", payments: "payments", last30: "Last 30 days",
     shieldTitle: "Shield", shieldDanger: "{name} asked you for {amount}.", shieldDont: "Don't pay: receiving money never needs a PIN.",
