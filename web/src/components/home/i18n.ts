@@ -80,6 +80,6 @@ export const homeDict: Dict<K> = {
 
 export const LOCALE = { en: "en-IN", hi: "hi-IN", kn: "kn-IN" } as const;
 export const PERSONA_NAME: Record<string, { en: string; hi: string; kn: string }> = {
-  u_lakshmi: { en: "Anjali", hi: "अंजलि", kn: "ಅಂಜಲಿ" },
+  u_lakshmi: { en: "Rekha", hi: "रेखा", kn: "ರೇಖಾ" },
   u_farida: { en: "Farida", hi: "फ़रीदा", kn: "ಫರೀದಾ" },
 };

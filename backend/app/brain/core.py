@@ -740,7 +740,7 @@ _FOLLOW: dict[str, dict[str, Any]] = {
     "savings.status": {"q": "Shall I check how much you can safely spend today?", "yes": _SAFE,
                        "chips": ["Yes, please", "Can I afford 8000 for a fridge?"]},
     "trust.golden_hour": {"q": "Have you called 1930 yet?",
-                          "yes_say": "Well done, Anjali ji. Keep your complaint number ready. I will update you here as soon as the bank responds.",
+                          "yes_say": "Well done, Rekha ji. Keep your complaint number ready. I will update you here as soon as the bank responds.",
                           "no_say": "Please call 1930 right now. It is free and open all day. Tell them your complaint number, and they can try to freeze the money.",
                           "chips": ["Yes, I called 1930", "No, not yet", "What is the status of my complaint?"]},
     "case.create": {"q": "Shall I show you your rights and the bank's deadline?", "yes": "What is the status of my complaint?",
@@ -752,7 +752,7 @@ _FOLLOW: dict[str, dict[str, Any]] = {
                     "chips": ["Yes, tell me", "Any failed payments?"]},
     "payments.status": {"q": "Does any of these payments look unfamiliar to you?",
                         "yes": "I see a payment I do not recognise, someone may have cheated me",
-                        "no_say": "Good, everything looks in order, Anjali ji.",
+                        "no_say": "Good, everything looks in order, Rekha ji.",
                         "chips": ["Yes, one looks unfamiliar", "No, all fine", "Any failed payments?"]},
     "credit.check": {"q": "Shall I explain the EMI in simple words?", "yes": "Explain this loan EMI to me in very simple words",
                      "chips": ["Yes, explain simply", "How much can I safely spend today?"]},
@@ -877,7 +877,7 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
     role = role_for_user(user.id)
     staff_fu = role == "merchant" and st.followup and st.followup.get("switch")
     sw = None if staff_fu else detect_switch(text, role)
-    if sw and sw != role:
+    if sw:  # asking for the desk you are already on repeats its greeting (what you can ask here)
         reply = switch_reply(turn, sw)
     elif role != "merchant":
         reply = handle_staff(turn, role)
@@ -932,7 +932,7 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
             turn.text = text
             intent = classify(text, has_pending=False)
         else:
-            say_txt = direct or ("No problem, Anjali ji." if not yes else "Okay.")
+            say_txt = direct or ("No problem, Rekha ji." if not yes else "Okay.")
             disp_txt = say_txt
             if turn_lang == "kn" and say_txt in LINES_KN:
                 disp_txt, say_txt = LINES_KN[say_txt]

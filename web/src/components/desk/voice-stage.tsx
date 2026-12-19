@@ -76,6 +76,24 @@ function Backdrop({ state }: { state: OrbState }) {
   );
 }
 
+/* ------------------------------------------------------------------ what you just said: shown briefly, then it fades */
+function Heard({ text }: { text?: string }) {
+  const t = (text || "").trim();
+  const short = t.split(/\s+/).length > 9 ? t.split(/\s+/).slice(-9).join(" ") + "…" : t;
+  return (
+    <AnimatePresence mode="wait">
+      {t && (
+        <motion.div key={t} initial={{ opacity: 0, y: 6, filter: "blur(4px)" }} animate={{ opacity: [0, 1, 1, 0.35], y: 0, filter: "blur(0px)" }}
+          transition={{ duration: 7, times: [0, 0.06, 0.75, 1], ease: "easeOut" }} exit={{ opacity: 0 }}
+          className="mx-auto flex max-w-full items-center justify-center gap-1.5 text-[13px] text-[#5B7090]">
+          <span className="rounded-full bg-[#E6F6FD] px-1.5 py-px text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#0A7FC0]">You</span>
+          <span className="truncate italic" style={{ color: NAVY }}>&ldquo;{short}&rdquo;</span>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
 /* ------------------------------------------------------------------ waveform: a slim live strip of the voice */
 function Wave({ state }: { state: OrbState }) {
   // A borderless, blended voice ribbon: three layered flowing curves (no box, edges fade into the page).
@@ -432,7 +450,7 @@ function Stepper({ state, intent }: { state: OrbState; intent?: string }) {
         {STEPS.map(({ k, I }, i) => {
           const run = i === at, done = at >= 0 && i < at;
           return (
-            <div key={k} className="relative flex flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-1.5">
+            <div key={k} className="relative flex flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-1">
               {run && (
                 <motion.span layoutId="step-glow" className="absolute inset-0 rounded-full"
                   style={{ background: `linear-gradient(135deg, ${NAVY}, #0A5BB0 55%, ${SKY})`, boxShadow: "0 8px 22px -8px rgba(0,120,210,.7), inset 0 1px 0 rgba(255,255,255,.35)" }}
@@ -537,7 +555,7 @@ export function VoiceStage(props: {
               <button onClick={props.onClose} className="flex items-center gap-1 rounded-full border border-[#E2EAF3] bg-white px-3 py-1.5 text-[13px] font-semibold shadow-sm transition-colors hover:bg-[#F2F7FC]"><ChevronLeft className="size-4" />Back to desk</button>
               <div className="hidden leading-tight sm:block">
                 <div className="text-[15px] font-extrabold tracking-tight">Meera <span className="font-semibold" style={{ color: SKY }}>· Paytm Satark</span></div>
-                <div className="text-[11px] text-[#6B7F99]">{props.me ? (props.me.key === "merchant" ? "Merchant · Anjali Tiffin Centre" : props.me.title) : ""}</div>
+                <div className="text-[11px] text-[#6B7F99]">{props.me ? (props.me.key === "merchant" ? "Merchant · Rekha Tiffin Centre" : props.me.title) : ""}</div>
               </div>
             </div>
             <span className={`flex items-center gap-2 rounded-full border px-3 py-1 text-[12px] font-bold ${props.voiceLive ? "border-[#00BAF2]/40 bg-[#E6F6FD] text-[#004A80]" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
@@ -573,8 +591,14 @@ export function VoiceStage(props: {
                 // full-screen chart: the chart takes the stage, Meera moves to a slim rail on the right
                 <div className="flex min-h-0 w-full flex-1 gap-4 lg:h-[calc(100vh-170px)]">
                   <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                    className={`${card} min-h-[70vh] min-w-0 flex-1 overflow-hidden p-3 lg:min-h-0`}>
+                    className={`${card} relative min-h-[70vh] min-w-0 flex-1 overflow-hidden p-3 lg:min-h-0`}>
                     <VizStage spec={viz} spoken={props.spoken} done={props.vizDone} onClose={props.onCloseViz} onAsk={props.onAsk} className="h-full" />
+                    {/* loading sweep: a fine light line scans down once while the chart draws in */}
+                    <div key={JSON.stringify(viz).length + (viz.title || "")} className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-[inherit]">
+                      <div className="absolute inset-x-0 h-[2px]" style={{ background: "linear-gradient(90deg, transparent, rgba(0,186,242,.9) 30%, #fff 50%, rgba(0,186,242,.9) 70%, transparent)", boxShadow: "0 0 18px 4px rgba(0,186,242,.35)", animation: "vsscan 1.3s cubic-bezier(.4,0,.2,1) forwards" }} />
+                      <div className="absolute inset-0" style={{ backgroundImage: "linear-gradient(rgba(0,186,242,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(0,186,242,.07) 1px, transparent 1px)", backgroundSize: "28px 28px", animation: "vsgrid 1.4s ease-out forwards" }} />
+                      <style>{`@keyframes vsscan{0%{top:0;opacity:0}8%{opacity:1}92%{opacity:1}100%{top:100%;opacity:0}}@keyframes vsgrid{0%{opacity:0}25%{opacity:1}100%{opacity:0}}`}</style>
+                    </div>
                   </motion.div>
                   <div className="hidden w-[210px] shrink-0 flex-col items-center lg:flex">
                     <motion.div layoutId="meera-orb" transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
@@ -582,12 +606,13 @@ export function VoiceStage(props: {
                       <div className="pointer-events-none absolute -inset-[34%]"><VoiceOrb state={state} level={Math.max(level, mic * 2.2, out * 2)} size={300} calm className="!h-full !w-full" /></div>
                     </motion.div>
                     <div className="mt-2 flex h-7 items-center gap-2 rounded-full border border-[#E2EAF3] bg-white/90 px-3 text-[10.5px] font-bold uppercase tracking-[0.16em] shadow-sm" style={{ color: "#0079B8" }}>{LABEL[state]}</div>
-                    <div className={`mt-3 min-h-0 w-full flex-1 overflow-y-auto px-1 text-center ${thin}`}><Caption key={capKey} text={props.meeraText} upto={props.upto} small /></div>
+                    <Heard text={props.heard} />
+                    <div className={`mt-2 min-h-0 w-full flex-1 overflow-y-auto px-1 text-center ${thin}`}><Caption key={capKey} text={props.meeraText} upto={props.upto} small /></div>
                   </div>
                 </div>
               ) : (
                 <>
-                  <motion.div layoutId="meera-orb" transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} className="relative mt-[4vh] grid aspect-square shrink-0 place-items-center" style={{ width: "min(46vh,86vw,460px)", height: "min(46vh,86vw,460px)" }}>
+                  <motion.div layoutId="meera-orb" transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} className="relative mt-[2vh] grid aspect-square shrink-0 place-items-center" style={{ width: "min(40vh,86vw,440px)", height: "min(40vh,86vw,440px)" }}>
                     {/* the canvas is far larger than this box and transparent, so the crown, rings and glow spread freely into the page */}
                     <div className="pointer-events-none absolute -inset-[34%]"><VoiceOrb state={state} level={Math.max(level, mic * 2.2, out * 2)} size={840} calm className="!h-full !w-full" /></div>
                     <button aria-label="Meera" className="absolute inset-[18%] cursor-pointer rounded-full" onClick={props.onOrb} />
@@ -598,7 +623,7 @@ export function VoiceStage(props: {
                     </AnimatePresence>
                     {thinking && <span className="flex gap-0.5">{[0, 1, 2].map((i) => <span key={i} className="size-1 rounded-full bg-current" style={{ animation: `pdot 1.4s ease-in-out ${i * 0.18}s infinite` }} />)}</span>}
                   </div>
-                  <div className="mt-2 min-h-[20px] text-[13px] text-[#6B7F99]">{props.heard ? <>you · <span style={{ color: NAVY }}>{props.heard}</span></> : null}</div>
+                  <div className="mt-2 min-h-[22px]"><Heard text={props.heard} /></div>
                   <div className="mt-1 min-h-[70px] w-full max-w-[720px] text-center">
                     <Caption key={capKey} text={props.meeraText || "Say hello. Talk over me any time, I'll stop and listen."} upto={props.meeraText ? props.upto : 999} />
                   </div>
@@ -606,9 +631,11 @@ export function VoiceStage(props: {
               )}
               <div className={`w-full max-w-[720px] ${viz ? "mt-3 space-y-0" : "mt-2 space-y-3"}`}>
                 {!viz && <div className="flex justify-center"><Wave state={state} /></div>}
+                <div className="sticky bottom-2 z-10">
+                  <Controls state={state} voiceLive={props.voiceLive} muted={props.muted} lang={props.lang} text={text} setText={setText} submit={submit}
+                    onMic={props.onMic} onStop={props.onStopSpeaking} onMute={props.onMute} onLang={props.onLang} showLang={props.showLang} />
+                </div>
                 {props.showTrace !== false && !viz && <Stepper state={state} intent={props.intent} />}
-                <Controls state={state} voiceLive={props.voiceLive} muted={props.muted} lang={props.lang} text={text} setText={setText} submit={submit}
-                  onMic={props.onMic} onStop={props.onStopSpeaking} onMute={props.onMute} onLang={props.onLang} showLang={props.showLang} />
               </div>
             </section>
 

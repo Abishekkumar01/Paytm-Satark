@@ -1,6 +1,6 @@
 """Read models for the operations desks (deterministic).
 
-Complaints come from the real `cases` table, so a complaint Anjali raises by voice shows up on the
+Complaints come from the real `cases` table, so a complaint Rekha raises by voice shows up on the
 L1 queue a second later. Regional scale, fraud alerts and the field beat are generated from a fixed
 seed so the desks tell the same story every time.
 
@@ -180,7 +180,7 @@ def alerts() -> list[dict[str, Any]]:
 
 # ------------------------------------------------------------------ field beat
 _BEAT = [
-    ("M-1001", "Anjali Tiffin Centre", "Anjali Verma", "Jayanagar", "online", 2, True, 0),
+    ("M-1001", "Rekha Tiffin Centre", "Rekha Shetty", "Jayanagar", "online", 2, True, 0),
     ("M-1002", "Farida Tailoring", "Farida Begum", "Shivajinagar", "offline", 9, True, 0),
     ("M-1003", "Savitha Beauty Parlour", "Savitha R", "Mysuru Road", "online", 4, False, 0),
     ("M-1004", "Lakshmi Flower Stall", "Lakshmamma", "KR Market", "offline", 14, True, 1),
@@ -274,7 +274,7 @@ def overview(db: Session, role: str) -> dict[str, Any]:
     return out
 
 
-# ------------------------------------------------------------------ the merchant's own board (Anjali's home)
+# ------------------------------------------------------------------ the merchant's own board (Rekha's home)
 MERCHANT_ASKS = [
     "Did my 2,000 to Balaji come back?",
     "Did 500 from Ramesh really come? He showed a screenshot",

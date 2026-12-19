@@ -4,7 +4,7 @@
 money companion for **micro-merchants** (tiffin stalls, tailors, kirana, beauty parlours, any small shop) who take QR payments.
 The voice assistant inside it is called **Meera**. It runs on a seeded data set and uses no Paytm logo.
 
-Primary persona: **Anjali Verma**, 38, runs *Anjali Tiffin Centre* in Jayanagar, Bengaluru. Speaks Kannada and Hindi and
+Primary persona: **Rekha Shetty**, 38, runs *Rekha Tiffin Centre* in Jayanagar, Bengaluru. Speaks Kannada and Hindi and
 some English. Her income comes from about 30 to 50 small QR payments a day, and it is irregular.
 
 > Product name: **Paytm Satark** everywhere in UI and docs (code constant APP_NAME). The folder is still named `bharosa` for now; do not rename paths.
@@ -48,7 +48,7 @@ There is no login. Every request carries the header `X-User-Id`. Known users:
 
 | id | role | name |
 |---|---|---|
-| `u_lakshmi` | customer (default when the header is missing) | Anjali Verma, Anjali Tiffin Centre |
+| `u_lakshmi` | customer (default when the header is missing) | Rekha Shetty, Rekha Tiffin Centre |
 | `u_farida` | customer (isolation tests) | Farida Begum, Farida Tailoring |
 | `a_priya` | agent | Priya Nair, Trust & Safety desk |
 
@@ -252,7 +252,7 @@ then create on "yes"), `case.status`, `trust.scan` (text after "check this messa
 
 ## 8. Seed (deterministic, `random.Random(42)`, "now" = the real current time so clocks are live)
 
-- Anjali: about 90 days of QR receipts (30–50 a day, ₹20–₹400, peaks 8–10am & 12–2pm, Sunday lower, a slow monsoon
+- Rekha: about 90 days of QR receipts (30–50 a day, ₹20–₹400, peaks 8–10am & 12–2pm, Sunday lower, a slow monsoon
   dip in one week), supplier payments (Sri Balaji Provisions, Nandini Milk Booth, HP Gas), rent ₹6,000 on the 5th,
   and an EMI of ₹1,850 on the 10th.
 - Balance: compute it so that `balance` = **₹6,200**, with commitments in the next 7 days (gas ₹1,100 + savings sweep

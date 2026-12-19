@@ -109,6 +109,11 @@ export function DeskApp() {
   const me = roles.find((r) => r.key === role);
   const last = [...sa.messages].reverse().find((m) => m.role === "saathi" && !m.pending);
   const lastText = last ? (last.display || last.text) : "";
+  // "take me back to the main screen" closes any chart on every desk (the merchant brain has no chart intent)
+  const lastUser = [...sa.messages].reverse().find((m) => m.role === "user");
+  React.useEffect(() => {
+    if (lastUser && /\b(main (screen|page|dashboard|view)|home( screen| page)?|go back|take me back|back to (the )?(dashboard|main|home|desk|login|start)|close (the |this )?(chart|map|graph))\b/i.test(lastUser.text)) setViz(null);
+  }, [lastUser?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const chips = (last?.suggestions?.length ? last.suggestions : me?.asks || []).filter((c) => !/[\u0C80-\u0CFF]/.test(c)); // English only
   const history = React.useMemo(() => {
     const seen = new Set<string>(); const out: string[] = [];
@@ -165,7 +170,7 @@ export function DeskApp() {
     if (!r) return;
     if (k === roleRef.current) return;
     const fr = roles.find((x) => x.key === roleRef.current);
-    setPortal({ person: r.key === "merchant" ? "Merchant" : r.title.split(",")[0], title: r.key === "merchant" ? "Anjali Tiffin Centre" : r.title, level: r.level, color: r.color, initials: r.key === "merchant" ? "AV" : r.initials, roleKey: r.key, fromKey: fr?.key, from: fr ? (fr.key === "merchant" ? "Merchant" : fr.title.split(",")[0]) : undefined, fromInitials: fr ? (fr.key === "merchant" ? "AV" : fr.initials) : undefined, fromColor: fr?.color });
+    setPortal({ person: r.key === "merchant" ? "Merchant" : r.title.split(",")[0], title: r.key === "merchant" ? "Rekha Tiffin Centre" : r.title, level: r.level, color: r.color, initials: r.key === "merchant" ? "RS" : r.initials, roleKey: r.key, fromKey: fr?.key, from: fr ? (fr.key === "merchant" ? "Merchant" : fr.title.split(",")[0]) : undefined, fromInitials: fr ? (fr.key === "merchant" ? "RS" : fr.initials) : undefined, fromColor: fr?.color });
     whoosh();
     setViz(null); setConfirmQ(null); setFocus(null);
     try { localStorage.setItem("satark.role", k); } catch { /* nothing */ }
@@ -183,7 +188,7 @@ export function DeskApp() {
       else if (op.op === "viz") { setViz(op); }
       else if (op.op === "view") {
         if (op.id) setFocus(op.id);
-        if (op.view === "case" || op.view === "queue" || op.view === "alerts" || op.view === "beat" || op.view === "ladder") setViz(null);
+        if (op.view === "home" || op.view === "case" || op.view === "queue" || op.view === "alerts" || op.view === "beat" || op.view === "ladder") setViz(null);
         load();
       } else if (op.op === "confirm") { setConfirmQ(op.clear ? null : op.question || null); if (!op.clear) chime("warn"); }
       else if (op.op === "toast") { chime("ok"); load(); }
@@ -262,7 +267,7 @@ export function DeskApp() {
                 <RoleMark role={r.key} size={32} active={r.key === role} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-semibold">{r.key === "merchant" ? "Merchant" : r.title.split(",")[0]}</span>
-                  <span className="block truncate text-[11px] text-slate-500">{r.key === "merchant" ? "Anjali Tiffin Centre" : r.scope}</span>
+                  <span className="block truncate text-[11px] text-slate-500">{r.key === "merchant" ? "Rekha Tiffin Centre" : r.scope}</span>
                 </span>
                 <span className="rounded-md bg-slate-100 px-1.5 text-[10px] font-bold text-slate-600">{r.level}</span>
                 {r.key === role && <span className="size-2 rounded-full bg-[#00BAF2] shadow-[0_0_8px_rgba(0,186,242,.7)]" />}
@@ -300,7 +305,7 @@ export function DeskApp() {
         <header className="flex items-center gap-3 px-2 pb-2">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0A5BB0]"><span className="size-1.5 rounded-full bg-[#00BAF2] shadow-[0_0_6px_rgba(0,186,242,.8)]" />Live · {me?.level || ""}</div>
-            <h1 className="truncate text-[20px] font-extrabold tracking-tight text-[#002E6E]">{me ? (me.key === "merchant" ? "Merchant · Anjali Tiffin Centre" : me.title) : "Loading desks…"}</h1>
+            <h1 className="truncate text-[20px] font-extrabold tracking-tight text-[#002E6E]">{me ? (me.key === "merchant" ? "Merchant · Rekha Tiffin Centre" : me.title) : "Loading desks…"}</h1>
           </div>
           <select value={role} onChange={(e) => goRole(e.target.value)} className="rounded-full border border-white/70 bg-white/80 px-3 py-1.5 text-[12px] font-semibold lg:hidden">
             {roles.map((r) => <option key={r.key} value={r.key}>{r.key === "merchant" ? "Merchant" : r.title.split(",")[0]} · {r.level}</option>)}

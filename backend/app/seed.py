@@ -1,7 +1,7 @@
 """Deterministic seed data (random.Random(42)); "now" is the real current IST time so clocks are live.
 
 Invariants guaranteed by construction (and asserted in tests/test_seed.py):
-* Anjali's balance = ₹6,200; commitments in the next 7 days = gas ₹1,100 + savings sweep ₹900;
+* Rekha's balance = ₹6,200; commitments in the next 7 days = gas ₹1,100 + savings sweep ₹900;
   buffer 0 → safe-to-spend = ₹4,200. The opening balance is solved for, so the history can be
   realistic and the headline numbers still exact.
 * TXN-24081 OUT ₹2,000 to Sri Balaji Provisions failed+debited 2 days ago 10:12 → T+1 breached.
@@ -27,8 +27,8 @@ from .util import make_id, mask_vpa, now_ist
 TARGET_BALANCE = 6200.0
 
 USERS = [
-    dict(id="u_lakshmi", role="customer", name="Anjali Verma", business="Anjali Tiffin Centre",
-         city="Jayanagar, Bengaluru", lang="en", avatar_initials="AV",
+    dict(id="u_lakshmi", role="customer", name="Rekha Shetty", business="Rekha Tiffin Centre",
+         city="Jayanagar, Bengaluru", lang="en", avatar_initials="RS",
          trusted_contact={"name": "Meena", "relation": "sister", "phone_masked": "98•••••4310"}),
     dict(id="u_farida", role="customer", name="Farida Begum", business="Farida Tailoring",
          city="Shivajinagar, Bengaluru", lang="en", avatar_initials="FB",
@@ -311,7 +311,7 @@ def _seed_cases(db: Session, now: datetime, rng: random.Random) -> None:
           status="resolved", priority="p2", created=c38, amount=1200, assigned="a_priya",
           resolved_at=_at(today - timedelta(days=18), 11, 0),
           resolution="₹1,200 reversed to your account, plus ₹100 RBI TAT compensation credited automatically.",
-          events=[(0, "saathi", "submitted", "Complaint raised by voice", "Read back and confirmed by Anjali."),
+          events=[(0, "saathi", "submitted", "Complaint raised by voice", "Read back and confirmed by Rekha."),
                   (20, "system", "verified", "Matched to TXN-23990", "Debit confirmed; beneficiary not credited."),
                   (240, "agent", "in_review", "Picked up by Priya (Trust & Safety)", None),
                   (int((_at(today - timedelta(days=18), 11, 0) - c38).total_seconds() // 60), "agent", "resolved",

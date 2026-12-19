@@ -71,7 +71,7 @@ Do NOT add new npm packages without saying so in your final reply. If you truly 
 
 | Agent | Owns (create only these) |
 |---|---|
-| **Core** | `src/app/page.tsx` (landing + 3-step onboarding: language, meet Anjali, consent → `/app`), `src/app/app/layout.tsx` (customer shell: desktop left rail + content + `<SaathiDock/>`; phone bottom nav with a centre Meera button; WS `subscribeEvents` → toast + `bump()`), `src/app/app/page.tsx` (Home), `src/app/app/money/**`, `src/app/app/payments/**`, `src/app/app/me/**`, `src/components/shell/**`, `src/components/home/**`, `src/components/money/**`, `src/components/payments/**`, `src/components/brand/**` |
+| **Core** | `src/app/page.tsx` (landing + 3-step onboarding: language, meet Rekha, consent → `/app`), `src/app/app/layout.tsx` (customer shell: desktop left rail + content + `<SaathiDock/>`; phone bottom nav with a centre Meera button; WS `subscribeEvents` → toast + `bump()`), `src/app/app/page.tsx` (Home), `src/app/app/money/**`, `src/app/app/payments/**`, `src/app/app/me/**`, `src/components/shell/**`, `src/components/home/**`, `src/components/money/**`, `src/components/payments/**`, `src/components/brand/**` |
 | **Trust** | `src/app/app/shield/**` (Scam X-Ray + Golden Hour), `src/app/app/cases/**`, `src/components/trust/**` |
 | **Grow** | `src/app/app/grow/**` (tabs Savings / Credit / Insurance), `src/components/grow/**` |
 | **Meera** | `src/components/saathi/**` (replace the provider stub, keeping its API), `src/app/app/saathi/**` (optional full-screen route) |

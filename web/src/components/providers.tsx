@@ -33,7 +33,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   }, []);
 
   React.useEffect(() => {
-    // the operations desk keeps the desk the person switched to; the merchant app is always Anjali
+    // the operations desk keeps the desk the person switched to; the merchant app is always Rekha
     let start = "u_lakshmi";
     try {
       const saved = localStorage.getItem("satark.user");

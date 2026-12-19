@@ -9,7 +9,7 @@ A small shop owner running a tiffin stall shouldn't need to know RBI circulars, 
 
 ## Who we built for
 
-**Anjali Verma, 38, Anjali Tiffin Centre, Jayanagar, Bengaluru.** She takes about 40 QR payments a day, and her income
+**Rekha Shetty, 38, Rekha Tiffin Centre, Jayanagar, Bengaluru.** She takes about 40 QR payments a day, and her income
 swings week to week. She speaks Kannada and Hindi. She has never heard of "TAT". She is one example of our segment: micro-merchants of any gender who take QR
 payments, have irregular income and thin credit files. (Women-led enterprises face the largest formal credit gap,
 SIDBI–CRISIL 2025, via YourStory, so they gain the most, but nothing in the app is limited to them.)
@@ -72,7 +72,7 @@ OTP, never names a model and never promises a refund. Every action is audited wi
 
 ## Walkthrough (≈3½ minutes)
 
-1. **(15 s) Hook.** Home screen: "Anjali's ₹2,000 to her supplier failed two days ago. Her bank owes her money and
+1. **(15 s) Hook.** Home screen: "Rekha's ₹2,000 to her supplier failed two days ago. Her bank owes her money and
    she doesn't know it."
 2. **(25 s) Rights Clock.** The red card: the deadline passed, ₹100 compensation owed so far, ticking.
 3. **(60 s) Meera, full duplex.** Tap the orb: "My two thousand rupee payment failed." Meera answers and the screen

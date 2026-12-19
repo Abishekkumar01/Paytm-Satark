@@ -82,14 +82,15 @@ def switch_reply(turn, key: str) -> BrainReply:
     ops = [RoleOp(role=key, user_id=r.user_id, person=r.person, title=r.title, level=r.level, color=r.color)]
     chips = list(r.asks) if r.asks else ["How much did I earn today?", "Check a message for scam", "Show my complaints"]
     if key == "merchant":
-        say = "Switching back to Anjali's shop. Namaste Anjali ji, what would you like to check?"
+        say = r.greeting
     else:
-        say = f"{r.greeting} What would you like to start with?"
+        say = r.greeting
     return _r(st, turn.lang, "role.switch", say, ops=ops, chips=chips)
 
 
 # ------------------------------------------------------------------ staff intents
 STAFF_INTENTS = {
+    "home": "go back to the main screen / dashboard / home, close the chart",
     "queue": "show my queue / inbox / tickets / cases list",
     "case_open": "open or read a specific case (BH-1040) or the next/first/oldest one",
     "breached": "tickets past the promise / breached / overdue / due soon / will breach",
@@ -162,7 +163,13 @@ _DRILL = re.compile(r"\b(tell me|more|deep ?dive|drill|zoom|details?|explain|ope
                     r"what'?s|status|numbers|figures|data|report|about|for|in)\b", re.I)
 
 
+_HOME = re.compile(r"\b(main (screen|page|dashboard|view)|home( screen| page)?|go back|take me back|back to (the )?(dashboard|main|home|desk|login|start|my desk)"
+                   r"|close (the |this )?(chart|map|graph)|hide (the |this )?(chart|map|graph)|exit (the )?(chart|map)|clear the screen)\b", re.I)
+
+
 def _rule_intent(text: str) -> Optional[str]:
+    if _HOME.search(text):
+        return "home"
     # one district named with "tell me more / explain / zoom": its own deep-dive (a tap on the map says exactly this)
     if _DRILL.search(text) and not re.search(r"\b(compare|versus|vs|across|whole|all districts|map)\b|bh-?\d", text, re.I) \
             and len(_district(text, region())) == 1:
@@ -308,6 +315,12 @@ def _kpi_say(ov: dict) -> str:
         val = f"{k['unit']}{k['value']:,}" if k["unit"] == "₹" else f"{k['value']}{k['unit'] if k['unit'] in ('%', '/5', ' bps') else ''}"
         parts.append(f"{k['label'].lower()} {val}")
     return ", ".join(parts[:-1]) + f", and {parts[-1]}"
+
+
+def h_home(turn, role: str) -> BrainReply:
+    """'Take me back to the main screen': close any chart and return to this desk's main view."""
+    return _r(turn.st, turn.lang, "home", "Sure, back to your main screen.", ops=[ViewOp(view="home")],
+              chips=list(ROLES[role].asks[:3]) if role in ROLES else [])
 
 
 def h_summary(turn, role: str) -> BrainReply:
@@ -756,7 +769,7 @@ def h_chat(turn, role: str, context: str = "") -> BrainReply:
     return _r(turn.st, turn.lang, "chat", out, chips=list(r.asks), kind="smalltalk", ai=True)
 
 
-READ: dict[str, Callable] = {"district": h_district, "compare": h_compare, "queue": h_queue, "case_open": h_case_open, "breached": h_breached, "summary": h_summary,
+READ: dict[str, Callable] = {"home": h_home, "district": h_district, "compare": h_compare, "queue": h_queue, "case_open": h_case_open, "breached": h_breached, "summary": h_summary,
                              "chart": h_chart, "map": h_map, "ladder": h_ladder, "alerts": h_alerts, "beat": h_beat}
 
 

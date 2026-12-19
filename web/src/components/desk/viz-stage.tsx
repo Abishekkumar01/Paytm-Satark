@@ -70,6 +70,7 @@ const TONES = {
   slate: { base: "#64748b", light: "#94a3b8", dark: "#334155", top: "#e2e8f0", tint: "#eef2f6" },
 } as const;
 type ToneKey = keyof typeof TONES;
+const RAMP = ["#002E6E", "#0A5BB0", "#00BAF2", "#5ED6FA", "#6B7FA8", "#9FB3CC", "#C9D6E4", "#1E88C8"];
 const DONUT_CYCLE: ToneKey[] = ["ok", "teal", "info", "vio", "warn", "bad", "slate"];
 const toneOf = (it: VizItem, fallback: ToneKey = "ok"): ToneKey => (it.tone && it.tone in TONES ? it.tone : fallback);
 
@@ -424,7 +425,7 @@ function Bar3D(p: {
     return tween(h, target, 1.25 + Math.min(0.5, target / 800), reduced, {
       onComplete: () => {
         finished.current = true;
-        if (!reduced) setBurst(true);
+        // no particle burst: calm, professional
       },
     });
   }, [revealed, target, reduced, h]);
@@ -485,19 +486,15 @@ function Bar3D(p: {
       />
       {revealed && (
         <>
-          <ellipse cx={cx} cy={base + 3} rx={bw * 0.75} ry={4} fill={c.base} opacity={0.14} />
-          <motion.path d={side} fill={c.dark} />
           <motion.path d={front} fill={`url(#${uid}-f-${tone})`} />
-          <motion.path d={topFace} fill={c.top} stroke="rgba(255,255,255,0.7)" strokeWidth={0.6} />
           <motion.text
             x={cx}
             y={labelY}
             textAnchor="middle"
             className="tabular-nums"
             fontSize={12}
-            fontWeight={700}
-            fill={c.dark}
-            style={{ filter: `drop-shadow(0 0 ${p.glow ? 8 : 4}px ${c.light}${p.glow ? "" : "99"})` }}
+            fontWeight={600}
+            fill="#24364F"
           >
             {labelTxt}
           </motion.text>
@@ -536,8 +533,8 @@ function BarsChart({ card, spoken, done, onAsk, onAll, reduced }: ChartProps) {
   const ih = Math.max(10, h - pad.t - pad.b);
   const slot = iw / n;
   const bw = Math.min(58, slot * 0.56);
-  const dx = Math.min(14, bw * 0.32);
-  const dy = dx * 0.62;
+  const dx = 0;
+  const dy = 0;
   const base = pad.t + ih;
   const tonesUsed = Array.from(new Set(items.map((it) => toneOf(it))));
   const maxChars = crowded ? 16 : Math.max(4, Math.floor(slot / 6.6));
@@ -963,15 +960,16 @@ function DonutChart({ card, spoken, done, onAsk, onAll, reduced }: ChartProps) {
   const total = items.reduce((a, b) => a + Math.max(0, b.value), 0) || 1;
   const revealedSum = items.reduce((a, b, i) => a + (rv.revealed[i] ? Math.max(0, b.value) : 0), 0);
   const tones = items.map((it, i) => (it.tone ? toneOf(it) : DONUT_CYCLE[i % DONUT_CYCLE.length]));
-  const depth = 9;
+  const colOf = (i: number) => (items[i].tone ? TONES[tones[i]].base : RAMP[i % RAMP.length]);
+  const depth = 0;
   const size = Math.max(40, Math.min(w, h - depth - 6));
   const R = size / 2 - 4;
-  const r = R * 0.62;
+  const r = R * 0.8;
   const cx = w / 2;
   const cy = (h - depth) / 2;
   const segs: { a0: number; a1: number }[] = [];
   let acc = -Math.PI / 2;
-  const gap = items.length > 1 ? 0.014 : 0;
+  const gap = items.length > 1 ? 0.022 : 0;
   for (const it of items) {
     const sw = (Math.max(0, it.value) / total) * Math.PI * 2;
     segs.push({ a0: acc + gap / 2, a1: acc + sw - gap / 2 });
@@ -986,24 +984,7 @@ function DonutChart({ card, spoken, done, onAsk, onAll, reduced }: ChartProps) {
         {w > 0 && h > 0 && (
           <>
             <svg width={w} height={h} className="block overflow-visible">
-              <ellipse cx={cx} cy={cy + depth + R * 0.9} rx={R * 0.85} ry={R * 0.12} fill="#0b1220" opacity={0.07} />
-              {[depth, depth * 0.66, depth * 0.33].map((off) =>
-                items.map((it, i) => (
-                  <DonutSeg
-                    key={`s${off}-${i}`}
-                    cx={cx}
-                    cy={cy + off}
-                    R={R}
-                    r={r}
-                    a0={segs[i].a0}
-                    a1={segs[i].a1}
-                    fill={TONES[tones[i]].dark}
-                    revealed={rv.revealed[i]}
-                    reduced={reduced}
-                  />
-                )),
-              )}
-              <circle cx={cx} cy={cy} r={(R + r) / 2} fill="none" stroke="#e2e8f0" strokeWidth={R - r} strokeDasharray="3 5" opacity={0.6} />
+              <circle cx={cx} cy={cy} r={(R + r) / 2} fill="none" stroke="#EEF3F8" strokeWidth={R - r} />
               {items.map((it, i) => (
                 <DonutSeg
                   key={`t${i}`}
@@ -1013,7 +994,7 @@ function DonutChart({ card, spoken, done, onAsk, onAll, reduced }: ChartProps) {
                   r={r}
                   a0={segs[i].a0}
                   a1={segs[i].a1}
-                  fill={TONES[tones[i]].base}
+                  fill={colOf(i)}
                   revealed={rv.revealed[i]}
                   reduced={reduced}
                   lift={rv.lastNamed === i}
@@ -1021,19 +1002,19 @@ function DonutChart({ card, spoken, done, onAsk, onAll, reduced }: ChartProps) {
                   title={`${it.label}: ${fmtNum(it.value, decimalsFor(it.value))}`}
                 />
               ))}
-              <circle cx={cx} cy={cy} r={r - 1} fill="rgba(255,255,255,0.78)" />
+
             </svg>
             <div className="pointer-events-none absolute grid place-items-center text-center" style={{ left: cx - r, top: cy - r, width: r * 2, height: r * 2 }}>
               <div>
-                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Total</div>
+                <div className="text-[10.5px] font-medium text-slate-500">Total</div>
                 <CountUp
                   value={revealedSum}
                   decimals={d}
                   unit={shortUnit(card.unit)}
                   reduced={reduced}
                   duration={1}
-                  className="block font-bold leading-tight text-[#0b1220]"
-                  style={{ fontSize: Math.max(14, Math.min(30, r * 0.38)) }}
+                  className="block font-semibold leading-tight tracking-tight text-[#002E6E]"
+                  style={{ fontSize: Math.max(14, Math.min(34, r * 0.34)) }}
                 />
               </div>
             </div>
@@ -1050,17 +1031,18 @@ function DonutChart({ card, spoken, done, onAsk, onAll, reduced }: ChartProps) {
                 key={i}
                 onClick={onAsk ? ask(onAsk, it.label) : undefined}
                 className={clsx(
-                  "grid grid-cols-[10px_minmax(0,1fr)_auto_auto] items-center gap-2 rounded-lg px-2 py-1.5 text-[12.5px] transition-all duration-500",
-                  onAsk && "cursor-pointer hover:bg-white",
+                  "relative grid grid-cols-[8px_minmax(0,1fr)_auto_auto] items-center gap-2.5 border-b border-slate-100 px-1.5 py-2 text-[12.5px] transition-all duration-500 last:border-b-0",
+                  onAsk && "cursor-pointer hover:bg-slate-50/80",
                 )}
-                style={{ opacity: on ? 1 : 0.38, background: on ? t.tint : "transparent", boxShadow: rv.lastNamed === i ? `inset 0 0 0 1px ${t.base}55` : undefined }}
+                style={{ opacity: on ? 1 : 0.38, background: rv.lastNamed === i ? "#F2F8FD" : undefined }}
               >
-                <span className="h-2.5 w-2.5 rounded-full" style={{ background: t.base, boxShadow: on ? `0 0 8px ${t.light}` : undefined }} />
+                <span className="h-2 w-2 rounded-[2px]" style={{ background: colOf(i) }} />
+                <span className="pointer-events-none absolute bottom-0 left-0 h-[2px] rounded-full transition-all duration-700" style={{ width: on ? `${(Math.max(0, it.value) / total) * 100}%` : 0, background: colOf(i), opacity: 0.5 }} />
                 <span className="truncate font-medium text-[#0b1220]" title={it.label}>
                   {it.label}
                 </span>
                 <CountUp value={it.value} revealed={on} unit={shortUnit(it.unit ?? card.unit)} reduced={reduced} className="font-semibold text-[#0b1220]" />
-                <span className="w-11 text-right text-[11.5px] font-semibold tabular-nums" style={{ color: t.dark }}>
+                <span className="w-11 text-right text-[11.5px] font-medium tabular-nums text-slate-500" data-tone={t.base}>
                   {on ? `${fmtNum((Math.max(0, it.value) / total) * 100, 1)}%` : "—"}
                 </span>
               </li>
@@ -1093,17 +1075,16 @@ function TilesChart({ card, spoken, done, onAsk, onAll, reduced }: ChartProps) {
             key={i}
             onClick={onAsk ? ask(onAsk, it.label) : undefined}
             disabled={!onAsk}
-            className="relative flex min-h-0 flex-col justify-center overflow-hidden rounded-2xl border pl-5 pr-3 py-2 text-left disabled:cursor-default"
-            style={{ background: t.tint, borderColor: `${t.base}22` }}
+            className="relative flex min-h-0 flex-col justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-white px-4 py-2 text-left disabled:cursor-default"
             initial={false}
-            animate={{ scale: on ? 1 : 0.97, boxShadow: on ? `0 10px 26px -14px ${t.base}aa` : "0 0 0 0 rgba(0,0,0,0)" }}
+            animate={{ scale: on ? 1 : 0.98, boxShadow: on ? "0 1px 2px rgba(16,24,40,.04), 0 10px 24px -18px rgba(0,46,110,.35)" : "0 0 0 0 rgba(0,0,0,0)" }}
             transition={{ duration: reduced ? 0 : 0.6, ease: EASE_OUT_CUBIC }}
             whileHover={onAsk && !reduced ? { y: -2 } : undefined}
           >
-            <span className="absolute inset-y-2 left-2 w-[4px] rounded-full" style={{ background: `linear-gradient(${t.light}, ${t.base})` }} />
-            <div className="flex items-baseline gap-1 leading-none" style={{ color: t.dark }}>
+            <span className="absolute left-4 top-3 h-1.5 w-1.5 rounded-full" style={{ background: t.base }} />
+            <div className="mt-2 flex items-baseline gap-1 leading-none" style={{ color: toneOf(it, "info") === "bad" ? "#B42335" : "#002E6E" }}>
               {pre && <span className="text-[20px] font-semibold">{pre}</span>}
-              <CountUp value={it.value} revealed={on} reduced={reduced} className="text-[clamp(18px,1.6vw,34px)] font-bold tracking-tight" />
+              <CountUp value={it.value} revealed={on} reduced={reduced} className="text-[clamp(18px,1.6vw,34px)] font-semibold tracking-tight" />
               {post && on && <span className="text-[14px] font-semibold opacity-80">{post}</span>}
             </div>
             <div className="mt-1.5 truncate text-[12px] font-medium text-slate-600" title={it.label}>

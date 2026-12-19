@@ -18,7 +18,7 @@ def request_id(request: Request) -> Optional[str]:
 
 def current_user(x_user_id: Optional[str] = Header(default=None, alias="X-User-Id"),
                  db: Session = Depends(get_db)) -> UserRow:
-    """Sign-in is handled upstream: the header names the user; missing → Anjali."""
+    """Sign-in is handled upstream: the header names the user; missing → Rekha."""
     uid = (x_user_id or DEFAULT_USER).strip() or DEFAULT_USER
     u = db.get(UserRow, uid)
     if not u:

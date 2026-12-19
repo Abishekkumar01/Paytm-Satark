@@ -2,7 +2,7 @@
 
 Who we build for:
 - **Client:** Paytm.
-- **Primary users:** micro-merchants (any gender), e.g. Anjali, who runs a tiffin centre in Bengaluru.
+- **Primary users:** micro-merchants (any gender), e.g. Rekha, who runs a tiffin centre in Bengaluru.
 - **Secondary users:** Paytm's grievance, risk, field and zonal teams who serve her.
 
 Tags: [V] means I read it on the primary page; [R] means it is reported or secondary. Verify [R] items before putting them on a slide.
@@ -85,7 +85,7 @@ Ranked by judge impact:
 ## 6. Roles in the operations console
 | Role | Who | Example questions |
 |---|---|---|
-| Merchant | Anjali Verma | "Did ₹500 from Ramesh really come?", "Someone just took money from me", "Can I afford a ₹8,000 fridge?" |
+| Merchant | Rekha Shetty | "Did ₹500 from Ramesh really come?", "Someone just took money from me", "Can I afford a ₹8,000 fridge?" |
 | L1 Customer Care Officer | Rohit Sharma | "Read my queue, most urgent first", "Escalate BH-1040 to L2" |
 | L2 Grievance Redressal Officer | Priya Nair | "Show tickets past the promise and the compensation they cost" |
 | L3 Nodal Officer | Neha Kulkarni | "How many cases are past day 20 and at risk of going to the RBI Ombudsman?" |

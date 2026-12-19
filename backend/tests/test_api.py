@@ -123,7 +123,7 @@ def test_agent_transitions_resolution_and_ws(fresh):
         agent_msg = ws_a.receive_json()
         assert agent_msg["type"] in {"case.updated", "metrics.changed", "txn.updated"}
         ws_f.send_text("ping")
-        assert ws_f.receive_json()["type"] == "pong"  # Farida got none of Anjali's events before the pong
+        assert ws_f.receive_json()["type"] == "pong"  # Farida got none of Rekha's events before the pong
 
     assert fresh.patch(f"/api/agent/cases/{cid}", json={"status": "in_review"}, headers=AGENT).status_code == 409
     assert fresh.get("/api/transactions/TXN-24081").json()["status"] == "reversed"

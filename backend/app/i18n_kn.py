@@ -216,16 +216,16 @@ LINES_KN: dict[str, tuple[str, str]] = {
     "Shall I show you your savings goal?": ("ನಿಮ್ಮ ಉಳಿತಾಯದ goal ತೋರಿಸ್ಲಾ?", "Nimma ulitaayada goal torisla?"),
     "Shall I check how much you can safely spend today?": ("ಇವತ್ತು ಎಷ್ಟು ಖರ್ಚು ಮಾಡ್ಬಹುದು ಅಂತ ನೋಡ್ಲಾ?", "Ivattu eshtu kharchu maadbahudu anta nodla?"),
     "Have you called 1930 yet?": ("1930 ಗೆ call ಮಾಡಿದ್ರಾ?", "One nine three zero ge call maadidra?"),
-    "Well done, Anjali ji. Keep your complaint number ready. I will update you here as soon as the bank responds.": (
-        "ಒಳ್ಳೇದು ಮಾಡಿದ್ರಿ ಅಂಜಲಿ ಅವ್ರೆ. complaint number ಹತ್ರ ಇಟ್ಕೊಳ್ಳಿ. bank ಉತ್ತರ ಕೊಟ್ಟ ತಕ್ಷಣ ಇಲ್ಲೇ ಹೇಳ್ತೀನಿ.",
-        "Olledu maadidri Anjali avre. Complaint number hatra itkolli. Bank uttara kotta takshana ille heltini."),
+    "Well done, Rekha ji. Keep your complaint number ready. I will update you here as soon as the bank responds.": (
+        "ಒಳ್ಳೇದು ಮಾಡಿದ್ರಿ ರೇಖಾ ಅವ್ರೆ. complaint number ಹತ್ರ ಇಟ್ಕೊಳ್ಳಿ. bank ಉತ್ತರ ಕೊಟ್ಟ ತಕ್ಷಣ ಇಲ್ಲೇ ಹೇಳ್ತೀನಿ.",
+        "Olledu maadidri Rekha avre. Complaint number hatra itkolli. Bank uttara kotta takshana ille heltini."),
     "Please call 1930 right now. It is free and open all day. Tell them your complaint number, and they can try to freeze the money.": (
         "ದಯವಿಟ್ಟು ಈಗಲೇ 1930 ಗೆ call ಮಾಡಿ. ಅದು free, ದಿನ ಪೂರ್ತಿ open ಇರುತ್ತೆ. complaint number ಹೇಳಿ, ಅವ್ರು ದುಡ್ಡು freeze ಮಾಡೋಕೆ ಟ್ರೈ ಮಾಡ್ತಾರೆ.",
         "Dayavittu eegale one nine three zero ge call maadi. Adu free, dina poorti open irutte. Complaint number heli, avru duddu freeze maadoke try maadtaare."),
     "Shall I show you your rights and the bank's deadline?": ("ನಿಮ್ಮ ಹಕ್ಕುಗಳು, bank ಗಡುವು ತೋರಿಸ್ಲಾ?", "Nimma hakkugalu, bank deadline torisla?"),
     "Would you like to know what to do if the bank misses the deadline?": ("bank ಟೈಮ್‌ಗೆ ಸರಿ ಮಾಡ್ಲಿಲ್ಲ ಅಂದ್ರೆ ಏನು ಮಾಡ್ಬೇಕು ಅಂತ ಹೇಳ್ಲಾ?", "Bank time ge sari maadlilla andre enu maadbeku anta hella?"),
     "Does any of these payments look unfamiliar to you?": ("ಇದ್ರಲ್ಲಿ ಯಾವುದಾದ್ರೂ payment ಗೊತ್ತಿಲ್ದೇ ಇರೋದು ಇದೆಯಾ?", "Idralli yaavudaadru payment gottilde irodu ideya?"),
-    "Good, everything looks in order, Anjali ji.": ("ಒಳ್ಳೇದು, ಎಲ್ಲಾ ಸರಿ ಇದೆ ಅಂಜಲಿ ಅವ್ರೆ.", "Olledu, ella sari ide Anjali avre."),
+    "Good, everything looks in order, Rekha ji.": ("ಒಳ್ಳೇದು, ಎಲ್ಲಾ ಸರಿ ಇದೆ ರೇಖಾ ಅವ್ರೆ.", "Olledu, ella sari ide Rekha avre."),
     "Shall I explain the EMI in simple words?": ("EMI ನ ಸುಲಭವಾಗಿ ಹೇಳ್ಲಾ?", "EMI na sulabhavaagi hella?"),
     "Shall I check whether your policy covers your shop stock?": ("ನಿಮ್ಮ policy ಅಲ್ಲಿ ಅಂಗಡಿ stock cover ಆಗುತ್ತಾ ನೋಡ್ಲಾ?", "Nimma policy alli angadi stock cover aagutta nodla?"),
     "Have you clicked the link or replied to them?": ("ಆ link ಒತ್ತಿದ್ರಾ ಅಥವಾ ಅವ್ರಿಗೆ reply ಮಾಡಿದ್ರಾ?", "Aa link ottidra athva avrige reply maadidra?"),
@@ -235,8 +235,8 @@ LINES_KN: dict[str, tuple[str, str]] = {
     "Did it come from a number you know?": ("ಇದು ಗೊತ್ತಿರೋ number ಇಂದ ಬಂತಾ?", "Idu gottiro number inda banta?"),
     "Then it is most likely fine. Still, never share your PIN or OTP with anyone.": ("ಹಾಗಾದ್ರೆ ಪರವಾಗಿಲ್ಲ ಅನ್ಸುತ್ತೆ. ಆದ್ರೂ PIN, OTP ಯಾರಿಗೂ ಹೇಳ್ಬೇಡಿ.", "Haagaadre paravaagilla ansutte. Aadru PIN, OTP yaarigu helbedi."),
     "Then be careful. Do not click any link or call back. You can simply block the number.": ("ಹಾಗಾದ್ರೆ ಹುಷಾರು. ಯಾವ link ಒತ್ತಬೇಡಿ, ವಾಪಸ್ call ಮಾಡ್ಬೇಡಿ. number block ಮಾಡಿ ಸಾಕು.", "Haagaadre hushaaru. Yaava link ottabedi, vaapas call maadbedi. Number block maadi saaku."),
-    "No problem, Anjali ji.": ("ಪರವಾಗಿಲ್ಲ ಅಂಜಲಿ ಅವ್ರೆ.", "Paravaagilla Anjali avre."),
+    "No problem, Rekha ji.": ("ಪರವಾಗಿಲ್ಲ ರೇಖಾ ಅವ್ರೆ.", "Paravaagilla Rekha avre."),
     "Okay.": ("ಸರಿ.", "Sari."),
 }
 
-NAMES_KN = {"Anjali": "ಅಂಜಲಿ", "Rohit": "ರೋಹಿತ್", "Priya": "ಪ್ರಿಯಾ", "Neha": "ನೇಹಾ", "Arjun": "ಅರ್ಜುನ್", "Sunil": "ಸುನಿಲ್", "Vikram": "ವಿಕ್ರಮ್"}
+NAMES_KN = {"Rekha": "ರೇಖಾ", "Rohit": "ರೋಹಿತ್", "Priya": "ಪ್ರಿಯಾ", "Neha": "ನೇಹಾ", "Arjun": "ಅರ್ಜುನ್", "Sunil": "ಸುನಿಲ್", "Vikram": "ವಿಕ್ರಮ್"}

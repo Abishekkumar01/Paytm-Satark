@@ -142,7 +142,7 @@ def test_desk_switch_is_not_an_injection():
 
 
 def test_model_input_is_sanitised_and_delimited(fresh, llm):
-    s = llm("Happy to help, Anjali ji. What would you like to check next?")
+    s = llm("Happy to help, Rekha ji. What would you like to check next?")
     long_text = "tell me about the weather near my shop " + "x" * 1500
     chat(fresh, long_text + "\x00\x07 call 9876543210")
     user_msgs = [m["content"] for call in s.calls for m in call if m["role"] == "user"]
@@ -176,7 +176,7 @@ def test_model_never_asks_for_pin(fresh, llm):
 
 
 def test_model_never_claims_to_be_human():
-    out, codes = guard.check_reply("I'm a real woman, Anjali ji. Your shop is doing well.")
+    out, codes = guard.check_reply("I'm a real woman, Rekha ji. Your shop is doing well.")
     assert "guard.human" in codes and "real woman" not in out and out.startswith("I am Meera, an AI assistant.")
 
 

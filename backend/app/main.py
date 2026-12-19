@@ -67,6 +67,18 @@ def ensure_staff() -> None:
             if not db.get(UserRow, u["id"]):
                 db.add(UserRow(**u))
                 added += 1
+        # the merchant persona's name was changed (easier for the voice to say); carry it into existing rows, idempotent
+        from sqlalchemy import text as _t
+        for tbl, col in (("users", "name"), ("users", "business"), ("users", "avatar_initials"), ("golden_hours", "data"), ("cases", "title"),
+                         ("cases", "description"), ("cases", "ai_summary_polished"), ("case_events", "detail")):
+            try:
+                if col == "avatar_initials":
+                    db.execute(_t("UPDATE users SET avatar_initials='RS' WHERE id='u_lakshmi' AND avatar_initials='AV'"))
+                else:
+                    db.execute(_t(f"UPDATE {tbl} SET {col}=REPLACE(REPLACE({col},'Anjali Verma','Rekha Shetty'),'Anjali','Rekha') "
+                                  f"WHERE {col} LIKE '%Anjali%'"))
+            except Exception:  # noqa: BLE001 - a missing table or column is fine
+                db.rollback()
         pr = db.get(UserRow, "a_priya")
         if pr and pr.business != "Grievance Redressal Officer":
             pr.business = "Grievance Redressal Officer"
