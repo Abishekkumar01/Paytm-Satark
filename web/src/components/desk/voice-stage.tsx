@@ -557,6 +557,12 @@ function Controls(p: { state: OrbState; voiceLive: boolean; muted: boolean; lang
           </button>
           <span className={`${tag} ${micOn ? "text-[#0A7FC0]" : p.voiceLive ? "text-rose-600" : "text-[#6B7F99]"}`}>{!p.voiceLive ? "Start" : micOn ? "My mic on" : "My mic off"}</span>
         </div>
+        {/* MEERA's voice: silences only her audio here; she still answers on screen, your mic is untouched */}
+        <div className="flex shrink-0 flex-col items-center">
+          <button onClick={p.onSpeaker} title={p.speakerOff ? "Turn Meera's voice on (V)" : "Mute Meera's voice (V). Your mic stays as it is"} aria-label="Meera's voice" aria-pressed={!p.speakerOff}
+            className={`${round} ${p.speakerOff ? "border-rose-200 bg-rose-50 text-rose-600" : "border-[#E2EAF3] bg-white/90 text-[#002E6E] hover:bg-[#F2F7FC]"}`}>{p.speakerOff ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}</button>
+          <span className={`${tag} ${p.speakerOff ? "text-rose-600" : "text-[#6B7F99]"}`}>{p.speakerOff ? "Meera muted" : "Meera's voice"}</span>
+        </div>
         <div className="flex shrink-0 flex-col items-center">
           <button onClick={p.onStop} disabled={!speaking} title="Stop her current answer (S)" aria-label="Stop Meera's answer"
             className={`${round} ${speaking ? "border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100" : "border-[#E2EAF3] bg-white/80 text-[#B4C2D3]"}`}><Square className="size-4 fill-current" /></button>
@@ -565,12 +571,6 @@ function Controls(p: { state: OrbState; voiceLive: boolean; muted: boolean; lang
         <div className="flex min-w-0 flex-1 items-center gap-2 self-start rounded-full border border-[#D9E4EF] bg-white/90 p-1.5 pl-4 shadow-[0_10px_30px_-18px_rgba(0,46,110,.4)] backdrop-blur transition-shadow focus-within:border-[#00BAF2]/60 focus-within:shadow-[0_0_0_4px_rgba(0,186,242,.12)]">
           <input value={p.text} onChange={(e) => p.setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") p.submit(); }} placeholder="…or type what you would say, then Enter" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-[#9AA9BB]" style={{ color: NAVY }} />
           <button onClick={p.submit} disabled={!p.text.trim()} className="grid size-9 place-items-center rounded-full text-white transition-opacity disabled:opacity-40" style={{ background: SKY }} title="Send"><ArrowUp className="size-4" /></button>
-        </div>
-        {/* MEERA's voice: silences only her audio here; she still answers on screen, your mic is untouched */}
-        <div className="flex shrink-0 flex-col items-center">
-          <button onClick={p.onSpeaker} title={p.speakerOff ? "Turn Meera's voice on (V)" : "Mute Meera's voice (V). Your mic stays as it is"} aria-label="Meera's voice" aria-pressed={!p.speakerOff}
-            className={`${round} ${p.speakerOff ? "border-rose-200 bg-rose-50 text-rose-600" : "border-[#E2EAF3] bg-white/90 text-[#002E6E] hover:bg-[#F2F7FC]"}`}>{p.speakerOff ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}</button>
-          <span className={`${tag} ${p.speakerOff ? "text-rose-600" : "text-[#6B7F99]"}`}>{p.speakerOff ? "Meera muted" : "Meera's voice"}</span>
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-[#6B7F99]">
