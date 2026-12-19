@@ -79,6 +79,23 @@ if (-not $NoVoice) {
     $env:FDX_DOMAIN_PACK = (Join-Path $Root 'voice\pack.json')
     $env:FDX_PRONOUNCE = (Join-Path $Root 'voice\pronounce.json')
     $env:FDX_ALLOWED_ORIGINS = 'http://localhost:3100,http://127.0.0.1:3100,http://localhost:8200' + $(if ($WebPublic) { ',' + $WebPublic } else { '' })
+    # Meera's voice: warm Bengaluru woman, Indian English, Indian pronunciation of Indian words
+    $env:FDX_TTS_STYLE = 'A warm, friendly Indian woman from Bengaluru speaking Indian English with a natural Indian accent. Calm, respectful and caring, like a helpful elder sister at the bank counter. Medium pitch, unhurried pace, clear on rupee amounts and numbers. Says Indian words the Indian way: Namaste with a soft dental t, ji, Anjali, Balaji.'
+    # our engine launcher: the framework engine, unchanged, with patient turn-taking (voice\engine_run.py)
+    $fpy = Join-Path $Fdx '.venv\Scripts\python.exe'
+    $ep = 8270
+    foreach ($ln in Get-Content (Join-Path $Fdx 'env\fdx.env')) { if ($ln -match '^\s*FDX_ENGINE_PORT\s*=\s*(\d+)\s*$') { $ep = [int]$Matches[1] } }
+    if (-not (Listening $ep)) {
+      $vp = 8244
+      foreach ($ln in Get-Content (Join-Path $Fdx 'env\fdx.env')) { if ($ln -match '^\s*FDX_VOICE_PORT\s*=\s*(\d+)\s*$') { $vp = [int]$Matches[1] } }
+      $env:PYTHONIOENCODING = 'utf-8'
+      $env:PYTHONPATH = (Join-Path $Fdx 'core')
+      $env:FDX_VOICE_URL = "ws://127.0.0.1:$vp/api/chat"
+      Start-Process -FilePath $fpy -ArgumentList @((Join-Path $Root 'voice\engine_run.py'), (Join-Path $Fdx 'core\engine\engine.py'), "$ep") `
+        -WorkingDirectory $Fdx -WindowStyle Hidden `
+        -RedirectStandardOutput (Join-Path $Logs 'engine.log') -RedirectStandardError (Join-Path $Logs 'engine.err.log')
+      'engine         ' + $ep + '  started with Satark turn-taking'
+    }
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Fdx 'run\start.ps1') -NoBrowser
   }
 }

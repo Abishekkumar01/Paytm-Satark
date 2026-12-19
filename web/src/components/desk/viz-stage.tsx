@@ -1104,7 +1104,7 @@ function TilesChart({ card, spoken, done, onAsk, onAll, reduced }: ChartProps) {
             <span className="absolute inset-y-2 left-2 w-[4px] rounded-full" style={{ background: `linear-gradient(${t.light}, ${t.base})` }} />
             <div className="flex items-baseline gap-1 leading-none" style={{ color: t.dark }}>
               {pre && <span className="text-[20px] font-semibold">{pre}</span>}
-              <CountUp value={it.value} revealed={on} reduced={reduced} className="text-[clamp(20px,2.2vw,36px)] font-bold tracking-tight" />
+              <CountUp value={it.value} revealed={on} reduced={reduced} className="text-[clamp(18px,1.6vw,34px)] font-bold tracking-tight" />
               {post && on && <span className="text-[14px] font-semibold opacity-80">{post}</span>}
             </div>
             <div className="mt-1.5 truncate text-[12px] font-medium text-slate-600" title={it.label}>

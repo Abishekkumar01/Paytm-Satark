@@ -70,7 +70,7 @@
   "thanks": "You're welcome. Stay satark, stay safe.",
   "bye": "Goodbye. Take care.",
   "stopped": "Okay, stopped.",
-  "english_only": "Sorry, by voice I understand English and Hindi. For Kannada, please type, and I will reply on screen in Kannada.",
+  "english_only": "Sorry, I did not catch that. Please speak in English or Kannada, or type it and I will reply on screen.",
   "resume_prefix": "As I was saying, "
  },
  "lead_first": [

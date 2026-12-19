@@ -26,10 +26,10 @@ const rgba = (c: RGB, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`
 const deep = (c: RGB): RGB => [c[0] * 0.78, c[1] * 0.78, c[2] * 0.78];
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
-export function VoiceOrb({ state, level = 0, size = 120, className, label, glow = false }: { state: OrbState; level?: number; size?: number; className?: string; label?: string; glow?: boolean }) {
+export function VoiceOrb({ state, level = 0, size = 120, className, label, glow = false, calm = false }: { state: OrbState; level?: number; size?: number; className?: string; label?: string; glow?: boolean; calm?: boolean }) {
   const ref = React.useRef<HTMLCanvasElement>(null);
-  const live = React.useRef({ state, level, glow });
-  live.current = { state, level, glow };
+  const live = React.useRef({ state, level, glow, calm });
+  live.current = { state, level, glow, calm };
 
   React.useEffect(() => {
     const cv = ref.current; if (!cv) return;
@@ -48,8 +48,10 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
     const bands = new Float32Array(64);
     const col: [RGB, RGB] = [[...PAL.listening[0]] as RGB, [...PAL.listening[1]] as RGB];
     const NB_A = 8, batch: number[][] = Array.from({ length: 2 * NB_A }, () => []);
-    let rotY = 0, rotX = 0.35, spin = 0.12, smooth = 0, raf = 0, visible = true, wake = 0, prev = "", breath = 0;
+    let rotY = 0, rotX = 0.35, spin = 0.12, smooth = 0, raf = 0, visible = true, wake = 0, prev = "", breath = 0, tf = 0;
     const GLOWC: Record<string, [RGB, RGB]> = { listening: [[60, 214, 255], [40, 230, 170]], hearing: [[110, 230, 255], [40, 200, 255]], thinking: [[170, 140, 255], [255, 170, 70]], connecting: [[120, 160, 255], [60, 214, 255]], speaking: [[40, 235, 170], [80, 200, 255]], muted: [[130, 136, 150], [90, 96, 110]], off: [[90, 150, 200], [60, 110, 160]], error: [[255, 180, 90], [90, 150, 220]] };
+    // calm: Paytm navy + sky ink on a white page, slow colour fades, no flashes
+    const CALM: Record<string, [RGB, RGB]> = { listening: [[0, 46, 110], [0, 170, 230]], hearing: [[0, 140, 215], [0, 46, 110]], thinking: [[22, 50, 130], [70, 110, 210]], connecting: [[22, 50, 130], [70, 110, 210]], speaking: [[0, 150, 220], [0, 60, 130]], muted: [[120, 130, 150], [150, 160, 175]], off: [[60, 90, 140], [110, 150, 200]], error: [[60, 90, 140], [110, 150, 200]] };
     const t0 = performance.now();
     const P = { over: false, down: false, x: 0, y: 0, lx: 0, vx: 0, vy: 0 };
     const pos = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); P.x = (e.clientX - r.left) * dpr; P.y = (e.clientY - r.top) * dpr; };
@@ -67,33 +69,33 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
     function frame() {
       raf = requestAnimationFrame(frame);
       if (!visible || document.hidden) return;
-      const { state, level, glow } = live.current;
+      const { state, level, glow, calm } = live.current;
       const now = performance.now(), t = (now - t0) / 1000;
-      if (state !== prev) { if (prev) wake = 1; prev = state; }
+      if (state !== prev) { if (prev && !calm) wake = 1; prev = state; }
       wake *= 0.94;
       // speaking with no audio level (a typed reply being read out) still moves like a voice
       let lv = Math.max(0, Math.min(1, level || 0));
-      if (state === "speaking" && lv < 0.03) lv = 0.18 + 0.32 * Math.abs(Math.sin(t * 6.3) * Math.sin(t * 2.1 + 1));
-      if (state === "hearing" && lv < 0.03) lv = 0.12 + 0.15 * Math.abs(Math.sin(t * 5));
-      breath = state === "listening" || state === "off" ? Math.sin(t * 1.6) * 0.025 : state === "thinking" || state === "connecting" ? Math.sin(t * 4) * 0.02 : 0;
+      if (state === "speaking" && lv < 0.03) lv = calm ? 0.2 + 0.14 * (Math.sin(t * 3.1) * 0.5 + 0.5) * (Math.sin(t * 1.3 + 1) * 0.5 + 0.5) : 0.18 + 0.32 * Math.abs(Math.sin(t * 6.3) * Math.sin(t * 2.1 + 1));
+      if (state === "hearing" && lv < 0.03) lv = calm ? 0.12 : 0.12 + 0.15 * Math.abs(Math.sin(t * 5));
+      breath = state === "listening" || state === "off" ? Math.sin(t * (calm ? 1.1 : 1.6)) * (calm ? 0.018 : 0.025) : state === "thinking" || state === "connecting" ? Math.sin(t * (calm ? 1.6 : 4)) * 0.02 : 0;
       const W = cv!.width, H = cv!.height, cx = W / 2, cy = H / 2;
       const R = Math.min(W, H) * 0.25 * (1 + breath + smooth * 0.16 + wake * 0.08);
-      smooth += (lv - smooth) * (lv > smooth ? 0.3 : 0.06);
+      smooth += (lv - smooth) * (lv > smooth ? (calm ? 0.12 : 0.3) : (calm ? 0.04 : 0.06));
       const active = state === "speaking" || state === "hearing" || state === "listening";
       for (let i = 0; i < 64; i++) {
         const target = active ? smooth * (0.35 + 0.65 * Math.abs(Math.sin(i * 0.7 + t * (3 + (i % 5)))) ) * (1 - i / 90) : 0;
         bands[i] = lerp(bands[i], target, 0.25);
       }
-      const target = (glow ? GLOWC[state] : PAL[state]) || PAL.listening;
-      for (let j = 0; j < 2; j++) for (let k = 0; k < 3; k++) col[j][k] = lerp(col[j][k], target[j][k], 0.06);
-      const spinT = state === "thinking" || state === "connecting" ? 2.2 : state === "speaking" ? 0.35 : state === "hearing" ? 0.22 : state === "muted" || state === "off" ? 0.04 : 0.1;
+      const target = (calm ? CALM[state] : glow ? GLOWC[state] : PAL[state]) || PAL.listening;
+      for (let j = 0; j < 2; j++) for (let k = 0; k < 3; k++) col[j][k] = lerp(col[j][k], target[j][k], calm ? 0.025 : 0.06);
+      const spinT = state === "thinking" || state === "connecting" ? (calm ? 0.75 : 2.2) : state === "speaking" ? 0.35 : state === "hearing" ? 0.22 : state === "muted" || state === "off" ? 0.04 : 0.1;
       spin = lerp(spin, spinT, 0.03);
       rotY += spin / 60 + P.vy / 6; P.vy *= 0.955;
       rotX = lerp(rotX, 0.35 + Math.sin(t * 0.3) * 0.12, 0.02);
       const hov = P.over && !P.down ? Math.max(0, 1 - Math.hypot(P.x - cx, P.y - cy) / (R * 1.6)) : 0;
 
       ctx!.clearRect(0, 0, W, H);
-      const dk = glow ? (c: RGB): RGB => c : deep;
+      const dk = glow || calm ? (c: RGB): RGB => c : deep;
       // ambient glow (swells with the voice, flashes on a change of state)
       const gl = ctx!.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * (2.1 + smooth * 0.9 + hov * 0.2 + wake * 0.6));
       gl.addColorStop(0, rgba(col[0], (glow ? 0.34 : 0.22) + smooth * 0.3 + hov * 0.05 + wake * 0.25));
@@ -108,7 +110,7 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
       for (const b of batch) b.length = 0;
       for (const p of pts) {
         const n = Math.sin(p.x * 3.1 + t * 1.4 + p.k) * 0.5 + Math.sin(p.y * 4.3 - t * 1.1) * 0.3 + Math.sin(p.z * 5.7 + t * 2.3) * 0.2;
-        let d = 1 + n * amp + (state === "thinking" || state === "connecting" ? Math.sin(p.y * 10 + t * 6) * 0.03 + Math.sin(Math.atan2(p.z, p.x) * 3 - t * 5) * 0.03 : 0);
+        let d = 1 + n * amp + (state === "thinking" || state === "connecting" ? (calm ? Math.sin(Math.atan2(p.z, p.x) * 3 - t * 1.8) * 0.035 : Math.sin(p.y * 10 + t * 6) * 0.03 + Math.sin(Math.atan2(p.z, p.x) * 3 - t * 5) * 0.03) : 0);
         if (active) d += bands[(p.s * 60) | 0] * 0.22 * (0.5 + p.s);
         const x = p.x * d, y = p.y * d, z = p.z * d;
         const x1 = x * cyy - z * sy, z1 = x * sy + z * cyy;
@@ -127,7 +129,7 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
       }
       for (let bi = 0; bi < batch.length; bi++) {
         const b = batch[bi]; if (!b.length) continue;
-        ctx!.fillStyle = rgba(dk(bi < NB_A ? col[0] : col[1]), (((bi % NB_A) + 0.5) / NB_A) * (glow ? 0.8 : 1));
+        ctx!.fillStyle = rgba(dk(bi < NB_A ? col[0] : col[1]), Math.min(1, (((bi % NB_A) + 0.5) / NB_A) * (glow ? 0.8 : calm ? 1.35 : 1)));
         ctx!.beginPath();
         for (let i = 0; i < b.length; i += 3) ctx!.rect(b[i], b[i + 1], b[i + 2], b[i + 2]);
         ctx!.fill();
@@ -155,20 +157,22 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
         ctx!.beginPath(); ctx!.ellipse(cx, cy, R * (1.6 + k * 0.18), R * (0.42 + k * 0.1), rotY * (k % 2 ? -1 : 1) * 0.4 + k, 0, 6.29); ctx!.stroke();
       }
       // thinking arcs
-      if (state === "thinking" || state === "connecting") for (let k = 0; k < 4; k++) {
-        const a0 = t * (2.4 + k * 0.8) * (k % 2 ? -1 : 1) + k * 1.7;
+      // the arcs fade in and out instead of popping
+      tf = lerp(tf, state === "thinking" || state === "connecting" ? 1 : 0, calm ? 0.04 : 0.2);
+      if (tf > 0.01) for (let k = 0; k < (calm ? 2 : 4); k++) {
+        const a0 = t * (calm ? 0.9 + k * 0.25 : 2.4 + k * 0.8) * (k % 2 ? -1 : 1) + k * 1.7;
         const rr = R * (1.28 + k * 0.07);
         const g = ctx!.createLinearGradient(cx + Math.cos(a0) * rr, cy + Math.sin(a0) * rr, cx + Math.cos(a0 + 1.4) * rr, cy + Math.sin(a0 + 1.4) * rr);
-        g.addColorStop(0, rgba(col[k % 2], 0)); g.addColorStop(1, rgba(col[k % 2], 0.95));
+        g.addColorStop(0, rgba(col[k % 2], 0)); g.addColorStop(1, rgba(col[k % 2], 0.95 * tf));
         ctx!.strokeStyle = g; ctx!.lineWidth = (2.6 - k * 0.4) * dpr; ctx!.lineCap = "round";
         ctx!.beginPath(); ctx!.arc(cx, cy, rr, a0, a0 + 1.4); ctx!.stroke();
-        ctx!.fillStyle = rgba([255, 255, 255], glow ? 0.9 : 0.6);
+        ctx!.fillStyle = calm ? rgba(col[k % 2], 0.9 * tf) : rgba([255, 255, 255], (glow ? 0.9 : 0.6) * tf);
         ctx!.beginPath(); ctx!.arc(cx + Math.cos(a0 + 1.4) * rr, cy + Math.sin(a0 + 1.4) * rr, 2.4 * dpr, 0, 6.29); ctx!.fill();
       }
-      if (state === "error") { ctx!.strokeStyle = rgba(col[0], 0.7); ctx!.lineWidth = 2.5 * dpr; ctx!.beginPath(); ctx!.arc(cx, cy, R * 1.3, 0, 6.29); ctx!.stroke(); }
+      if (state === "error" && !calm) { ctx!.strokeStyle = rgba(col[0], 0.7); ctx!.lineWidth = 2.5 * dpr; ctx!.beginPath(); ctx!.arc(cx, cy, R * 1.3, 0, 6.29); ctx!.stroke(); }
       // sparks
       for (const s of sparks) {
-        s.a += (s.v * (state === "thinking" || state === "connecting" ? 3.2 : state === "speaking" ? 1.6 : 1)) / 60;
+        s.a += (s.v * (state === "thinking" || state === "connecting" ? (calm ? 1.6 : 3.2) : state === "speaking" ? (calm ? 1.2 : 1.6) : 1)) / 60;
         const rr = R * s.r * (1 + smooth * 0.2), x = cx + Math.cos(s.a) * rr, y = cy + Math.sin(s.a) * rr * 0.45 + s.y * R;
         ctx!.fillStyle = rgba(dk(col[s.s > 0.5 ? 0 : 1]), 0.35 + s.s * 0.4); ctx!.fillRect(x, y, 1.6 * dpr, 1.6 * dpr);
       }
