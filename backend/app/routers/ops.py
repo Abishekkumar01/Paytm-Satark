@@ -16,7 +16,7 @@ from ..events import hub
 from ..models import AuditRow, UserRow
 from ..schemas import BrainReply, ChatReq, ClientLog, VoiceSessionReq, VoiceTurnReq
 from ..services import AppError
-from ..util import iso, make_id, now_ist
+from ..util import iso, make_id, mask_text, now_ist
 
 router = APIRouter(prefix="/api")
 
@@ -83,7 +83,7 @@ def client_log(body: ClientLog, request: Request, db: Session = Depends(get_db),
     eid = body.error_id if body.error_id and body.error_id.startswith("ERR-") else make_id("ERR", now)
     uid = request.headers.get("X-User-Id") or DEFAULT_USER
     audit.write_error({"id": eid, "ts": iso(now), "source": "client", "level": body.level, "code": "client_error",
-                       "message": body.message[:2000], "path": body.route, "request_id": rid, "status": None,
+                       "message": mask_text(body.message)[:2000], "path": body.route, "request_id": rid, "status": None,
                        "user": uid, "context": body.context or {}, "trace": None})
     audit.record(db, actor=uid[:40], action="client.error", entity="error", entity_id=eid,
                  details={"level": body.level, "route": body.route}, request_id=rid)

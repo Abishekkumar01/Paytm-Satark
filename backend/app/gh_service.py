@@ -33,6 +33,9 @@ def _materialise(row: GoldenHourRow) -> GoldenHour:
 
 def start(db: Session, user: UserRow, *, narrative: str, txn_id: Optional[str], fraud_at: Optional[str],
           channel: str, request_id: Optional[str]) -> GoldenHour:
+    from .util import mask_secrets
+
+    narrative = mask_secrets(narrative)  # the scammer's number/UPI id stay (needed for the report); her PIN/OTP never
     now = now_ist()
     ex, ai_used = gh.extract(narrative, now)
     txn = get_txn(db, user.id, txn_id) if txn_id else None

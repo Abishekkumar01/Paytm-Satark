@@ -125,6 +125,13 @@ def _validated_llm(text: str, rule: dict[str, Any]) -> tuple[dict[str, Any], boo
         used = True
     s = out.get("summary")
     if isinstance(s, str) and s and not re.search(r"\d", s) and len(s) < 300:
+        from ..guard import check_reply
+
+        safe, codes = check_reply(s)
+        s = safe if safe and not codes else None
+    else:
+        s = None
+    if s:
         merged["_summary"] = s
         used = True
     return merged, used

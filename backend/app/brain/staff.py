@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from typing import Any, Callable, Optional
 
-from .. import audit
+from .. import audit, guard
 from ..ai.llm import get_llm
 from ..events import hub
 from ..models import CaseRow, UserRow
@@ -62,8 +62,8 @@ def detect_switch(text: str, current: str) -> Optional[str]:
     menu = "; ".join(f"{r.key}={r.title} ({r.person})" for r in ROLES.values())
     out = get_llm().json(
         "Decide if the user wants to switch the app to another desk/role/login/page. Desks: " + menu +
-        ". 'chief', 'boss', 'manager', 'management', 'leadership' mean ops. Reply only JSON {\"role\": key or null}.",
-        text, max_tokens=30)
+        ". 'chief', 'boss', 'manager', 'management', 'leadership' mean ops. Reply only JSON {\"role\": key or null}."
+        + guard.DATA_RULE, "<user>" + guard.for_llm(text) + "</user>", max_tokens=30)
     k = (out or {}).get("role")
     return k if k in ROLES else None
 
@@ -169,12 +169,12 @@ def _rule_intent(text: str) -> Optional[str]:
 
 def _llm_staff_intent(text: str, role: str, last_say: str = "") -> Optional[str]:
     menu = "; ".join(f"{k}={v}" for k, v in STAFF_INTENTS.items())
-    ctx = f"Meera just said: {last_say}\n" if last_say else ""
+    ctx = guard.data_block(f"Meera just said: {last_say}") + "\n" if last_say else ""
     out = get_llm().json(
         f"You route a message from a {ROLES[role].title} at a payments company to exactly one intent. "
         "Understand meaning, not exact words; loose, broken or Hinglish speech is normal. Intents: " + menu +
-        "; chat=anything else (questions, advice, explanations). Reply only JSON {\"intent\": name}.",
-        ctx + "User: " + text, max_tokens=30)
+        "; chat=anything else (questions, advice, explanations). Reply only JSON {\"intent\": name}." + guard.DATA_RULE,
+        ctx + "<user>" + guard.for_llm(text) + "</user>", max_tokens=30)
     k = (out or {}).get("intent")
     return k if k in STAFF_INTENTS or k == "chat" else None
 
@@ -683,7 +683,7 @@ _STAFF_SYS = (
     "Answer any question, including how grievance rules work (L1 2 business days, L2, nodal officer, internal ombudsman by day 20, "
     "final reply by day 30, then RBI CMS; failed UPI credit reversal T+1 then Rs 100 per day). Use only the facts given "
     "for numbers. End with one specific, useful follow-up question that this desk can act on. Never name any AI model "
-    "or vendor; you are an AI assistant, not a person.")
+    "or vendor; you are an AI assistant, not a person." + guard.DATA_RULE.replace("{", "{{").replace("}", "}}"))
 
 
 def h_chat(turn, role: str, context: str = "") -> BrainReply:
@@ -691,15 +691,16 @@ def h_chat(turn, role: str, context: str = "") -> BrainReply:
     ov = overview(turn.db, role)
     facts = "; ".join(f"{k['label']}: {k['value']}{k['unit']}" for k in ov["kpis"])
     out = get_llm().chat([{"role": "system", "content": _STAFF_SYS.format(person=r.person, title=r.title)},
-                          {"role": "user", "content": f"Desk facts: {facts}\n{context}User said: {turn.text}"}],
+                          {"role": "user", "content": guard.data_block(f"Desk facts: {facts} {context}".strip())
+                           + "\n<user>" + guard.for_llm(turn.text) + "</user>"}],
                          max_tokens=160, timeout=12.0)
+    if out:  # guardrail: no vendor names, no PIN/OTP asks, no Hindi script, no figures the facts do not hold
+        out, codes = guard.check_reply(out, allowed=f"{facts} {context} {turn.text} {_STAFF_SYS}")
+        for code in codes:
+            guard.log(turn.db, actor=turn.user.id, code=code, text=turn.text, request_id=turn.request_id)
     if not out:
         say = f"I am with you, {r.person.split()[0]}. I can read your queue, open a case, show a chart or the map. What should we do first?"
         return _r(turn.st, turn.lang, "chat", say, chips=list(r.asks), kind="smalltalk")
-    out = " ".join(re.sub(r"[*#_`]+", "", out).split())
-    words = out.split()
-    if len(words) > 60:
-        out = " ".join(words[:60]).rstrip(",;") + "."
     return _r(turn.st, turn.lang, "chat", out, chips=list(r.asks), kind="smalltalk", ai=True)
 
 

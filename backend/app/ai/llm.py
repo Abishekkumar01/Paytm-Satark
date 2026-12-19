@@ -110,6 +110,12 @@ class LLMClient:
         headers = {"Content-Type": "application/json"}
         if self._cfg.key:
             headers["Authorization"] = f"Bearer {self._cfg.key}"
+        from ..guard import scrub_prompt
+
+        # Guardrail: whatever a caller builds, user-role content leaves here without control characters,
+        # PINs/OTPs, card/Aadhaar numbers, phone numbers, e-mails, UPI ids or injection lines.
+        messages = [dict(m, content=scrub_prompt(m.get("content", ""))) if m.get("role") == "user" else m
+                    for m in messages]
         body = {
             "model": self._cfg.model, "messages": messages, "temperature": 0, "max_tokens": max_tokens,
             "chat_template_kwargs": {"enable_thinking": False},
@@ -154,7 +160,14 @@ class LLMClient:
         for num in re.findall(r"\d[\d,]*", out):
             if num.replace(",", "") not in user.replace(",", ""):
                 return None
-        return out
+        from ..guard import check_reply, log
+
+        safe, codes = check_reply(out, allowed=user)
+        for code in codes:
+            log(None, actor="meera", code=code, text=out)
+        if safe is None or {"guard.ask_secret", "guard.human"} & set(codes):
+            return None  # the caller's rule-based wording is used instead
+        return safe
 
 
 _client: Optional[LLMClient] = None

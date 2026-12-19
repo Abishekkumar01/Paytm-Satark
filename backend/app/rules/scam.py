@@ -434,7 +434,7 @@ _PATTERN_ADVICE = {
 
 _HEADLINES = {
     "danger": "Danger — this looks like a scam. Do not pay, approve or share your PIN/OTP.",
-    "caution": "Be careful — this message has warning signs. Check before you act.",
+    "caution": "This message has warning signs. Check before you act.",
     "safe": "No scam signs found. Still, never share your PIN or OTP.",
 }
 

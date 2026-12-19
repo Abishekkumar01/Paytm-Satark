@@ -234,6 +234,9 @@ def create_case(db: Session, user: UserRow, *, txn_id: Optional[str], category: 
                 channel: str, request_id: Optional[str], actor_kind: str = "customer",
                 golden_hour_id: Optional[str] = None, amount: Optional[float] = None) -> tuple[CaseRow, bool]:
     """Create a complaint, or return the open one for the same txn (dedupe). Returns (case, deduplicated)."""
+    from .util import mask_secrets
+
+    description = mask_secrets(description)  # a PIN/OTP, card or Aadhaar number typed by mistake is never stored
     txn = get_txn(db, user.id, txn_id) if txn_id else None
     if txn:
         existing = find_open_case_for_txn(db, user.id, txn.id)

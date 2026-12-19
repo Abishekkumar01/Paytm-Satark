@@ -82,11 +82,48 @@ def mask_vpa(vpa: str) -> str:
 
 _DIGITS = re.compile(r"\b\d{6,}\b")
 _PINLIKE = re.compile(r"\b(?:pin|otp|cvv)\D{0,6}\d{3,6}\b", re.I)
+# Secrets: PIN/OTP/CVV digits (either order), card numbers (13-19 digits, spaced or dashed), Aadhaar (12 digits).
+_SECRET_FWD = re.compile(r"\b(?:upi\s*)?(?:pin(?!\s*code)|otp|cvv|mpin|m-pin|password|passcode)\b\D{0,12}\d(?:[\s-]?\d){2,7}\b", re.I)
+_SECRET_REV = re.compile(r"\b\d(?:[\s-]?\d){2,7}\b(?=\W{0,3}(?:is\s+)?(?:my|mera|meri|nanna)?\s*(?:upi\s*)?(?:pin|otp|cvv|mpin)\b)", re.I)
+_CARD = re.compile(r"\b\d(?:[ -]?\d){12,18}\b")
+_AADHAAR = re.compile(r"(?<![+\d])\b[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}\b")
+# Contact details: e-mail, UPI ids (name@handle, no dot), Indian mobile numbers.
+_EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
+_VPA = re.compile(r"\b[\w.-]{2,}@[a-zA-Z][a-zA-Z0-9]{1,}\b(?!\.)")
+_PHONE = re.compile(r"(?:\+?91[\s-]?)?\b[6-9]\d{4}[\s-]?\d{5}\b")
+
+
+def _dots(m: re.Match) -> str:
+    return re.sub(r"\d", "•", m.group(0))
+
+
+def _keep_ends(m: re.Match) -> str:
+    s = m.group(0)
+    digits = [i for i, ch in enumerate(s) if ch.isdigit()]
+    keep = set(digits[-4:]) if len(digits) > 4 else set()
+    return "".join(ch if (not ch.isdigit() or i in keep) else "•" for i, ch in enumerate(s))
+
+
+def mask_secrets(text: str) -> str:
+    """Hide PIN/OTP/CVV digits, card and Aadhaar numbers. Used on anything we store (case text, narratives)."""
+    t = _SECRET_FWD.sub(_dots, text or "")
+    t = _SECRET_REV.sub(_dots, t)
+    t = _CARD.sub(_keep_ends, t)
+    return _AADHAAR.sub(_keep_ends, t)
+
+
+def mask_pii(text: str) -> str:
+    """mask_secrets plus e-mail, UPI ids and phone numbers. Used on text sent to the model."""
+    t = mask_secrets(text)
+    t = _EMAIL.sub(lambda m: m.group(0)[:2] + "***@" + m.group(0).split("@", 1)[1], t)
+    t = _VPA.sub(lambda m: mask_vpa(m.group(0)), t)
+    return _PHONE.sub(_keep_ends, t)
 
 
 def mask_text(text: str) -> str:
-    """Mask long digit runs and PIN/OTP-like tokens before anything is written to the audit log."""
-    t = _PINLIKE.sub(lambda m: re.sub(r"\d", "•", m.group(0)), text or "")
+    """Mask long digit runs, PIN/OTP-like tokens and contact details before anything is written to the audit log."""
+    t = mask_pii(text or "")
+    t = _PINLIKE.sub(lambda m: re.sub(r"\d", "•", m.group(0)), t)
     return _DIGITS.sub(lambda m: m.group(0)[:2] + "•" * (len(m.group(0)) - 4) + m.group(0)[-2:], t)
 
 

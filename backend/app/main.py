@@ -21,6 +21,7 @@ from sqlalchemy import func, select
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import audit, config
+from .guard import GuardMiddleware
 from .db import SessionLocal, create_all, drop_all
 from .events import hub
 from .models import UserRow
@@ -82,6 +83,9 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title=f"{config.APP_NAME} API", version=config.VERSION, lifespan=lifespan,
               description=f"{config.APP_NAME} — {config.APP_TAGLINE} {config.DISCLAIMER}.")
 
+# Guardrails (rate limit, 1 MB body cap, security headers) sit inside CORS, so a 429/413 still carries the
+# CORS headers and the browser can read the polite message.
+app.add_middleware(GuardMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:3100", "http://127.0.0.1:3100"],

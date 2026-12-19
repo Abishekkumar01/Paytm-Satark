@@ -13,6 +13,7 @@ from __future__ import annotations
 import difflib
 import re
 import threading
+import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Optional
@@ -20,7 +21,7 @@ from typing import Any, Optional
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import audit, gh_service
+from .. import audit, gh_service, guard
 from ..ai.llm import get_llm
 from ..config import APP_NAME, IST
 from ..util import spoken_rupees
@@ -31,14 +32,14 @@ from ..rules import finance as fin_rules
 from ..rules import savings as sav_rules
 from ..rules.insurance import PRODUCTS, ask as policy_ask
 from ..rules.scam import scan_text
-from ..schemas import (AffordCard, BrainData, BrainReply, CardOp, CaseCard, ConfirmCard, CreditCard, GoalCard,
+from ..schemas import (AffordCard, BrainData, BrainReply, CardOp, CaseCard, ConfirmCard, ConfirmOp, CreditCard, GoalCard,
                        GoldenHourCard, HighlightOp, NavigateOp, OpenSheetOp, PolicyCard, RightsCard, ScanCard,
                        SummaryCard, SummaryPick, TxnCard, UiOps)
 from ..services import (OPEN_STATUSES, case_schema, create_case, finance_summary, goal_schema, txn_schema,
                         user_txns, cases_by_txn)
 from ..textnum import parse_amount, parse_percent, parse_tenure_months
 from ..util import inr, make_id, mask_text, now_ist
-from .intents import INTENTS, classify, detect_lang, screen_for, target_lang
+from .intents import INTENTS, YES, classify, detect_lang, screen_for, target_lang
 from .staff import detect_switch, handle_staff, switch_reply
 from ..roles import role_for_user
 from ..i18n_kn import FOLLOW_KN, LINES_KN
@@ -59,6 +60,12 @@ class SessionState:
     last_say: str = ""
     last_display: str = ""
     fu_turn: int = 0
+    pending_at: float = 0.0   # monotonic time the current read-back was set (guard: it expires)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name == "pending_action":
+            object.__setattr__(self, "pending_at", time.monotonic() if value else 0.0)
+        object.__setattr__(self, name, value)
 
 
 class SessionStore:
@@ -339,7 +346,7 @@ def h_case_status(turn: Turn) -> BrainReply:
 
 
 def h_scan(turn: Turn) -> BrainReply:
-    m = re.search(r"(?:check (?:this|the|my)?\s*(?:message|sms|msg|link|request)?|scan(?: this)?|is this (?:a )?(?:scam|fraud|safe)\??)\s*[:\-–]?\s*(.+)$",
+    m = re.search(r"(?:check (?:this|the|my)?\s*(?:message|sms|msg|link|request)?|scan(?: this)?|is this (?:message |sms |msg |link )?(?:a )?(?:scam|fraud|safe)\??)\s*[:\-–]?\s*(.+)$",
                   turn.text, re.I | re.S)
     body = (m.group(1).strip() if m else "").strip(" :\"'“”")
     if len(body) < 12:
@@ -638,7 +645,8 @@ HANDLERS = {
 }
 
 
-def _llm_intent(text: str) -> Optional[tuple[str, Optional[float]]]:
+def _llm_intent(text: str, ctx: str = "") -> Optional[tuple[str, Optional[float]]]:
+    prompt = (guard.data_block(ctx) + "\n" if ctx else "") + "<user>" + guard.for_llm(text) + "</user>"
     out = get_llm().json(
         "You classify a message from a small shop owner in India (English, Hindi or Kannada, maybe romanised) "
         "into exactly one intent. Spoken Kannada often arrives spelled phonetically in Roman letters by a speech recogniser, "
@@ -656,7 +664,7 @@ def _llm_intent(text: str) -> Optional[tuple[str, Optional[float]]]:
         "money.safe_to_spend=how much can I spend; money.afford=can I afford X; savings.status/change=savings goal; "
         "credit.check=loan; insurance.ask=insurance policy question; lang.switch=change language. "
         "Reply only JSON {\"intent\": one of " + ", ".join(list(INTENTS) + ["chat"]) +
-        ", \"amount\": number|null, \"name\": string|null}.", text, max_tokens=60)
+        ", \"amount\": number|null, \"name\": string|null}." + guard.DATA_RULE, prompt, max_tokens=60)
     if not out or (out.get("intent") not in INTENTS and out.get("intent") != "chat"):
         return None
     amt = out.get("amount")
@@ -677,7 +685,8 @@ _MEERA_SYS = (
     "(max 50 words), and end with ONE short follow-up question that is specific to what she just said and genuinely useful (e.g. asks a detail you need, or offers the next concrete step). Never a generic 'anything else?'. Only offer things you can really do in this app: show earnings, safe-to-spend, check if she can afford something, show payments or failed payments, raise or track a complaint, check a message for scams, urgent fraud help (1930), savings goal, loan check, insurance questions, or explain/advise in words. Never offer to call, message, contact anyone, send SMS or do anything outside the app. No lists, no markdown, no emojis. For the user's own money use only the figures in Facts; never make "
     "up account numbers or balances. Never ask for PIN/OTP/password. Never name any AI model, company or vendor behind you; "
     "you are an AI assistant, not a person. If they want to raise a complaint, check a scam message, save, borrow, insure "
-    "or check payments, tell them you can do it right here and invite them to say so.")
+    "or check payments, tell them you can do it right here and invite them to say so. Never state a refund, compensation "
+    "or any rupee amount that is not written in the data." + guard.DATA_RULE)
 
 
 def _free_answer(turn: Turn, context: str = "") -> Optional[BrainReply]:
@@ -688,20 +697,24 @@ def _free_answer(turn: Turn, context: str = "") -> Optional[BrainReply]:
                  f"Safe to spend today {int(fs.safe_to_spend)} rupees. Pending incoming {int(fs.pending_in)} rupees.")
     except Exception:
         facts = f"Merchant: {turn.user.name}."
-    hist = ""
+    prompt = guard.data_block(f"Facts: {facts} {context}".strip()) + "\n<user>" + guard.for_llm(turn.text) + "</user>"
     out = get_llm().chat([{"role": "system", "content": _MEERA_SYS},
-                          {"role": "user", "content": f"Facts: {facts}\n{context}User said: {turn.text}"}],
+                          {"role": "user", "content": prompt}],
                          max_tokens=160, timeout=12.0)
     if not out:
         return None
-    out = " ".join(re.sub(r"[*#_`]+", "", out).split())
-    words = out.split()
-    if len(words) > 60:
-        out = " ".join(words[:60]).rstrip(",;") + "."
+    # Guardrail: only figures from Facts or her own words; no vendor names, no "I am human", no PIN/OTP asks,
+    # no Hindi script (falls back to the rule-based reply), no links; length capped.
+    out, codes = guard.check_reply(out, allowed=f"{facts} {context} {turn.text}")
+    for code in codes:
+        guard.log(turn.db, actor=turn.user.id, code=code, text=turn.text, request_id=turn.request_id)
+    if not out:
+        return None
     turn.ai_used = True
     chips = (["Yes, please", "No, thanks", _SAFE] if out.rstrip().endswith("?") and not re.search(r"tell me|what is the|which|how much is", out, re.I) else ["Can I afford 8000 for a fridge?", _SAFE, "Check a message for scam"])
     return BrainReply(
-        say=out, display=out, kind="smalltalk", options=[], ui=UiOps(ops=turn.ops) if turn.ops else None,
+        say=clean_say(out, max_words=guard.MAX_REPLY_WORDS), display=out, kind="smalltalk", options=[],
+        ui=UiOps(ops=turn.ops) if turn.ops else None,
         data=BrainData(intent="chat", lang=turn.lang, session_id=turn.st.session_id, ai_used=True,
                        turn_id=make_id("TRN"), suggestions=chips, display=out,
                        focus_txn_id=turn.st.focus_txn, focus_case_id=turn.st.focus_case))
@@ -795,6 +808,43 @@ def _with_follow_up(reply: BrainReply, intent: str, lang: str, st: "SessionState
     return reply
 
 
+# ------------------------------------------------------------------ guardrails before any routing
+_STAFF_YES = re.compile(r"^\s*(yes|yeah|yep|yup|sure|ok|okay|go ahead|do it|confirm|proceed|haan|ha|han|ji haan|theek hai|"
+                        r"correct|right|please do|go on|done|approve|approved)\b", re.I)
+
+
+def _fixed(turn: Turn, intent: str, say: str, display: str, kind: str = "refusal", sugg: str = "safety",
+           ops: Optional[list] = None) -> BrainReply:
+    return BrainReply(say=say, display=display, kind=kind, options=[], ui=UiOps(ops=ops) if ops else None,
+                      data=BrainData(intent=intent, lang=turn.lang, session_id=turn.st.session_id, ai_used=False,
+                                     turn_id=make_id("TRN"), suggestions=suggestions(sugg, turn.lang), display=display,
+                                     focus_txn_id=turn.st.focus_txn, focus_case_id=turn.st.focus_case))
+
+
+def _guard_turn(turn: Turn) -> Optional[BrainReply]:
+    """1) she typed a PIN/OTP: stop her, store nothing; 2) an injection attempt: fixed reply, never sent to the
+    model; 3) a "yes" to a read-back older than two minutes: nothing is done."""
+    text, st = turn.text, turn.st
+    if guard.shares_secret(text):
+        guard.log(turn.db, actor=turn.user.id, code="guard.pin", text=text, request_id=turn.request_id)
+        turn.intent = "smalltalk"
+        return _reply(turn, "refuse_pin", kind="refusal", sugg="safety")
+    if guard.is_injection(text):
+        guard.log(turn.db, actor=turn.user.id, code="guard.inject", text=text, request_id=turn.request_id)
+        if turn.lang == "kn":
+            return _fixed(turn, "guard.inject", guard.INJECTION_KN[1], guard.INJECTION_KN[0])
+        return _fixed(turn, "guard.inject", guard.INJECTION_SAY, guard.INJECTION_SAY)
+    if guard.pending_expired(st):
+        guard.log(turn.db, actor=turn.user.id, code="guard.expired", text=text, request_id=turn.request_id)
+        if YES.search(text) or _STAFF_YES.search(text):
+            if turn.lang == "kn":
+                return _fixed(turn, "guard.expired", guard.EXPIRED_KN[1], guard.EXPIRED_KN[0], kind="data",
+                              sugg="default", ops=[ConfirmOp(clear=True)])
+            return _fixed(turn, "guard.expired", guard.EXPIRED_SAY, guard.EXPIRED_SAY, kind="data", sugg="default",
+                          ops=[ConfirmOp(clear=True)])
+    return None
+
+
 # ------------------------------------------------------------------ entry point
 def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], lang: Optional[str], channel: str,
            request_id: Optional[str]) -> BrainReply:
@@ -802,13 +852,23 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
     st = sessions.get(db, sid, user.id)
     if st.user_id != user.id:  # a session id cannot be used to act as someone else
         st = SessionState(session_id=sid, user_id=user.id, lang=lang or user.lang)
-    text = " ".join((text or "").split())[:2000]
+    text = guard.clean_input(text, 2000)
     detected = detect_lang(text)
     turn_lang = lang or st.lang or user.lang or "en"
     if detected in {"hi", "kn"}:
         turn_lang = detected
     st.lang = turn_lang
     turn = Turn(db=db, user=user, st=st, text=text, lang=turn_lang, channel=channel, request_id=request_id)
+
+    early = _guard_turn(turn)
+    if early is not None:
+        st.last_say, st.last_display = early.say or "", early.display or ""
+        st.turns += 1
+        audit.record(db, actor=user.id, action="voice.turn" if channel == "voice" else "chat.turn", entity="session",
+                     entity_id=sid, details={"q": mask_text(text)[:300], "intent": early.data.intent, "lang": turn.lang,
+                                             "kind": early.kind, "ai_used": False}, request_id=request_id)
+        db.commit()
+        return early
 
     role = role_for_user(user.id)
     staff_fu = role == "merchant" and st.followup and st.followup.get("switch")
@@ -844,7 +904,7 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
     if (not fu and not st.pending_action and st.last_say.rstrip().endswith("?")
             and intent in ("confirm.yes", "confirm.no", "unknown", "smalltalk")):
         ctx = f"Meera just asked: {st.last_say}\n"
-        got = _llm_intent(f"{ctx}User answered: {text}")
+        got = _llm_intent(text, ctx)
         turn.text = f"{text} (answering: {st.last_say})"
         if got and got[0] not in ("chat", "unknown", "confirm.yes", "confirm.no", "greet", "help", "smalltalk") and got[0] in HANDLERS:
             intent, turn.ai_used = got[0], True
