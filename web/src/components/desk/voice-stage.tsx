@@ -50,7 +50,9 @@ const WASH: Partial<Record<OrbState, string>> = {
 function Backdrop({ state }: { state: OrbState }) {
   const ref = React.useRef<HTMLDivElement>(null);
   const level = useSaathiLive((s) => s.level);
-  React.useEffect(() => { ref.current?.style.setProperty("--lvl", String(Math.min(1, level * 2))); }, [level]);
+  const mic = useSaathiLive((s) => s.mic);
+  const out = useSaathiLive((s) => s.out);
+  React.useEffect(() => { ref.current?.style.setProperty("--lvl", String(Math.min(1, Math.max(level * 2, Math.sqrt(Math.max(0, mic - 0.01)) * 2.3, Math.sqrt(Math.max(0, out - 0.005)) * 2.1)))); }, [level, mic, out]);
   return (
     <div ref={ref} className="pointer-events-none absolute inset-0 overflow-hidden bg-[#F5F8FC]" style={{ ["--lvl" as string]: "0" }}>
       <div className="absolute inset-0" style={{ background: "radial-gradient(60vw 55vh at 0% 0%, rgba(0,186,242,.22), transparent 70%), radial-gradient(55vw 55vh at 100% 0%, rgba(0,46,110,.14), transparent 70%), radial-gradient(55vw 60vh at 0% 100%, rgba(0,46,110,.12), transparent 70%), radial-gradient(60vw 60vh at 100% 100%, rgba(0,186,242,.2), transparent 70%)" }} />
@@ -63,6 +65,11 @@ function Backdrop({ state }: { state: OrbState }) {
       {/* a soft bloom that follows the voice */}
       <div className="absolute left-1/2 top-[40%] h-[60vh] w-[60vh] rounded-full transition-[opacity,transform] duration-300 ease-out"
         style={{ background: "radial-gradient(circle, rgba(0,186,242,.16), transparent 64%)", opacity: "calc(var(--lvl) * .9)", transform: "translate(-50%,-50%) scale(calc(.95 + var(--lvl) * .15))" }} />
+      {/* when the voice gets loud the page warms: violet, then magenta and coral, fading back to blue as it calms */}
+      <div className="absolute left-1/2 top-[40%] h-[78vh] w-[78vh] rounded-full transition-opacity duration-500 ease-out"
+        style={{ background: "radial-gradient(circle, rgba(124,58,237,.14), rgba(0,46,110,.05) 45%, transparent 66%)", opacity: "max(0, calc((var(--lvl) - .25) * 1.6))", transform: "translate(-50%,-50%)" }} />
+      <div className="absolute left-1/2 top-[40%] h-[62vh] w-[62vh] rounded-full transition-opacity duration-500 ease-out"
+        style={{ background: "radial-gradient(circle, rgba(236,72,153,.16), rgba(255,120,80,.07) 40%, transparent 64%)", opacity: "max(0, calc((var(--lvl) - .5) * 2))", transform: "translate(-50%,-50%)" }} />
       <div className="absolute inset-0" style={{ backgroundImage: "radial-gradient(rgba(0,46,110,.08) 1px, transparent 1.2px)", backgroundSize: "22px 22px", maskImage: "radial-gradient(ellipse at 50% 40%, #000 15%, transparent 70%)" }} />
       <style>{`@keyframes pw1{to{transform:translate(10vw,8vh)}}@keyframes pw2{to{transform:translate(-8vw,-6vh)}}@keyframes pdot{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}@keyframes pbreathe{0%,100%{box-shadow:0 0 0 0 rgba(0,186,242,.35)}50%{box-shadow:0 0 0 6px rgba(0,186,242,0)}}`}</style>
     </div>
