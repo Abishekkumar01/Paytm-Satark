@@ -38,6 +38,8 @@ from ..services import (OPEN_STATUSES, case_schema, create_case, finance_summary
 from ..textnum import parse_amount, parse_percent, parse_tenure_months
 from ..util import inr, make_id, mask_text, now_ist
 from .intents import INTENTS, classify, detect_lang, screen_for, target_lang
+from .staff import detect_switch, handle_staff, switch_reply
+from ..roles import role_for_user
 
 
 # ------------------------------------------------------------------ session state
@@ -569,12 +571,52 @@ def _pending_text_case(turn: Turn) -> BrainReply:
     return _case_readback(turn, t, _category_for(t, turn.text), turn.text.strip())
 
 
+def h_verify(turn: Turn) -> BrainReply:
+    """Fake-payment-screenshot check: did this money really reach her account? (screens can be faked; the ledger can't)"""
+    now = now_ist()
+    amt = parse_amount(turn.text)
+    txns = [t for t in user_txns(turn.db, turn.user.id) if t.direction == "in" and aware(t.created_at) >= now - timedelta(days=2)]
+    name = _match_name(turn.text, txns)
+    cands = [t for t in txns if (amt is None or abs(t.amount - amt) < 0.5) and (not name or t.counterparty == name)]
+    ok = [t for t in cands if t.status == "success"]
+    first = turn.user.name.split()[0]
+    who = f" from {name}" if name else ""
+    amt_s = inr(amt) if amt else "that payment"
+    if not (amt or name):
+        say = "Tell me the amount and who paid, like: did 500 from Ramesh come? I will check your real account, not the screenshot."
+        kn = "ಮೊತ್ತ ಮತ್ತು ಯಾರು ಕಳುಹಿಸಿದರು ಹೇಳಿ. ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಅಲ್ಲ, ನಿಮ್ಮ ನಿಜವಾದ ಖಾತೆ ನೋಡುತ್ತೇನೆ."
+        chips = ["Did 500 from Ramesh come?", "Show today's payments"]
+    elif ok:
+        t = max(ok, key=lambda x: aware(x.created_at))
+        when = aware(t.created_at).astimezone(IST).strftime("%I:%M %p").lstrip("0")
+        say = (f"Yes {first} ji, {inr(t.amount)} from {t.counterparty} has really reached your account at {when}. "
+               f"Reference ending {t.utr[-4:]}. It is safe to hand over the goods.")
+        kn = f"ಹೌದು, {t.counterparty} ಅವರಿಂದ {inr(t.amount)} ನಿಜವಾಗಿಯೂ ನಿಮ್ಮ ಖಾತೆಗೆ ಬಂದಿದೆ. ಸಾಮಾನು ಕೊಡಬಹುದು."
+        chips = ["How much did I earn today?", "Check another payment"]
+    else:
+        pend = [t for t in cands if t.status == "pending"]
+        if pend:
+            say = (f"{amt_s}{who} is only pending, not received yet, {first} ji. Please wait for the Soundbox to announce it "
+                   "before you hand over the goods. Shall I keep watching and tell you when it lands?")
+            kn = "ಆ ಹಣ ಇನ್ನೂ ಬಂದಿಲ್ಲ, ಬಾಕಿ ಇದೆ. ಸೌಂಡ್‌ಬಾಕ್ಸ್ ಹೇಳುವವರೆಗೆ ಸಾಮಾನು ಕೊಡಬೇಡಿ."
+        else:
+            say = (f"No {first} ji, {amt_s}{who} has not reached your account in the last two days. A screenshot or an SMS is "
+                   "not proof; fake payment apps make them look real. Do not hand over the goods. Shall I check their message for a scam?")
+            kn = "ಇಲ್ಲ, ಆ ಹಣ ನಿಮ್ಮ ಖಾತೆಗೆ ಬಂದಿಲ್ಲ. ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಪುರಾವೆ ಅಲ್ಲ. ಸಾಮಾನು ಕೊಡಬೇಡಿ."
+        chips = ["Yes, check the message", "Show today's payments", "Someone cheated me"]
+    display = kn if turn.lang == "kn" else say
+    return BrainReply(say=say, display=display, kind="data", options=[], ui=UiOps(ops=turn.ops) if turn.ops else None,
+                      data=BrainData(intent="payments.verify", lang=turn.lang, session_id=turn.st.session_id, ai_used=False,
+                                     turn_id=make_id("TRN"), suggestions=chips, display=display,
+                                     focus_txn_id=turn.st.focus_txn, focus_case_id=turn.st.focus_case))
+
+
 HANDLERS = {
     "payments.failed_rights": h_failed_rights, "case.create": h_case_create, "case.status": h_case_status,
     "trust.scan": h_scan, "trust.golden_hour": h_golden_hour, "money.today": h_today, "money.week": h_week,
     "money.safe_to_spend": h_safe, "money.afford": h_afford, "savings.status": h_savings_status,
     "savings.change": h_savings_change, "credit.check": h_credit, "insurance.ask": h_insurance,
-    "lang.switch": h_lang, "nav.open": h_nav, "payments.status": h_payments_status,
+    "lang.switch": h_lang, "nav.open": h_nav, "payments.status": h_payments_status, "payments.verify": h_verify,
 }
 
 
@@ -587,6 +629,7 @@ def _llm_intent(text: str) -> Optional[tuple[str, Optional[float]]]:
         "nav.open=open/go to/show any screen or section (home, money, shield, grow, savings, payments, complaints/cases, me/profile/settings/login); "
         "case.status=see/track existing complaints; case.create=raise a NEW complaint about a problem or fraud; "
         "payments.failed_rights=a specific failed/stuck payment; payments.status=list of payments; "
+        "payments.verify=did a specific incoming payment really arrive / is a payment screenshot real; "
         "trust.scan=check a suspicious SMS/message/link/call (KYC, lottery, refund, OTP requests); "
         "trust.golden_hour=money just stolen by fraud, needs urgent help; money.today/week=ONLY when asking about her own earnings/sales/income numbers (weather, news, general questions are chat); "
         "money.safe_to_spend=how much can I spend; money.afford=can I afford X; savings.status/change=savings goal; "
@@ -730,6 +773,25 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
         turn_lang = detected
     st.lang = turn_lang
     turn = Turn(db=db, user=user, st=st, text=text, lang=turn_lang, channel=channel, request_id=request_id)
+
+    role = role_for_user(user.id)
+    staff_fu = role == "merchant" and st.followup and st.followup.get("switch")
+    sw = None if staff_fu else detect_switch(text, role)
+    if sw and sw != role:
+        reply = switch_reply(turn, sw)
+    elif role != "merchant":
+        reply = handle_staff(turn, role)
+    else:
+        reply = None
+    if reply is not None:
+        st.last_say = reply.say or ""
+        st.turns += 1
+        audit.record(db, actor=user.id, action="voice.turn" if channel == "voice" else "chat.turn", entity="session",
+                     entity_id=sid, details={"q": mask_text(text)[:300], "intent": reply.data.intent, "lang": turn.lang,
+                                             "kind": reply.kind, "ai_used": reply.data.ai_used, "role": role},
+                     request_id=request_id)
+        db.commit()
+        return reply
 
     intent = classify(text, has_pending=bool(st.pending_action))
     fu = st.followup

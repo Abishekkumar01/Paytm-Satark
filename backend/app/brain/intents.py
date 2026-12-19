@@ -12,7 +12,7 @@ from typing import Optional
 INTENTS = [
     "greet", "help", "identity", "payments.status", "payments.failed_rights", "case.create", "case.status",
     "trust.scan", "trust.golden_hour", "money.today", "money.week", "money.safe_to_spend", "money.afford",
-    "savings.status", "savings.change", "credit.check", "insurance.ask", "lang.switch", "nav.open",
+    "payments.verify", "savings.status", "savings.change", "credit.check", "insurance.ask", "lang.switch", "nav.open",
     "confirm.yes", "confirm.no", "smalltalk", "unknown",
 ]
 
@@ -58,6 +58,10 @@ RULES: list[tuple[str, re.Pattern]] = [
     ("lang.switch", _rx(r"\b(speak|talk|reply|answer|switch|change|use|bolo|baat karo|maatadi)\b.{0,20}\b(hindi|kannada|english|angrezi)\b",
                         r"\b(hindi|kannada|english)\s*(me|mein|mai|alli|dalli|please|plz)\b", r"^\s*(hindi|kannada|english)\s*$",
                         r"हिंदी में|हिन्दी में|ಕನ್ನಡದಲ್ಲಿ|ಕನ್ನಡ")),
+    ("payments.verify", _rx(r"\bscreenshot\b", r"\b(did|has|have)\b.{0,30}\b(really |actually )?(come|came|arrive|arrived|reach|reached|credit|credited|land|landed)\b",
+                            r"\b(is|was) (the |this |that )?(payment|money|\d+).{0,25}\b(real|genuine|fake|received|credited)\b",
+                            r"\b(check|verify|confirm)\b.{0,20}\b(payment|money|amount|\d+)\b.{0,20}\b(from|by|of)\b",
+                            r"\b(aaya|aayi|aaye) kya\b", r"\bbandide(ya|a)\b", r"ಬಂದಿದೆಯಾ|ಸ್ಕ್ರೀನ್‌?ಶಾಟ್", r"आया क्या|स्क्रीनशॉट")),
     ("trust.scan", _rx(r"\bcheck (this|the|my)? ?(message|sms|msg|link|request|call|number)\b", r"\bis (this|it) (a )?(scam|fraud|safe|real|genuine|fake)\b",
                        r"\b(scam|fraud) (hai )?kya\b", r"\bscan (this|the|a)?\s*(message|sms|link)?", r"x-?ray",
                        r"\b(ye|yeh|ee|i) (message|sms|link)\b", r"ये मैसेज|क्या यह धोखा|ಈ ಮೆಸೇಜ್", r"\bsafe (hai|aa|ideya)\b.{0,10}\b(message|link)\b")),

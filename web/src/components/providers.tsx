@@ -33,7 +33,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
   }, []);
 
   React.useEffect(() => {
-    setApiUser("u_lakshmi");
+    // the operations desk keeps the desk the person switched to; the merchant app is always Anjali
+    let start = "u_lakshmi";
+    try {
+      const saved = localStorage.getItem("satark.user");
+      if (window.location.pathname.startsWith("/desk") && saved && saved !== "u_lakshmi") start = saved;
+    } catch { /* private mode */ }
+    setApiUser(start);
     const saved = (typeof window !== "undefined" && (localStorage.getItem("sajag.lang") as Lang | null)) || null;
     if (saved) setLangState(saved);
     refreshUser();

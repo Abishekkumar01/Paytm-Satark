@@ -8,7 +8,7 @@ import type {
 // Where the API and the voice bridge live is decided at RUNTIME, so one build works everywhere:
 //  - opened on localhost  -> http://localhost:8020 and http://localhost:8200
 //  - opened on a public link (Cloudflare tunnel) -> the URLs in bharosa/logs/public-urls.json, served by /runtime-config
-const bases = { api: "http://localhost:8020", voice: "http://localhost:8200" };
+const bases = { api: process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8020", voice: process.env.NEXT_PUBLIC_VOICE_BASE || "http://localhost:8200" };
 let basesReady: Promise<void> | null = null;
 export function ensureBases(): Promise<void> {
   if (basesReady) return basesReady;
@@ -23,6 +23,28 @@ export function ensureBases(): Promise<void> {
 }
 export const apiBase = () => bases.api;
 export const voiceBase = () => bases.voice;
+
+export interface StaffRole { key: string; user_id: string; person: string; initials: string; title: string; level: string; scope: string; color: string; greeting: string; can: string[]; asks: string[] }
+export interface StaffKpi { key: string; label: string; value: number; tone: string; unit: string; say: string }
+export interface StaffCase {
+  id: string; title: string; category: string; category_label: string; status: string; priority: string; channel: string; amount: number | null;
+  customer: string; business: string | null; city: string | null; lang: string; age_days: number; age_hours: number; desk: string;
+  sla_hours_left: number; clock: "ok" | "due" | "breached"; io_day: number; rbi_cms_open: boolean; assigned_to: string | null; assigned_name: string | null;
+  comp_accrued: number; rights_rule: string | null; rights_state: string | null; deadline_at: string | null; breach_risk: string; open: boolean;
+  description: string; events: { at: string; actor: string; title: string; status: string | null }[]; allowed: string[];
+}
+export interface StaffAlert { id: string; kind: string; target: string; detail: string; city: string; score: number; amount: number; type: string; frozen: boolean; tone: string }
+export interface StaffMerchant { id: string; shop: string; owner: string; area: string; soundbox: string; days_since_visit: number; loan_eligible: boolean; emi_overdue: number; visited_today: boolean }
+export interface StaffOverview {
+  role: string; person: string; title: string; level: string; generated_at: string; asks: string[]; kpis: StaffKpi[];
+  cases?: StaffCase[]; all_cases?: StaffCase[]; live_cases?: StaffCase[]; fraud_cases?: StaffCase[]; alerts?: StaffAlert[]; beat?: StaffMerchant[];
+  ladder?: { label: string; value: number }[]; scam_types?: { label: string; value: number }[]; activations?: { label: string; value: number }[];
+  comp_paid_month?: number;
+  region?: { open: number; tat_today: number; csat: number; fcr: number; reopen: number; rbi_cms: number; by_desk: Record<string, number>;
+    by_category: { label: string; value: number }[]; trend: { label: string; tat: number; opened: number; resolved: number }[];
+    teams: { team: string; tat: number; backlog: number }[];
+    states: { code: string; name: string; col: number; row: number; open: number; fraud: number; breached: number; saved: number; tat: number }[] };
+}
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public errorId: string, public requestId?: string) {
@@ -101,7 +123,9 @@ export const api = {
   },
   errors: (limit = 50) => req<Record<string, unknown>[]>("/errors?limit=" + limit, { user: "a_priya" }),
   chat: (b: { message: string; lang?: Lang; session_id?: string }) => post<BrainReply>("/chat", b),
-  voiceSession: (b: { bridge_session: string; lang: Lang }) => post<{ ok: boolean }>("/voice/session", b),
+  voiceSession: (b: { bridge_session: string; lang: Lang; user_id?: string }) => post<{ ok: boolean }>("/voice/session", { ...b, user_id: b.user_id || currentUser }),
+  staffRoles: () => req<StaffRole[]>("/staff/roles"),
+  staffOverview: (role: string) => req<StaffOverview>(`/staff/overview?role=${encodeURIComponent(role)}`),
   reset: () => post<{ ok: boolean }>("/demo/reset", {}),
   clientLog: (b: { level: "error" | "warn" | "info"; message: string; error_id?: string; route?: string; context?: unknown }) =>
     post<{ ok: boolean; id: string }>("/client-log", b).catch(() => ({ ok: false, id: "" })),

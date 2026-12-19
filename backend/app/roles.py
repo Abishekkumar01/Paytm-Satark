@@ -1,0 +1,172 @@
+"""Role registry for the Satark operations console.
+
+WHY: one closed list of desks, modelled on the public grievance ladder of Indian payment apps
+(Level 1 support -> Level 2 customer resolution -> grievance / principal nodal officer with the
+internal-ombudsman clock -> RBI CMS), plus the risk, field and regional-ops teams that keep it running.
+Every switch, permission check and greeting reads from here, so the brain, the API and the UI agree.
+All people and numbers are synthetic.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Optional
+
+
+@dataclass(frozen=True)
+class Role:
+    key: str
+    user_id: str
+    person: str
+    initials: str
+    title: str
+    level: str          # short badge shown in the UI
+    scope: str          # what this desk sees
+    color: str          # accent used by the portal transition
+    greeting: str
+    aliases: tuple[str, ...]
+    can: tuple[str, ...] = field(default_factory=tuple)   # write actions this desk may perform
+    asks: tuple[str, ...] = field(default_factory=tuple)  # example questions (chips + teaching)
+
+
+ROLES: dict[str, Role] = {r.key: r for r in [
+    Role("merchant", "u_lakshmi", "Anjali Verma", "AV", "Merchant", "Merchant",
+         "Her own shop: payments, complaints, safety", "#22d3ee",
+         "Namaste Anjali ji. Your shop, your money and your complaints are all here.",
+         ("merchant", "customer", "shop", "shopkeeper", "anjali", "citizen", "seller", "dukaan", "kirana",
+          "my shop", "consumer")),
+    Role("l1", "s_rohit", "Rohit Sharma", "RS", "Customer Support Associate", "L1",
+         "Assigned queue, customer view with masked details", "#38bdf8",
+         "Hello Rohit. Your queue is ready. Level one promise: first reply in two hours, fix in two business days.",
+         ("l1", "level 1", "level one", "first level", "support", "support agent", "associate", "agent", "call centre",
+          "call center", "helpdesk", "help desk", "frontline", "front line", "rohit", "support desk", "l1 desk"),
+         can=("assign", "escalate", "resolve", "note"),
+         asks=("Read my queue, most urgent first", "Which tickets will miss the two-day promise today?",
+               "Open the next ticket and tell me what the customer needs", "Escalate BH-1040 to L2 with a note")),
+    Role("l2", "a_priya", "Priya Nair", "PN", "Customer Resolution Officer", "L2",
+         "Escalated tickets for the region, refund and reversal approvals", "#34d399",
+         "Hello Priya. Escalations are lined up, oldest first, with the RBI clock on each one.",
+         ("l2", "level 2", "level two", "second level", "escalation", "escalations", "resolution team",
+          "customer resolution", "resolution officer", "priya", "trust and safety", "trust & safety", "supervisor",
+          "team lead support"),
+         can=("assign", "escalate", "resolve", "reject", "note", "refund"),
+         asks=("Show tickets past the promise and how much compensation they are costing",
+               "Which escalations are failed payments that RBI says must be reversed by T plus one?",
+               "Resolve BH-1039 and tell the customer in her language", "What is our reopen rate this week?")),
+    Role("nodal", "s_neha", "Neha Kulkarni", "NK", "Principal Nodal Officer", "L3",
+         "All escalations, internal-ombudsman clock, RBI CMS complaints, compensation", "#f59e0b",
+         "Good day Neha. Here is the regulator view: day twenty internal ombudsman clock, day thirty final reply, "
+         "and compensation owed under the RBI turnaround rules.",
+         ("nodal", "nodal officer", "principal nodal", "pno", "l3", "level 3", "level three", "third level",
+          "grievance officer", "grievance", "ombudsman", "internal ombudsman", "compliance", "regulator", "rbi desk",
+          "neha", "grievance redressal"),
+         can=("resolve", "reject", "compensate", "note", "assign"),
+         asks=("How many cases are past day 20 and at risk of going to the RBI Ombudsman?",
+               "How much compensation do we owe under the RBI turnaround rule this month?",
+               "Open the oldest case and tell me what the internal ombudsman will look at",
+               "Approve compensation for BH-1034")),
+    Role("risk", "s_arjun", "Arjun Mehta", "AM", "Risk & Fraud Analyst", "Risk",
+         "Fraud alerts, suspicious VPAs, settlement holds, cyber-crime reports", "#f43f5e",
+         "Hello Arjun. Fraud alerts are sorted by risk. I will read back any freeze before it happens.",
+         ("risk", "fraud", "fraud analyst", "risk analyst", "analyst", "fraud desk", "risk desk", "fraud team",
+          "investigation", "investigator", "arjun", "frm", "aml"),
+         can=("freeze", "unfreeze", "hold", "note"),
+         asks=("Show high-risk alerts targeting women merchants in Karnataka today",
+               "Which scam types are rising this week, and where?", "Freeze the top alert and file the cyber-crime report",
+               "How much money did our freezes save this week?")),
+    Role("field", "s_sunil", "Sunil Yadav", "SY", "Field Sales Team Lead", "Field",
+         "Merchants on the beat, Soundbox health, visits, onboarding, collections", "#a78bfa",
+         "Hello Sunil. Your beat for today: visits, offline Soundboxes and merchants who need a call.",
+         ("field", "field sales", "sales", "on ground", "ground team", "beat", "team lead", "tl", "soundbox team",
+          "onboarding", "relationship", "relationship manager", "rm", "sunil", "field executive", "fse"),
+         can=("visit", "swap", "note"),
+         asks=("Plan today's visits, longest gap first", "Which Soundboxes on my beat are offline?",
+               "Which women merchants are eligible for a loan, and who has an overdue EMI?",
+               "Schedule a Soundbox swap for Farida Tailoring")),
+    Role("ops", "s_vikram", "Vikram Hegde", "VH", "Zonal Head, Karnataka", "Head",
+         "Whole state: complaints, fraud, money saved, TAT adherence, teams, districts", "#0f766e",
+         "Hello Vikram. I am ready with the whole of Karnataka: complaints, fraud, money we saved, and where we are losing time.",
+         ("ops", "operations", "ops head", "operations head", "head", "regional head", "regional manager", "manager",
+          "management", "leadership", "boss", "director", "chief", "chief secretary", "cxo", "ceo", "coo", "vp",
+          "senior management", "command", "command centre", "command center", "vikram", "admin", "administrator"),
+         can=("broadcast", "assign", "note"),
+         asks=("Show me fraud and grievances across Bengaluru and the whole of Karnataka",
+               "Compare Bengaluru Urban with Mysuru on complaints, fraud and turnaround",
+               "Which district has the most scam reports, and how much money did freezing save?",
+               "Which team is breaching the RBI turnaround, and by how much?")),
+]}
+
+STAFF_IDS = {r.user_id: r.key for r in ROLES.values() if r.key != "merchant"}
+ROLE_BY_USER = {r.user_id: r.key for r in ROLES.values()}
+
+# Staff people, created on start-up if missing (never resets data).
+STAFF_USERS = [dict(id=r.user_id, role="agent", name=r.person, business=r.title, city="Bengaluru", lang="en",
+                    avatar_initials=r.initials) for r in ROLES.values() if r.key not in ("merchant", "l2")]
+
+# Which write actions belong to which desks (the role gate).
+ACTION_DESKS: dict[str, tuple[str, ...]] = {}
+for _r in ROLES.values():
+    for _a in _r.can:
+        ACTION_DESKS.setdefault(_a, tuple())
+        ACTION_DESKS[_a] = ACTION_DESKS[_a] + (_r.key,)
+
+
+def role_for_user(user_id: str) -> str:
+    return ROLE_BY_USER.get(user_id, "merchant")
+
+
+# ------------------------------------------------------------------ loose role switching
+_SWITCH_VERB = re.compile(
+    r"\b(switch|change|log ?in|login|sign ?in|signin|become|act as|view as|take me|go to|goto|go back to|jump|"
+    r"move to|move me|log me|put me|bring up|let me be|i am the|i'm the|as the|as a|as an)\b|ಬದಲಾಯಿಸಿ|ಗೆ ಹೋಗಿ|ಲಾಗಿನ್|ತೆರೆಯಿರಿ|ಹೋಗೋಣ", re.I)
+_PLACE_WORD = re.compile(
+    r"\b(page|portal|login|desk|view|dashboard|screen|mode|console|side|profile|account|seat|role|workspace|panel|"
+    r"perspective)\b|ಪುಟ|ಡ್ಯಾಶ್‌?ಬೋರ್ಡ್|ಡೆಸ್ಕ್", re.I)
+_FILLER = re.compile(r"\b(the|a|an|please|now|ok|okay|meera|hey|to|me|my|of|go|open|show)\b", re.I)
+_QUESTION_ABOUT = re.compile(r"^\s*(who|what|why|when|where|whose|is|are|does|do|tell me about|explain)\b", re.I)
+KN_ALIASES = {"ವ್ಯಾಪಾರಿ": "merchant", "ಅಂಗಡಿ": "merchant", "ನೋಡಲ್": "nodal", "ಕುಂದುಕೊರತೆ ಅಧಿಕಾರಿ": "nodal",
+              "ರಿಸ್ಕ್": "risk", "ವಂಚನೆ ತಂಡ": "risk", "ಫೀಲ್ಡ್": "field", "ಮಾರಾಟ ತಂಡ": "field", "ವಲಯ ಮುಖ್ಯಸ್ಥ": "ops",
+              "ಮುಖ್ಯಸ್ಥ": "ops", "ಮ್ಯಾನೇಜರ್": "ops", "ಮುಖ್ಯ ಕಾರ್ಯದರ್ಶಿ": "ops", "ಸಪೋರ್ಟ್": "l1", "ಎಲ್ 1": "l1", "ಎಲ್ 2": "l2"}
+_ALIAS_INDEX = sorted(((a, r.key) for r in ROLES.values() for a in r.aliases), key=lambda x: -len(x[0]))
+
+
+def mentioned_role(text: str) -> Optional[str]:
+    """The desk a sentence names, longest alias first ("ops head" beats "head")."""
+    for w, key in sorted(KN_ALIASES.items(), key=lambda x: -len(x[0])):
+        if w in (text or ""):
+            return key
+    t = " " + re.sub(r"[^a-z0-9&]+", " ", (text or "").lower()) + " "
+    for alias, key in _ALIAS_INDEX:
+        if f" {alias} " in t:
+            return key
+    return None
+
+
+def switch_target(text: str) -> Optional[str]:
+    """Rule pass for "switch to the nodal officer", "open manager page", "login as risk", "take me to Neha's desk".
+
+    A bare question about a role ("who is the nodal officer?") is not a switch.
+    Returns a role key, or None when the rules are not sure (the model may still decide).
+    """
+    key = mentioned_role(text)
+    if not key:
+        return None
+    if _QUESTION_ABOUT.search(text) and not re.search(r"\b(switch|log ?in|login|take me|open|go to)\b", text, re.I):
+        return None
+    if _SWITCH_VERB.search(text) or _PLACE_WORD.search(text):
+        return key
+    bare = " ".join(_FILLER.sub(" ", re.sub(r"[^a-z0-9& ]+", " ", text.lower())).split())
+    if bare and bare in {a for a in ROLES[key].aliases} and len(bare.split()) >= 2:
+        return key  # "nodal officer", "risk desk", "ops head" said on their own
+    return None
+    return None
+
+
+def mentions_role_word(text: str) -> bool:
+    return bool(mentioned_role(text)) or bool(re.search(r"\b(desk|portal|role|login|log in|profile)\b", text, re.I))
+
+
+def public(r: Role) -> dict:
+    return {"key": r.key, "user_id": r.user_id, "person": r.person, "initials": r.initials, "title": r.title,
+            "level": r.level, "scope": r.scope, "color": r.color, "greeting": r.greeting, "can": list(r.can),
+            "asks": list(r.asks)}

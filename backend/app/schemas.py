@@ -253,7 +253,47 @@ class CardOp(_Model):
     card: "SaathiCard"
 
 
-UiOp = Annotated[Union[NavigateOp, OpenSheetOp, HighlightOp, CardOp], Field(discriminator="op")]
+class RoleOp(_Model):
+    """Switch the whole app to another desk (portal transition on the client)."""
+    op: Literal["role"] = "role"
+    role: str
+    user_id: str
+    person: str
+    title: str
+    level: str
+    color: str
+
+
+class ViewOp(_Model):
+    """Open a section of the current desk (queue, case, alerts, beat, map, ladder...)."""
+    op: Literal["view"] = "view"
+    view: str
+    id: Optional[str] = None
+
+
+class VizOp(_Model):
+    """Charts that build while Meera names each item (bars/donut/line/kpi/tiles/map/race)."""
+    op: Literal["viz"] = "viz"
+    title: str
+    insight: Optional[str] = None
+    cards: list[dict[str, Any]]
+
+
+class ConfirmOp(_Model):
+    op: Literal["confirm"] = "confirm"
+    question: Optional[str] = None
+    clear: bool = False
+
+
+class ToastOp(_Model):
+    op: Literal["toast"] = "toast"
+    title: str
+    message: Optional[str] = None
+    tone: Literal["ok", "info", "warn", "bad"] = "info"
+
+
+UiOp = Annotated[Union[NavigateOp, OpenSheetOp, HighlightOp, CardOp, RoleOp, ViewOp, VizOp, ConfirmOp, ToastOp],
+                 Field(discriminator="op")]
 
 
 class AffordOption(_Model):

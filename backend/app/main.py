@@ -42,6 +42,9 @@ def reseed() -> None:
         with SessionLocal() as db:
             seed(db)
         sessions.clear()
+        from .staff_data import reset_state
+
+        reset_state()
 
 
 def ensure_seeded() -> None:
@@ -50,6 +53,23 @@ def ensure_seeded() -> None:
         empty = (db.scalar(select(func.count()).select_from(UserRow)) or 0) == 0
     if empty:
         reseed()
+    ensure_staff()
+
+
+def ensure_staff() -> None:
+    """Add the operations desks' people if missing (never deletes or resets anything)."""
+    from .roles import STAFF_USERS
+
+    with _seed_lock, SessionLocal() as db:
+        added = 0
+        for u in STAFF_USERS:
+            if not db.get(UserRow, u["id"]):
+                db.add(UserRow(**u))
+                added += 1
+        pr = db.get(UserRow, "a_priya")
+        if pr and pr.business != "Customer Resolution Officer":
+            pr.business = "Customer Resolution Officer"
+        db.commit()
 
 
 @asynccontextmanager
@@ -135,12 +155,14 @@ async def unhandled_handler(request: Request, exc: Exception):
 from .routers import cases as cases_router  # noqa: E402
 from .routers import core as core_router  # noqa: E402
 from .routers import ops as ops_router  # noqa: E402
+from .routers import staff as staff_router  # noqa: E402
 from .routers import trust as trust_router  # noqa: E402
 
 app.include_router(core_router.router)
 app.include_router(trust_router.router)
 app.include_router(cases_router.router)
 app.include_router(ops_router.router)
+app.include_router(staff_router.router)
 
 
 @app.get("/")

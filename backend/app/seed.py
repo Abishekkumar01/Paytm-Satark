@@ -33,7 +33,7 @@ USERS = [
     dict(id="u_farida", role="customer", name="Farida Begum", business="Farida Tailoring",
          city="Shivajinagar, Bengaluru", lang="en", avatar_initials="FB",
          trusted_contact={"name": "Salma", "relation": "daughter", "phone_masked": "97•••••2251"}),
-    dict(id="a_priya", role="agent", name="Priya Nair", business="Trust & Safety desk", city="Bengaluru",
+    dict(id="a_priya", role="agent", name="Priya Nair", business="Customer Resolution Officer", city="Bengaluru",
          lang="en", avatar_initials="PN"),
     dict(id="u_savitha", role="customer", name="Savitha R", business="Savitha Beauty Parlour", city="Mysuru",
          lang="kn", avatar_initials="SR"),
@@ -117,6 +117,10 @@ def seed(db: Session, now: Optional[datetime] = None) -> None:
     now = (now or now_ist()).astimezone(IST)
     rng = random.Random(SEED)
     for u in USERS:
+        db.add(UserRow(**u))
+    from .roles import STAFF_USERS
+
+    for u in STAFF_USERS:
         db.add(UserRow(**u))
     db.flush()
 

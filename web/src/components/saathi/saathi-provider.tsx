@@ -7,7 +7,7 @@
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { api, ApiError, ensureBases, voiceBase } from "@/lib/api";
+import { api, ApiError, ensureBases, setApiUser, voiceBase } from "@/lib/api";
 import type { BrainReply, Lang, SaathiCard, UiOp } from "@/lib/types";
 import { useApp } from "@/components/providers";
 import { saathiDict } from "./i18n";
@@ -52,6 +52,8 @@ export interface SaathiApi {
   voiceError: string | null;
   dismissVoiceError: () => void;
   startVoice: () => Promise<void>;
+  /** switch the signed-in demo user (desk switch by tap) and re-bind chat + voice sessions to it */
+  bindUser: (userId: string) => Promise<void>;
   stopVoice: () => void;
   interrupt: () => void;
   mute: (on?: boolean) => void;
@@ -182,7 +184,7 @@ const noop = () => {};
 const DEFAULT: SaathiApi = {
   isOpen: false, open: noop, close: noop, ask: noop, messages: [], send: noop, answer: noop, sendText: noop,
   voiceState: "off", voiceLive: false, muted: false, voiceError: null, dismissVoiceError: noop,
-  startVoice: async () => {}, stopVoice: noop, interrupt: noop, mute: noop, reset: noop, retry: noop, busy: false,
+  startVoice: async () => {}, bindUser: async () => {}, stopVoice: noop, interrupt: noop, mute: noop, reset: noop, retry: noop, busy: false,
 };
 const Ctx = React.createContext<SaathiApi>(DEFAULT);
 export const useSaathi = () => React.useContext(Ctx);
@@ -260,6 +262,19 @@ export function SaathiProvider({ children }: { children: React.ReactNode }) {
           moved = true;
         } else if (op.op === "highlight" && op.target) {
           highlightTarget(TARGET_ALIASES[op.target] || op.target, moved ? 650 : 120);
+        } else if (op.op === "role") {
+          // Meera switched desks: the server already re-bound this session; follow it on screen
+          setApiUser(op.user_id);
+          try { localStorage.setItem("satark.user", op.user_id); localStorage.setItem("satark.role", op.role); } catch { /* private mode */ }
+          window.dispatchEvent(new CustomEvent("satark:op", { detail: op }));
+          const dest = op.role === "merchant" ? "/app" : "/desk";
+          if (!(pathRef.current || "").startsWith(dest)) { window.setTimeout(() => router.push(dest), 900); moved = true; }
+        } else if (op.op === "view" || op.op === "viz" || op.op === "confirm") {
+          window.dispatchEvent(new CustomEvent("satark:op", { detail: op }));
+        } else if (op.op === "toast") {
+          const fn = op.tone === "bad" ? toast.error : op.tone === "warn" ? toast.warning : toast.success;
+          fn(op.title, { description: op.message || undefined });
+          window.dispatchEvent(new CustomEvent("satark:op", { detail: op }));
         }
       } catch (e) {
         api.clientLog({ level: "warn", message: "saathi ui op failed: " + String(e), context: op });
@@ -456,10 +471,19 @@ export function SaathiProvider({ children }: { children: React.ReactNode }) {
     try { sessionStorage.setItem(SESSION_KEY, s); sessionStorage.removeItem(MSGS_KEY); } catch { /* nothing */ }
   }, []);
 
+  const bindUser = React.useCallback(async (userId: string) => {
+    setApiUser(userId);
+    try { localStorage.setItem("satark.user", userId); } catch { /* private mode */ }
+    const jobs: Promise<unknown>[] = [];
+    if (sessionRef.current) jobs.push(api.voiceSession({ bridge_session: sessionRef.current, lang: langRef.current, user_id: userId }));
+    if (bridgeSessionRef.current) jobs.push(api.voiceSession({ bridge_session: bridgeSessionRef.current, lang: langRef.current, user_id: userId }));
+    await Promise.allSettled(jobs);
+  }, []);
+
   const value = React.useMemo<SaathiApi>(() => ({
     isOpen, open, close, ask, messages, send, answer, sendText: send, voiceState, voiceLive, muted, voiceError,
-    dismissVoiceError: () => setVoiceError(null), startVoice, stopVoice, interrupt, mute, reset, retry, busy: inflight > 0,
-  }), [isOpen, open, close, ask, messages, send, answer, voiceState, voiceLive, muted, voiceError, startVoice, stopVoice, interrupt, mute, reset, retry, inflight]);
+    dismissVoiceError: () => setVoiceError(null), startVoice, stopVoice, interrupt, mute, reset, retry, busy: inflight > 0, bindUser,
+  }), [isOpen, open, close, ask, messages, send, answer, voiceState, voiceLive, muted, voiceError, startVoice, stopVoice, interrupt, mute, reset, retry, inflight, bindUser]);
 
   return (
     <LiveCtx.Provider value={live}>

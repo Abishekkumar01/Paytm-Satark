@@ -50,7 +50,12 @@ export type UiOp =
   | { op: "navigate"; route: string }
   | { op: "open_sheet"; sheet: "afford" | "scan" | "goal" | "credit" | "policy" | "golden_hour" | "case"; params?: Record<string, unknown> }
   | { op: "highlight"; target: string }
-  | { op: "card"; card: SaathiCard };
+  | { op: "card"; card: SaathiCard }
+  | { op: "role"; role: string; user_id: string; person: string; title: string; level: string; color: string }
+  | { op: "view"; view: string; id?: string | null }
+  | { op: "viz"; title: string; insight?: string | null; cards: { type: string; title: string; unit?: string; subtitle?: string; items: Record<string, unknown>[] }[] }
+  | { op: "confirm"; question?: string | null; clear?: boolean }
+  | { op: "toast"; title: string; message?: string | null; tone?: "ok" | "info" | "warn" | "bad" };
 
 export interface AffordResult {
   amount: Money; purpose: string; by_date: string; verdict: "yes" | "tight" | "short"; safe_to_spend: Money; shortfall: Money;
