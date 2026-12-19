@@ -87,7 +87,8 @@ function Wave({ state }: { state: OrbState }) {
       raf = requestAnimationFrame(loop);
       t += 1 / 60; acc += 1;
       const s = st.current, { mic, out } = lvl.current;
-      let v = s === "speaking" ? out : mic, me = s === "speaking" ? 1 : 0;
+      const me = s === "speaking" ? 1 : 0;
+      let v = s === "speaking" ? out : mic;
       if (s === "speaking" && v < 0.02) v = 0.12 + 0.12 * Math.abs(Math.sin(t * 7.1) * Math.cos(t * 2.3));
       if (acc % 2 === 0) { hist.copyWithin(0, 1); who.copyWithin(0, 1); hist[N - 1] = Math.min(1, v * 4); who[N - 1] = me; }
       ctx.clearRect(0, 0, W, H);
