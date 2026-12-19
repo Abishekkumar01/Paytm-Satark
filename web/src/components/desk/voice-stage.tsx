@@ -103,7 +103,7 @@ function DeskSwitcher({ me, roles, onRole }: { me?: StaffRole; roles: StaffRole[
       <AnimatePresence>
         {open && (
           <motion.div initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }} transition={{ duration: 0.18 }}
-            role="listbox" className="absolute left-0 top-[calc(100%+8px)] z-50 w-[330px] rounded-2xl border border-[#E2EAF3] bg-white/95 p-1.5 shadow-[0_24px_60px_-20px_rgba(0,46,110,.35)] backdrop-blur-xl">
+            role="listbox" className="absolute left-0 top-[calc(100%+8px)] z-[100] w-[340px] rounded-2xl border border-[#E2EAF3] bg-white p-1.5 shadow-[0_24px_60px_-20px_rgba(0,46,110,.35)] backdrop-blur-xl">
             <div className="px-2.5 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#6B7F99]">Switch desk</div>
             {roles.map((r) => {
               const on = r.key === me?.key;
@@ -261,14 +261,18 @@ function Meters() {
 /* ------------------------------------------------------------------ captions: spoken words in navy, the current one marked */
 function Caption({ text, upto, small }: { text: string; upto: number; small?: boolean }) {
   const words = text.split(/\s+/).filter(Boolean);
-  const cur = React.useRef<HTMLSpanElement | null>(null);
   // long answers: keep the word being spoken in view inside the caption box (never push into the waveform)
-  React.useEffect(() => { cur.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [upto]);
-  const long = words.length > 45;
+  
+  const n = words.length;
+  const size = small ? "text-[15px] leading-snug"
+    : n > 85 ? "text-[clamp(15px,2vh,18px)] leading-normal"
+    : n > 55 ? "text-[clamp(15.5px,2.1vh,19px)] leading-normal"
+    : n > 30 ? "text-[clamp(15.5px,2.05vh,20px)] leading-normal"
+    : "text-[clamp(17px,2.3vh,23px)] leading-relaxed";
   return (
-    <p className={`${small ? "text-[15px] leading-snug" : long ? "text-[clamp(15px,1.9vh,18px)] leading-normal" : "text-[clamp(17px,2.3vh,23px)] leading-relaxed"} font-medium`}>
+    <p className={`${size} font-medium`}>
       {words.map((w, i) => (
-        <motion.span key={i + w} ref={i === upto - 1 ? cur : undefined} className="mr-[.26em] inline-block rounded px-0.5 transition-colors duration-500"
+        <motion.span key={i + w} className="mr-[.26em] inline-block rounded px-0.5 transition-colors duration-500"
           style={{ color: i < upto ? NAVY : "#9AA9BB", background: i === upto - 1 ? "rgba(0,186,242,.14)" : "transparent" }}
           initial={{ opacity: 0, y: 6, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1], delay: Math.min(i, 30) * 0.018 }}>
           {w}
@@ -587,6 +591,9 @@ export function VoiceStage(props: {
   const mic = useSaathiLive((s) => s.mic);
   const out = useSaathiLive((s) => s.out);
   const [text, setText] = React.useState("");
+  const capWords = (props.meeraText || "").split(/\s+/).filter(Boolean).length;
+  // long answers: smaller orb so the whole answer fits without scrolling
+  const orbBox = capWords > 85 ? "min(30vh,72vw,330px)" : capWords > 55 ? "min(33vh,78vw,360px)" : capWords > 30 ? "min(34vh,82vw,400px)" : "min(40vh,86vw,440px)";
   const last = [...props.messages].reverse().find((m) => m.role === "saathi" && !m.pending);
   const cards = last?.cards?.length ? last.cards : null;
   const lat = React.useMemo(() => {
@@ -609,7 +616,7 @@ export function VoiceStage(props: {
 
           <div className="relative z-20 h-[3px] w-full" style={{ background: `linear-gradient(90deg, ${NAVY}, ${SKY})` }} />
           {/* header */}
-          <div className="relative z-10 flex items-center justify-between gap-3 border-b border-[#E2EAF3] bg-white/80 px-4 py-2.5 backdrop-blur-md">
+          <div className="relative z-40 flex items-center justify-between gap-3 border-b border-[#E2EAF3] bg-white/80 px-4 py-2.5 backdrop-blur-md">
             <div className="flex items-center gap-3">
               <button onClick={props.onClose} className="flex items-center gap-1 rounded-full border border-[#E2EAF3] bg-white px-3 py-1.5 text-[13px] font-semibold shadow-sm transition-colors hover:bg-[#F2F7FC]"><ChevronLeft className="size-4" />Back to desk</button>
               <div className="hidden leading-tight sm:block">
@@ -671,7 +678,7 @@ export function VoiceStage(props: {
                 </div>
               ) : (
                 <>
-                  <motion.div layoutId="meera-orb" transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} className="relative mt-[2vh] grid aspect-square shrink-0 place-items-center" style={{ width: "min(40vh,86vw,440px)", height: "min(40vh,86vw,440px)" }}>
+                  <motion.div layoutId="meera-orb" transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} className="relative mt-[1vh] grid aspect-square shrink-0 place-items-center transition-[width,height] duration-700" style={{ width: orbBox, height: orbBox }}>
                     {/* the canvas is far larger than this box and transparent, so the crown, rings and glow spread freely into the page */}
                     <div className="pointer-events-none absolute -inset-[34%]"><VoiceOrb state={state} level={Math.max(level, mic * 2.2, out * 2)} size={840} calm className="!h-full !w-full" /></div>
                     <button aria-label="Meera" className="absolute inset-[18%] cursor-pointer rounded-full" onClick={props.onOrb} />
@@ -683,7 +690,7 @@ export function VoiceStage(props: {
                     {thinking && <span className="flex gap-0.5">{[0, 1, 2].map((i) => <span key={i} className="size-1 rounded-full bg-current" style={{ animation: `pdot 1.4s ease-in-out ${i * 0.18}s infinite` }} />)}</span>}
                   </div>
                   <div className="mt-2 min-h-[22px]"><Heard text={props.heard} /></div>
-                  <div className={`mt-1 max-h-[24vh] min-h-[70px] w-full max-w-[760px] overflow-y-auto px-2 text-center ${thin}`} style={{ maskImage: "linear-gradient(180deg, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%)" }}>
+                  <div className="relative z-10 mt-1 min-h-[70px] w-full max-w-[860px] px-2 text-center">
                     <Caption key={capKey} text={props.meeraText || "Say hello. Talk over me any time, I'll stop and listen."} upto={props.meeraText ? props.upto : 999} />
                   </div>
                 </>
