@@ -278,6 +278,8 @@ def create_case(db: Session, user: UserRow, *, txn_id: Optional[str], category: 
     payload = case_schema(db, c).model_dump(mode="json")
     hub.publish("case.created", payload, user_id=user.id)
     hub.publish("metrics.changed", {"reason": "case.created", "case_id": cid})
+    from .events import feed
+    feed(f"New complaint {cid} · {CATEGORY_LABEL.get(category, 'Other')} · {user.name} via {channel}", "new", cid, user.name)
     return c, False
 
 
@@ -297,6 +299,9 @@ def escalate_case(db: Session, user: UserRow, c: CaseRow, reason: Optional[str],
 
 def _publish_case(db: Session, c: CaseRow) -> None:
     hub.publish("case.updated", case_schema(db, c).model_dump(mode="json"), user_id=c.user_id)
+    from .events import feed
+    tone = "bad" if c.status in {"escalated", "rejected"} else "ok" if c.status == "resolved" else "info"
+    feed(f"{c.id} · {c.status.replace('_', ' ')}" + (f" · with {c.assigned_to}" if c.assigned_to else ""), tone, c.id)
     hub.publish("metrics.changed", {"reason": "case.updated", "case_id": c.id})
 
 

@@ -69,3 +69,10 @@ def _put(q: asyncio.Queue, msg: dict) -> None:
 
 
 hub = EventHub()
+
+
+def feed(text: str, tone: str = "new", case_id: str | None = None, who: str | None = None) -> None:
+    """One line for the desks' live strip ("Live across all desks"): new complaints, freezes, escalations..."""
+    from .util import now_ist
+
+    hub.publish("feed", {"text": text[:180], "tone": tone, "case_id": case_id, "who": who, "at": now_ist().isoformat()})

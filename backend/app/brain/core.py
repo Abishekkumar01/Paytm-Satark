@@ -347,6 +347,9 @@ def h_scan(turn: Turn) -> BrainReply:
                  request_id=turn.request_id)
     turn.db.commit()
     turn.ai_used = turn.ai_used or res.ai_used
+    if res.verdict != "safe":
+        from ..events import feed
+        feed(f"Scam X-ray stopped a {(res.pattern or 'suspicious').lower()} message · {turn.user.name} by {turn.channel}", "warn")
     turn.ops.append(CardOp(card=ScanCard(result=res)))
     return _reply(turn, f"scan_{res.verdict}", sugg="safety", headline=res.headline,
                   pattern=(res.pattern or "several warning signs").lower() if res.pattern else "several warning signs")

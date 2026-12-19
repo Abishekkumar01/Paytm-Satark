@@ -665,6 +665,9 @@ def execute(turn, pa: dict[str, Any]) -> BrainReply:
         audit.record(db, actor=turn.user.id, action=f"staff.{act}", entity=entity, entity_id=eid,
                      details={k: v for k, v in pa.items() if k not in ("question",)}, request_id=turn.request_id)
         hub.publish("metrics.changed", {"reason": f"staff.{act}"})
+        from ..events import feed
+        feed(f"{turn.user.name.split()[0]}: " + say.replace("Done. ", "").split(". Shall")[0], "ok" if act != "reject" else "bad",
+             pa.get("case"), turn.user.name)
     except AppError as e:
         say = f"I could not do that: {e.message}"
         ops = [ConfirmOp(clear=True), ToastOp(title="Not changed", message=e.message, tone="warn")]

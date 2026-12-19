@@ -16,6 +16,7 @@ import { VoiceOrb, type OrbState } from "@/components/saathi/voice-orb";
 import { VizStage, type VizSpec } from "./viz-stage";
 import { DeskBoard } from "./desk-panels";
 import { Portal, chime, whoosh, type PortalTarget } from "./portal";
+import { LiveStrip, NoticeStack, useLive } from "./live";
 
 type VizOp = Extract<UiOp, { op: "viz" }>;
 const DASH: Record<string, { label: string; say: string; icon: typeof LayoutDashboard }[]> = {
@@ -96,6 +97,7 @@ export function DeskApp() {
   const [cascade, setCascade] = React.useState("");
   const [err, setErr] = React.useState<string | null>(null);
   const roleRef = React.useRef(role); roleRef.current = role;
+  const live = useLive();
 
   const me = roles.find((r) => r.key === role);
   const last = [...sa.messages].reverse().find((m) => m.role === "saathi" && !m.pending);
@@ -136,8 +138,11 @@ export function DeskApp() {
   }, [role, sa]);
   React.useEffect(() => {
     if (!me) return;
-    return subscribeEvents(me.user_id, (e) => { if (e.type !== "pong") load(); });
-  }, [me, load]);
+    return subscribeEvents(me.user_id, (e) => {
+      if (e.type === "feed") { live.push(e.payload as { text: string; tone?: string; case_id?: string }); return; }
+      if (e.type !== "pong") load();
+    });
+  }, [me, load, live.push]);
 
   const goRole = React.useCallback((k: string, byVoice = false) => {
     const r = roles.find((x) => x.key === k);
@@ -198,8 +203,11 @@ export function DeskApp() {
 
   return (
     <div className="flex h-dvh overflow-hidden text-slate-900">
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-0 transition-[background,opacity] duration-700"
+        style={{ opacity: sa.voiceLive ? 0.55 + Math.min(0.45, level * 3) : 0.35,
+          background: `radial-gradient(60% 50% at 58% 46%, ${os === "speaking" ? "rgba(16,185,129,.28)" : os === "thinking" ? "rgba(234,106,34,.22)" : os === "hearing" ? "rgba(34,211,238,.3)" : "rgba(20,184,166,.16)"}, transparent 70%)` }} />
       {/* ---------------- sidebar ---------------- */}
-      <aside className="hidden w-[272px] shrink-0 flex-col gap-3 p-3 lg:flex">
+      <aside className="relative hidden w-[272px] shrink-0 flex-col gap-3 p-3 lg:flex">
         <div className="flex items-center gap-2.5 px-2 pt-1">
           <span className="grid size-9 place-items-center rounded-full bg-[conic-gradient(from_0deg,#10b981,#0ea5e9,#14b8a6,#10b981)] p-[2px]"><span className="grid size-full place-items-center rounded-full bg-white text-[13px] font-extrabold text-emerald-700">S</span></span>
           <div><div className="text-[15px] font-extrabold leading-tight">Paytm Satark</div><div className="text-[11px] text-slate-500">Operations · Karnataka</div></div>
@@ -316,6 +324,7 @@ export function DeskApp() {
           </div>
           <div className="mt-1.5 flex justify-center"><Trace state={sa.voiceState} intent={last?.intent} /></div>
         </div>
+        <LiveStrip items={live.feed} onPick={(f) => f.case_id && ask(`Open ${f.case_id}`)} />
 
         {/* read-back bar: nothing changes without a yes */}
         <AnimatePresence>
@@ -379,6 +388,7 @@ export function DeskApp() {
         )}
       </AnimatePresence>
 
+      <NoticeStack notes={live.notes} onClose={live.close} onOpen={(n) => { live.close(n.id); if (n.case_id) ask(`Open ${n.case_id}`); }} />
       <Portal target={portal} />
     </div>
   );

@@ -27,6 +27,8 @@ def scan(body: ScanReq, user: UserRow = Depends(current_user), db: Session = Dep
     db.commit()
     if res.verdict != "safe":
         hub.publish("metrics.changed", {"reason": "scan.run", "verdict": res.verdict})
+        from ..events import feed
+        feed(f"Scam X-ray stopped a {res.pattern or 'suspicious'} message · {user.name}", "warn")
     return res
 
 

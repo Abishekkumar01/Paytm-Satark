@@ -60,6 +60,8 @@ def start(db: Session, user: UserRow, *, narrative: str, txn_id: Optional[str], 
                      int((now - when).total_seconds() // 60)), "ai_used": ai_used}, request_id=request_id)
     db.commit()
     hub.publish("metrics.changed", {"reason": "goldenhour.started", "case_id": case.id})
+    from .events import feed
+    feed(f"Golden Hour fraud report {case.id} · {user.name} · 1930 prompted", "bad", case.id, user.name)
     return _materialise(row)
 
 
