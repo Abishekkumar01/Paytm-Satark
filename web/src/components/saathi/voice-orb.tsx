@@ -82,8 +82,8 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
       smooth += (lv - smooth) * (lv > smooth ? 0.3 : 0.07);
       const active = state === "speaking" || state === "hearing" || state === "listening";
       for (let i = 0; i < 64; i++) {
-        const target = active ? smooth * (0.35 + 0.65 * Math.abs(Math.sin(i * 0.7 + t * (3 + (i % 5)))) ) * (1 - i / 90) : 0;
-        bands[i] = lerp(bands[i], target, 0.25);
+        const target = active ? smooth * (0.3 + 0.7 * Math.abs(Math.sin(i * 0.7 + t * (3 + (i % 5))) * Math.cos(i * 1.3 - t * (2 + (i % 3))))) * (1.15 - i / 110) : 0;
+        bands[i] = lerp(bands[i], target, 0.35);
       }
       const target = (calm ? CALM[state] : glow ? GLOWC[state] : PAL[state]) || PAL.listening;
       for (let j = 0; j < 2; j++) for (let k = 0; k < 3; k++) col[j][k] = lerp(col[j][k], target[j][k], 0.06);
@@ -96,7 +96,7 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
       ctx!.clearRect(0, 0, W, H);
       const dk = glow || calm ? (c: RGB): RGB => c : deep;
       // ambient glow (swells with the voice, flashes on a change of state)
-      const gl = ctx!.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * (2.1 + smooth * 0.9 + hov * 0.2 + wake * 0.6));
+      const gl = ctx!.createRadialGradient(cx, cy, R * 0.2, cx, cy, Math.min(W * 0.5, R * (2.1 + smooth * 0.9 + hov * 0.2 + wake * 0.6)));  // fades out inside the canvas: no square edge
       gl.addColorStop(0, rgba(col[0], (glow ? 0.34 : 0.22) + smooth * (calm ? 0.45 : 0.3) + hov * 0.05 + wake * 0.25 + (calm && state === "hearing" ? 0.1 : 0)));
       gl.addColorStop(0.5, rgba(col[1], 0.07 + smooth * 0.1));
       gl.addColorStop(1, glow ? "rgba(0,0,0,0)" : "rgba(255,255,255,0)");
@@ -139,15 +139,27 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
       core.addColorStop(0.35, rgba(col[0], (0.1 + smooth * 0.12) * 0.7));
       core.addColorStop(1, glow ? "rgba(0,0,0,0)" : "rgba(255,255,255,0)");
       ctx!.fillStyle = core; ctx!.beginPath(); ctx!.arc(cx, cy, R * 1.25, 0, 6.29); ctx!.fill();
-      // frequency halo
-      const r0 = R * (calm ? 1.34 : 1.42);
-      for (let i = 0; i < NB; i++) {
-        const ang = (i / NB) * 6.283 - 1.5708 + rotY * 0.15;
-        let v = bands[3 + ((((i < NB / 2 ? i : NB - i) * 1.2) | 0) % 60)] * (calm ? 1.5 : 1);
-        v = Math.max(v, state === "listening" || state === "muted" || state === "off" ? 0.03 + (Math.sin(t * 2 + i * 0.3) + 1) * 0.015 : state === "thinking" || state === "connecting" ? (Math.sin(t * 8 - i * 0.4) + 1) * 0.07 : 0.02);
+      // frequency halo: a dense crown of fine radial lines that never stops moving. At rest it ripples gently; with
+      // your voice or hers each line jumps with its own band, so the crown visibly vibrates and grows.
+      const NBH = calm && !small ? 200 : NB;
+      const r0 = R * (calm ? 1.1 : 1.42);
+      const idle = state === "listening" || state === "muted" || state === "off";
+      const think = state === "thinking" || state === "connecting";
+      for (let i = 0; i < NBH; i++) {
+        const ang = (i / NBH) * 6.283 - 1.5708 + rotY * 0.15;
+        const m = i < NBH / 2 ? i : NBH - i;
+        let v = bands[3 + (((m * 60) / (NBH / 2)) | 0) % 60] * (calm ? 1.9 : 1);
+        if (calm) {
+          // a living ripple under everything (three waves at different speeds), so the crown is never still
+          const rip = (Math.sin(i * 0.37 + t * 2.1) + Math.sin(i * 0.91 - t * 3.3) + Math.sin(i * 0.13 + t * 1.2)) / 6 + 0.5;
+          const floor = state === "muted" || state === "off" ? 0.05 + rip * 0.05 : idle ? 0.12 + rip * 0.16 : think ? 0.1 + ((Math.sin(t * 6 - i * 0.18) + 1) / 2) * 0.32 : 0.16 + rip * 0.18;
+          v = Math.max(v * (0.75 + rip * 0.5), floor);
+        } else {
+          v = Math.max(v, idle ? 0.03 + (Math.sin(t * 2 + i * 0.3) + 1) * 0.015 : think ? (Math.sin(t * 8 - i * 0.4) + 1) * 0.07 : 0.02);
+        }
         v = Math.min(1, v);
-        const len = R * (calm ? 0.05 + v * 1.05 : 0.04 + v * 0.55);
-        ctx!.strokeStyle = rgba(dk(i % 2 ? col[0] : col[1]), (calm ? 0.3 : 0.25) + v * 0.7); ctx!.lineWidth = (small ? 1.1 : calm ? 2.1 : 1.6) * dpr; ctx!.lineCap = "round";
+        const len = R * (calm ? 0.04 + v * 0.5 : 0.04 + v * 0.55);
+        ctx!.strokeStyle = rgba(dk(i % 2 ? col[0] : col[1]), (calm ? 0.28 : 0.25) + v * 0.68); ctx!.lineWidth = (small ? 1.1 : calm ? 1.35 : 1.6) * dpr; ctx!.lineCap = "round";
         ctx!.beginPath(); ctx!.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
         ctx!.lineTo(cx + Math.cos(ang) * (r0 + len), cy + Math.sin(ang) * (r0 + len)); ctx!.stroke();
       }

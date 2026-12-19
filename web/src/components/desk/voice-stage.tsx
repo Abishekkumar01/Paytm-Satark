@@ -423,10 +423,8 @@ export function VoiceStage(props: {
                 </div>
               ) : (
                 <>
-                  <div className="relative mt-1 grid place-items-center" style={{ width: "min(48vh,86vw,460px)", height: "min(48vh,86vw,460px)" }}>
-                    {/* the pearl disc the orb sits on */}
-                    <div className="pointer-events-none absolute inset-[14%] rounded-full" style={{ background: "radial-gradient(circle at 38% 32%, #ffffff 0%, #F3F9FE 55%, #E6F2FB 100%)", boxShadow: "0 30px 70px -30px rgba(0,46,110,.35), inset 0 1px 0 #fff" }} />
-                    <div className="absolute inset-0 cursor-pointer" onClick={props.onOrb}><VoiceOrb state={state} level={level} size={460} calm className="!h-full !w-full" /></div>
+                  <div className="relative mt-1 grid place-items-center" style={{ width: "min(52vh,90vw,500px)", height: "min(52vh,90vw,500px)" }}>
+                    <div className="absolute inset-0 cursor-pointer" onClick={props.onOrb}><VoiceOrb state={state} level={level} size={500} calm className="!h-full !w-full" /></div>
                     {props.voiceLive && <Meters />}
                   </div>
                   <div className="-mt-3 flex h-7 items-center gap-2 rounded-full border border-[#E2EAF3] bg-white/90 px-3 text-[11px] font-bold uppercase tracking-[0.16em] shadow-sm" style={{ color: "#0079B8" }}>
