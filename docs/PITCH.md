@@ -4,15 +4,15 @@
 
 ## The one-line idea
 
-A woman running a tiffin stall shouldn't need to know RBI circulars, scam patterns or EMI maths to be safe with money.
+A small shop owner running a tiffin stall shouldn't need to know RBI circulars, scam patterns or EMI maths to be safe with money.
 **Satark knows them for her, shows its working, and talks with her in her language. She can even interrupt it.**
 
 ## Who we built for
 
 **Anjali Verma, 38, Anjali Tiffin Centre, Jayanagar, Bengaluru.** She takes about 40 QR payments a day, and her income
-swings week to week. She speaks Kannada and Hindi. She has never heard of "TAT". Women-led enterprises face the
-largest formal credit gap of any group (SIDBI–CRISIL 2025, via YourStory). Women's borrowing is growing fastest
-(NITI Aayog × TransUnion CIBIL, *From Borrowers to Builders*).
+swings week to week. She speaks Kannada and Hindi. She has never heard of "TAT". She is one example of our segment: micro-merchants of any gender who take QR
+payments, have irregular income and thin credit files. (Women-led enterprises face the largest formal credit gap,
+SIDBI–CRISIL 2025, via YourStory, so they gain the most, but nothing in the app is limited to them.)
 
 ## The gaps (researched, not assumed)
 

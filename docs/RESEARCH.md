@@ -2,7 +2,7 @@
 
 Who we build for:
 - **Client:** Paytm.
-- **Primary users:** women micro-merchants, e.g. Anjali, who runs a tiffin centre in Bengaluru.
+- **Primary users:** micro-merchants (any gender), e.g. Anjali, who runs a tiffin centre in Bengaluru.
 - **Secondary users:** Paytm's grievance, risk, field and zonal teams who serve her.
 
 Tags: [V] means I read it on the primary page; [R] means it is reported or secondary. Verify [R] items before putting them on a slide.
@@ -53,7 +53,8 @@ Tags: [V] means I read it on the primary page; [R] means it is reported or secon
   - customers bounced between the app, the bank and the merchant;
   - English-first support.
 
-## 4. Women micro-merchants
+## 4. Micro-merchants: context on women-led businesses
+The segment is all micro-merchants. These figures show where the gap is widest:
 - 18% of women's bank accounts are inactive, against 11% for men (Global Findex 2025) [R].
 - 25% of women micro-entrepreneurs borrow a phone for their business (GSMA) [R].
 - NPCI "UPI for Her" puts the addressable market at about 200M women [R].
@@ -67,7 +68,7 @@ Tags: [V] means I read it on the primary page; [R] means it is reported or secon
 |---|---|---|
 | Trust | Trust is invisible; tickets close with no deadline; customers don't know their RBI rights | **Trust Receipt** (RBI clock + compensation owed + next escalation step)<br>**Golden Hour** fraud flow with 1930<br>**Scam X-ray**<br>**fake-screenshot check**<br>**live ops ladder**, so a complaint never goes quiet |
 | Conversations, not screens | No voice servicing; English-first chatbots | **Meera** full-duplex voice plus ChatGPT-style chat in English and Kannada, interruptible:<br>- raise and track complaints<br>- settlement and refund status<br>- afford and safe-to-spend<br>- loans and insurance questions<br>- staff can work their whole queue by voice |
-| Underserved: women entrepreneurs | No women-specific bundle; shared phones; small loans | One bundle across **payments** (health, failed payments), **savings** (goal from daily sales), **credit** (cash-flow check, plain-words EMI), **insurance** (ask your policy); trusted contact |
+| Underserved: micro-merchants | No single bundle for small shops; shared phones; small loans | One bundle across **payments** (health, failed payments), **savings** (goal from daily sales), **credit** (cash-flow check, plain-words EMI), **insurance** (ask your policy); trusted contact |
 
 Ranked by judge impact:
 1. Trust Receipt
@@ -85,11 +86,11 @@ Ranked by judge impact:
 | Role | Who | Example questions |
 |---|---|---|
 | Merchant | Anjali Verma | "Did ₹500 from Ramesh really come?", "Someone just took money from me", "Can I afford a ₹8,000 fridge?" |
-| L1 Customer Support Associate | Rohit Sharma | "Read my queue, most urgent first", "Escalate BH-1040 to L2" |
-| L2 Customer Resolution Officer | Priya Nair | "Show tickets past the promise and the compensation they cost" |
-| Principal Nodal Officer | Neha Kulkarni | "How many cases are past day 20 and at risk of going to the RBI Ombudsman?" |
-| Risk & Fraud Analyst | Arjun Mehta | "Show high-risk alerts targeting women merchants", "Freeze the top alert" |
-| Field Sales Team Lead | Sunil Yadav | "Which Soundboxes on my beat are offline?" |
-| Zonal Head, Karnataka | Vikram Hegde | "Show me fraud and grievances across Bengaluru and the whole of Karnataka" |
+| L1 Customer Care Officer | Rohit Sharma | "Read my queue, most urgent first", "Escalate BH-1040 to L2" |
+| L2 Grievance Redressal Officer | Priya Nair | "Show tickets past the promise and the compensation they cost" |
+| L3 Nodal Officer | Neha Kulkarni | "How many cases are past day 20 and at risk of going to the RBI Ombudsman?" |
+| Fraud Prevention Officer | Arjun Mehta | "Show high-risk alerts targeting small merchants", "Freeze the top alert" |
+| Field Officer | Sunil Yadav | "Which Soundboxes on my beat are offline?" |
+| Chief Secretary | Vikram Hegde | "Show me fraud and grievances across Bengaluru and the whole of Karnataka" |
 
 People and operating numbers come from the seeded data set.

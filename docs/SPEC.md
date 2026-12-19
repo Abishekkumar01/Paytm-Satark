@@ -1,7 +1,7 @@
 # Paytm Satark — the single source of truth (contract for every builder)
 
 **Paytm Satark** (सतर्क, "alert / aware"; tagline "Aware. Assured. Always.") is built for Paytm's *Cross-Cutting Plays*. It is a trust-first, conversational
-money companion for **women micro-merchants** (tiffin stalls, tailors, kirana, beauty parlours) who take QR payments.
+money companion for **micro-merchants** (tiffin stalls, tailors, kirana, beauty parlours, any small shop) who take QR payments.
 The voice assistant inside it is called **Meera**. It runs on a seeded data set and uses no Paytm logo.
 
 Primary persona: **Anjali Verma**, 38, runs *Anjali Tiffin Centre* in Jayanagar, Bengaluru. Speaks Kannada and Hindi and
@@ -18,7 +18,7 @@ some English. Her income comes from about 30 to 50 small QR payments a day, and 
 | | Users can't tell why a message or collect request is a scam | **Scam X-Ray**: paste or forward an SMS, a UPI collect request or a link. Each red flag is highlighted inline with a plain-language reason, and a verdict says what was and was not checked. |
 | | AI advice is unexplained | **Trust Receipt** on every recommendation or action, with five parts: observed → recommend → why → risks → next steps, plus *verified* vs *not verified*. |
 | Conversations, not screens | Many screens and English jargon; chatbots answer but don't *do* | **Meera**: full-duplex voice (talk any time, interrupt any time) plus chat in en/hi/kn. It completes journeys (raise a complaint with a read-back and a "yes", check payments, plan stock purchases), and **the voice drives the screen** (`ui` ops). |
-| Underserved segment | Women-led enterprises have the largest formal credit gap; income is irregular; payments, credit, insurance and savings live in separate silos | **One bundle**: Safe-to-Spend (pending money is never counted), Galla smart savings (a % of every QR sale, adapted to good and bad days, with a probabilistic goal ETA), EMI Safety Check (stress-tested on her leanest month), Ask-the-Policy insurance Q&A with cited clauses. |
+| Underserved segment | Micro-merchants have thin credit files and irregular income; payments, credit, insurance and savings live in separate silos | **One bundle**: Safe-to-Spend (pending money is never counted), Galla smart savings (a % of every QR sale, adapted to good and bad days, with a probabilistic goal ETA), EMI Safety Check (stress-tested on her leanest month), Ask-the-Policy insurance Q&A with cited clauses. |
 
 AI is used **only** where it adds value:
 1. understanding free speech/text in 3 languages → one intent from a closed list;
