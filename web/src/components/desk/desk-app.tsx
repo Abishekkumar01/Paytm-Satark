@@ -223,7 +223,7 @@ export function DeskApp() {
   // follow-ups on the stage: Meera's own suggestions first, then this desk's questions, then its dashboards
   const stageChips = React.useMemo(() => {
     const seen = new Set<string>(), out: string[] = [];
-    for (const c of [...chips, ...(ov?.asks || []), ...(lang === "kn" ? [] : (DASH[role] || []).map((d) => d.say))]) { const k = c.trim().toLowerCase(); if (c && !seen.has(k)) { seen.add(k); out.push(c); } }
+    for (const c of [...chips, ...(ov?.asks || []), ...(lang === "kn" ? [] : (DASH[role] || []).map((d) => d.say))]) { const k = c.trim().toLowerCase(); if (c && !/[\u0C80-\u0CFF]/.test(c) && !seen.has(k)) { seen.add(k); out.push(c); } }
     return out.slice(0, 8);
   }, [chips, ov, role, lang]);
 

@@ -314,5 +314,5 @@ def merchant_board(db: Session, user: UserRow) -> dict[str, Any]:
         "week": week,
         "failed_count": len(failed),
         "goal": {"name": g.name, "saved": g.saved, "target": g.target} if g else None,
-        "asks": MERCHANT_ASKS_KN if lang == "kn" else MERCHANT_ASKS,
+        "asks": MERCHANT_ASKS,  # desks are English only
     }
