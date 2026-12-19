@@ -68,6 +68,12 @@ def detect_switch(text: str, current: str) -> Optional[str]:
     return k if k in ROLES else None
 
 
+def greet_reply(turn, key: str) -> BrainReply:
+    """'Hi Meera' on any desk: Meera opens with what this desk can ask and do."""
+    r = ROLES[key]
+    return _r(turn.st, turn.lang, "greet", r.greeting, chips=list(r.asks))
+
+
 def switch_reply(turn, key: str) -> BrainReply:
     r = ROLES[key]
     st = turn.st
@@ -614,8 +620,15 @@ def h_write(turn, role: str, intent: str) -> BrainReply:
                       chips=[f"Mark visit done for {x['shop']}" for x in b[:2]])
         return _ask(turn, intent, f"Mark today's visit done at {m['shop']}? Shall I?", {"merchant": m["id"], "shop": m["shop"]})
     if intent == "broadcast":
-        msg = re.sub(r"^.*?\b(saying|that|:)\s*", "", t, count=1, flags=re.I) if re.search(r"\b(saying|that|:)", t) else \
-            "Please clear cases past the promise before 6 pm today."
+        about = re.search(r"\babout (the )?(.{4,120})$", t, re.I)
+        if re.search(r"\b(saying|that|:)", t):
+            msg = re.sub(r"^.*?\b(saying|that|:)\s*", "", t, count=1, flags=re.I)
+        elif about:
+            msg = f"Alert: {about.group(2).rstrip('.?!')}. Warn merchants and do not share any OTP or PIN."
+        else:  # never invent the message: ask what to send
+            return _r(turn.st, turn.lang, intent, "What should the message say? For example: send a broadcast saying "
+                      "fake KYC calls are rising in Belagavi, do not share any OTP.", kind="clarification",
+                      chips=["Send a broadcast to all teams about the KYC scam"])
         return _ask(turn, intent, f"Send this to all teams: \"{msg}\"? Shall I?", {"message": msg[:200]})
     # case actions
     views = all_case_views(turn.db)

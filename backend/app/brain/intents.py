@@ -122,7 +122,7 @@ RULES: list[tuple[str, re.Pattern]] = [
                                    r"\b(not|nahi|nahin) (received|reached|pahuncha|mila)\b.{0,20}\b(supplier|shop|dukaan|seller|balaji)",
                                    r"\b(my )?rights\b", r"\bcompensation\b", r"\brefund (kab|when)\b", r"\bwhen will i get (it|my money) back\b",
                                    r"\bstuck\b", r"कट गया|कट गए|फ़ेल|फेल|ಕಡಿತ|ವಿಫಲ")),
-    ("money.afford", _rx(r"\bcan i (afford|buy|spend|purchase|get)\b", r"\bafford\b", r"\b(kharid|khareed|le)\s*(sakti|sakta|sakte)\b",
+    ("money.afford", _rx(r"\bcan i (afford|buy|spend|purchase|get)\b", r"\b(can|should) i (pay|give|send|clear)\b.{0,40}\b\d", r"\bafford\b", r"\b(kharid|khareed|le)\s*(sakti|sakta|sakte)\b",
                          r"\b(kollabahuda|kollabahudu|tagobahuda|togobahuda|kharchu maadabahuda)\b", r"खरीद सकती|ಕೊಳ್ಳಬಹುದೇ")),
     ("money.safe_to_spend", _rx(r"\bsafe to spend\b", r"\bsafely spend\b", r"\bhow much can i (safely )?(spend|use)\b", r"\bkitna kharch\b", r"\beshtu kharchu\b",
                                 r"\bspendable\b", r"कितना खर्च|ಎಷ್ಟು ಖರ್ಚು", r"\bbalance\b", r"\bkitne paise (hain|bache)\b")),

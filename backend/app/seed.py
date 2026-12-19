@@ -381,3 +381,62 @@ def _seed_audit(db: Session, now: datetime, rng: random.Random) -> None:
         verdict = rng.choice(["danger", "danger", "caution", "safe"])
         db.add(AuditRow(id=make_id("AUD", ts), ts=ts, request_id=None, actor=rng.choice(actors), action="scan.run",
                         entity="scan", entity_id=make_id("SCN", ts), details={"verdict": verdict, "seeded": True}))
+
+
+# ------------------------------------------------------------------ keep the merchant's sales current
+_TOP_HOURLY = {7: 4, 8: 12, 9: 13, 10: 7, 11: 5, 12: 11, 13: 12, 14: 6, 15: 3, 16: 3, 17: 4, 18: 5, 19: 4, 20: 2}
+
+
+def top_up_sales(db: Session, now: Optional[datetime] = None, user: str = "u_lakshmi") -> int:
+    """Fill the shop's QR sales from the last recorded sale up to now, so 'earned today' and the 7-day chart
+    never sit at zero because the data was laid down on an earlier day. Same daily pattern as the seed;
+    never edits or deletes anything; safe to call repeatedly. Returns the number of sales added."""
+    from sqlalchemy import func as _f, select as _s
+
+    now = now or now_ist()
+    if not db.get(UserRow, user):
+        return 0
+    last = db.scalar(_s(_f.max(TxnRow.created_at)).where(TxnRow.user_id == user, TxnRow.direction == "in",
+                                                         TxnRow.category == "Sales"))
+    if last is None:
+        return 0
+    if last.tzinfo is None:
+        last = last.replace(tzinfo=IST)
+    last = last.astimezone(IST)
+    rng = random.Random(int(now.timestamp()) // 60)
+    end = now - timedelta(minutes=1)
+    total_w = sum(_TOP_HOURLY.values())
+    added = 0
+
+    def _add(at: datetime) -> None:
+        nonlocal added
+        cp = "Walk-in customer" if rng.random() < 0.4 else rng.choice(REGULARS)
+        tid = f"TXN-{rng.randint(300000, 999999)}"
+        while db.get(TxnRow, tid):
+            tid = f"TXN-{rng.randint(300000, 999999)}"
+        db.add(TxnRow(id=tid, user_id=user, direction="in", amount=_sale_amount(rng, 1.0), counterparty=cp,
+                      counterparty_vpa_masked=mask_vpa(f"{''.join(ch for ch in cp.lower() if ch.isalnum())[:12]}@{rng.choice(HANDLES)}"),
+                      status="success", debited=False, rail="UPI-QR", category="Sales", created_at=at,
+                      utr=str(rng.randint(10 ** 11, 10 ** 12 - 1))))
+        added += 1
+
+    d = last.date()
+    while d <= now.date():
+        per_day = rng.randint(30, 46) if d.weekday() != 6 else rng.randint(18, 28)
+        for h, w in _TOP_HOURLY.items():
+            for _ in range(round(per_day * w / total_w)):
+                at = _at(d, h, rng.randint(0, 59))
+                if last < at < end:
+                    _add(at)
+        d += timedelta(days=1)
+    # just after midnight the day has no sales yet: a few late orders so today is never a bare zero
+    today0 = _at(now.date(), 0)
+    have_today = db.scalar(_s(_f.count()).select_from(TxnRow).where(
+        TxnRow.user_id == user, TxnRow.direction == "in", TxnRow.category == "Sales", TxnRow.created_at >= today0)) or 0
+    if have_today + added == 0 or (now.hour < 7 and have_today < 4):
+        span = max(60, int((end - today0).total_seconds()))
+        for _ in range(4 - min(have_today, 4)):
+            _add(today0 + timedelta(seconds=rng.randint(30, span)))
+    if added:
+        db.commit()
+    return added

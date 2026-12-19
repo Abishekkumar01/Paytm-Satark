@@ -202,7 +202,12 @@ def test_brain_failed_rights_then_case_flow_and_dedupe(fresh):
     assert "₹" not in r["say"] and len(r["say"].split()) <= 45 and "rupees" in r["say"]
     sid = r["data"]["session_id"]
 
-    r = chat(fresh, "raise a complaint", sid)
+    r = chat(fresh, "raise a complaint", sid)  # no details: Meera asks which payment, never picks one
+    assert r["kind"] == "clarification" and r["data"]["intent"] == "case.create"
+    assert r["data"]["suggestions"][0].startswith("₹2,000 to Sri Balaji")
+    assert not any(o["op"] == "card" and o["card"]["type"] == "confirm" for o in _ops(r))
+
+    r = chat(fresh, "the 2000 to Sri Balaji", sid)
     assert r["kind"] == "clarification" and r["options"] == ["yes", "no"]
     assert any(o["op"] == "card" and o["card"]["type"] == "confirm" for o in _ops(r))
     assert fresh.get("/api/cases").json()[0]["id"] == "BH-1038"  # nothing created before the yes
@@ -274,3 +279,20 @@ def test_voice_turn_exact_bridge_body(fresh):
     body["typed"] = False
     body["question"] = body["said"] = "what is safe to spend"
     assert fresh.post("/api/voice_turn", json=body).json()["data"]["intent"] == "money.safe_to_spend"
+
+
+def test_golden_hour_by_chat_reads_back_before_filing(fresh):
+    before = len(fresh.get("/api/cases").json())
+    r = chat(fresh, "I was cheated, someone took 3000 rupees from my account 10 minutes ago")
+    assert r["kind"] == "clarification" and r["options"] == ["yes", "no"] and "1930" in r["say"]
+    assert len(fresh.get("/api/cases").json()) == before  # nothing filed before the yes
+    r = chat(fresh, "yes", r["data"]["session_id"])
+    assert len(fresh.get("/api/cases").json()) == before + 1
+
+
+def test_bare_complaint_asks_which_payment(fresh):
+    r = chat(fresh, "I want to file a complaint")
+    assert r["kind"] == "clarification" and "Which payment" in r["display"]
+    assert not any(o["op"] == "card" and o["card"]["type"] == "confirm" for o in _ops(r))
+    r = chat(fresh, "Something else", r["data"]["session_id"])
+    assert r["kind"] == "clarification"

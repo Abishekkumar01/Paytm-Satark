@@ -111,8 +111,8 @@ KN: dict[str, tuple[str, str]] = {
         "ಇನ್ನೂ ಆಗಲ್ಲ. {d_by} ಒಳಗೆ {purpose} ಗೆ ಸುಮಾರು {m_short} ಕಮ್ಮಿ ಆಗುತ್ತೆ. ಕೆಲವು options screen ಮೇಲೆ ಇವೆ.",
         "Innu aagalla. {d_by} olage {purpose} ge sumaaru {m_short} kammi aagutte. Kelavu options screen mele ive."),
     "afford_ask": (
-        "ಎಷ್ಟು ಖರ್ಚು ಮಾಡ್ಬೇಕು, ಯಾವುದಕ್ಕೆ? ಉದಾಹರಣೆಗೆ, fridge ಗೆ ₹8,000.",
-        "Eshtu kharchu maadbeku, yaavudakke? Udaaharanege, fridge ge eight thousand rupees."),
+        "ಎಷ್ಟು ಖರ್ಚು ಮಾಡ್ಬೇಕು, ಯಾವುದಕ್ಕೆ? ಉದಾಹರಣೆಗೆ, ಸಪ್ಲೈಯರ್‌ಗೆ ₹8,000.",
+        "Eshtu kharchu maadbeku, yaavudakke? Udaaharanege, supplier ge eight thousand rupees."),
     "savings_status": (
         "{goal} ಗೆ {m_target} ಅಲ್ಲಿ {m_saved} ಉಳಿಸಿದೀರಾ. ಹೀಗೇ ಹೋದ್ರೆ ಸುಮಾರು {weeks} ವಾರದಲ್ಲಿ ಮುಟ್ತೀರಾ.",
         "{goal} ge {m_target} alli {m_saved} ulisidiraa. Heege hodre sumaaru {weeks} vaaradalli muttiraa."),
@@ -201,7 +201,7 @@ SUGG_KN = {
     "rights": ["complaint ಹಾಕಿ", "ದುಡ್ಡು ಯಾವಾಗ ವಾಪಸ್ ಬರುತ್ತೆ?", "ಎಷ್ಟು ಖರ್ಚು ಮಾಡ್ಬಹುದು?"],
     "confirm": ["ಹೌದು", "ಬೇಡ"],
     "case": ["ನನ್ನ complaint ಏನಾಯ್ತು?", "fail ಆದ payment ಇದೆಯಾ?", "ಎಷ್ಟು ಖರ್ಚು ಮಾಡ್ಬಹುದು?"],
-    "money": ["fridge ಗೆ ₹8,000 ಖರ್ಚು ಮಾಡ್ಬಹುದಾ?", "ನನ್ನ ಉಳಿತಾಯ ಹೇಗಿದೆ?", "ಈ ವಾರ ಎಷ್ಟು ಬಂತು?"],
+    "money": ["ಸಪ್ಲೈಯರ್‌ಗೆ ₹8,000 ಕೊಡಬಹುದಾ?", "ನನ್ನ ಉಳಿತಾಯ ಹೇಗಿದೆ?", "ಈ ವಾರ ಎಷ್ಟು ಬಂತು?"],
     "safety": ["ನನಗೆ ಮೋಸ ಆಯ್ತು", "ಈ message ಮೋಸನಾ?", "PIN ಯಾಕೆ ಹೇಳ್ಬಾರ್ದು?"],
     "savings": ["ಪ್ರತಿ ಮಾರಾಟದಲ್ಲಿ 10% ಉಳಿಸಿ", "ವಾರಕ್ಕೆ ₹500 ಉಳಿಸಿ", "ಈಗ ₹3,000 ಖರ್ಚು ಮಾಡ್ಬಹುದಾ?"],
     "credit": ["12 ತಿಂಗಳಿಗೆ ₹25,000 loan", "ಎಷ್ಟು ಖರ್ಚು ಮಾಡ್ಬಹುದು?", "ಅಂಗಡಿ insurance ಅಲ್ಲಿ ಬೆಂಕಿ cover ಆಗುತ್ತಾ?"],

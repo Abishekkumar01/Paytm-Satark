@@ -89,7 +89,30 @@ def ensure_staff() -> None:
 async def lifespan(_: FastAPI):
     config.LOG_DIR.mkdir(parents=True, exist_ok=True)
     ensure_seeded()
+    _top_up(force=True)
     yield
+
+
+_top_lock = threading.Lock()
+_top_last = [0.0]
+
+
+def _top_up(force: bool = False) -> None:
+    """Keep the shop's sales current (see seed.top_up_sales); at most every five minutes."""
+    import time as _time
+    if not force and _time.monotonic() - _top_last[0] < 300:
+        return
+    if not _top_lock.acquire(blocking=False):
+        return
+    try:
+        _top_last[0] = _time.monotonic()
+        from .seed import top_up_sales
+        with SessionLocal() as db:
+            top_up_sales(db)
+    except Exception:  # noqa: BLE001 - never block a request on this
+        pass
+    finally:
+        _top_lock.release()
 
 
 app = FastAPI(title=f"{config.APP_NAME} API", version=config.VERSION, lifespan=lifespan,
@@ -111,6 +134,7 @@ app.add_middleware(
 async def request_id_mw(request: Request, call_next):
     rid = make_id("REQ")
     request.state.request_id = rid
+    await asyncio.to_thread(_top_up)  # returns at once unless five minutes have passed
     response = await call_next(request)
     response.headers["X-Request-Id"] = rid
     return response

@@ -60,7 +60,7 @@ const en = {
   new_goal_title: "New savings goal",
   new_goal_desc: "We'll start with 5% of every sale. You can change it any time.",
   goal_name: "What are you saving for?",
-  goal_name_ph: "e.g. Mixer grinder",
+  goal_name_ph: "e.g. Festival stock",
   goal_target: "Target amount (₹)",
   goal_emoji: "Pick an icon",
   create: "Create goal",

@@ -8,7 +8,7 @@
 // Everything moves slowly and crossfades: no blinking, no snapping, no fast spinners.
 import * as React from "react";
 import { AnimatePresence, motion, animate } from "motion/react";
-import { Activity, ArrowUp, AudioLines, Brain, Check, ChevronLeft, ChevronRight, Clock3, Ear, Landmark, MessageSquareWarning, Mic, MicOff, ReceiptIndianRupee, ShieldAlert, Square, Store, Target, TrendingUp, Volume2, VolumeX, Wallet, X, Zap, type LucideIcon } from "lucide-react";
+import { Activity, ArrowUp, AudioLines, Brain, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, Ear, Landmark, MessageSquareWarning, Mic, MicOff, ReceiptIndianRupee, ShieldAlert, Square, Store, Target, TrendingUp, Volume2, VolumeX, Wallet, X, Zap, type LucideIcon } from "lucide-react";
 import NumberFlow from "@number-flow/react";
 import type { StaffOverview, StaffRole } from "@/lib/api";
 import type { SaathiMessage } from "@/components/saathi/saathi-provider";
@@ -16,6 +16,7 @@ import { useSaathiLive } from "@/components/saathi/saathi-provider";
 import { VoiceOrb, type OrbState } from "@/components/saathi/voice-orb";
 import { SaathiCardView } from "@/components/saathi/saathi-cards";
 import { VizStage, type VizSpec } from "./viz-stage";
+import { RoleMark } from "@/components/ui/role-mark";
 
 const NAVY = "#002E6E";
 const SKY = "#00BAF2";
@@ -72,6 +73,59 @@ function Backdrop({ state }: { state: OrbState }) {
         style={{ background: "radial-gradient(circle, rgba(0,186,242,.16), rgba(0,120,200,.06) 40%, transparent 64%)", opacity: "max(0, calc((var(--lvl) - .5) * 2))", transform: "translate(-50%,-50%)" }} />
       <div className="absolute inset-0" style={{ backgroundImage: "radial-gradient(rgba(0,46,110,.08) 1px, transparent 1.2px)", backgroundSize: "22px 22px", maskImage: "radial-gradient(ellipse at 50% 40%, #000 15%, transparent 70%)" }} />
       <style>{`@keyframes pw1{to{transform:translate(10vw,8vh)}}@keyframes pw2{to{transform:translate(-8vw,-6vh)}}@keyframes pdot{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}@keyframes pbreathe{0%,100%{box-shadow:0 0 0 0 rgba(0,186,242,.35)}50%{box-shadow:0 0 0 6px rgba(0,186,242,0)}}`}</style>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ desk switcher (click, or just say "switch to …") */
+function DeskSwitcher({ me, roles, onRole }: { me?: StaffRole; roles: StaffRole[]; onRole?: (key: string) => void }) {
+  const [open, setOpen] = React.useState(false);
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    const off = (e: PointerEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); } };
+    window.addEventListener("pointerdown", off); window.addEventListener("keydown", esc, true);
+    return () => { window.removeEventListener("pointerdown", off); window.removeEventListener("keydown", esc, true); };
+  }, [open]);
+  const name = (r: StaffRole) => (r.key === "merchant" ? "Merchant" : r.title.split(",")[0]);
+  return (
+    <div ref={ref} className="relative">
+      <button onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open}
+        className={`flex items-center gap-2 rounded-full border bg-white py-1 pl-1 pr-2.5 text-left shadow-sm transition-colors hover:bg-[#F2F7FC] ${open ? "border-[#00BAF2]/60 ring-2 ring-[#00BAF2]/15" : "border-[#E2EAF3]"}`}>
+        {me && <RoleMark role={me.key} size={26} active />}
+        <span className="leading-tight">
+          <span className="block text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#6B7F99]">Desk</span>
+          <span className="block text-[12.5px] font-bold text-[#002E6E]">{me ? (me.key === "merchant" ? "Merchant · Rekha Tiffin Centre" : name(me)) : "…"}</span>
+        </span>
+        <ChevronDown className={`size-4 text-[#6B7F99] transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }} transition={{ duration: 0.18 }}
+            role="listbox" className="absolute left-0 top-[calc(100%+8px)] z-50 w-[330px] rounded-2xl border border-[#E2EAF3] bg-white/95 p-1.5 shadow-[0_24px_60px_-20px_rgba(0,46,110,.35)] backdrop-blur-xl">
+            <div className="px-2.5 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#6B7F99]">Switch desk</div>
+            {roles.map((r) => {
+              const on = r.key === me?.key;
+              return (
+                <button key={r.key} role="option" aria-selected={on} onClick={() => { setOpen(false); if (!on) onRole?.(r.key); }}
+                  className={`flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors ${on ? "bg-[#E6F6FD]" : "hover:bg-[#F2F7FC]"}`}>
+                  <RoleMark role={r.key} size={30} active={on} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-semibold text-[#002E6E]">{name(r)}</span>
+                    <span className="block truncate text-[11px] text-[#6B7F99]">{r.key === "merchant" ? "Rekha Tiffin Centre" : r.scope}</span>
+                  </span>
+                  <span className="rounded-md bg-[#F2F7FC] px-1.5 py-0.5 text-[10px] font-bold text-[#3D5272]">{r.level}</span>
+                  {on && <Check className="size-4 text-[#0A7FC0]" />}
+                </button>
+              );
+            })}
+            <div className="mt-1 border-t border-[#E2EAF3] px-2.5 pb-1 pt-2 text-[11.5px] text-[#5B7090]">
+              Or just say: <span className="font-semibold text-[#002E6E]">&ldquo;Switch to Nodal Officer&rdquo;</span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -207,10 +261,14 @@ function Meters() {
 /* ------------------------------------------------------------------ captions: spoken words in navy, the current one marked */
 function Caption({ text, upto, small }: { text: string; upto: number; small?: boolean }) {
   const words = text.split(/\s+/).filter(Boolean);
+  const cur = React.useRef<HTMLSpanElement | null>(null);
+  // long answers: keep the word being spoken in view inside the caption box (never push into the waveform)
+  React.useEffect(() => { cur.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [upto]);
+  const long = words.length > 45;
   return (
-    <p className={`${small ? "text-[15px] leading-snug" : "text-[clamp(17px,2.3vh,23px)] leading-relaxed"} font-medium`}>
+    <p className={`${small ? "text-[15px] leading-snug" : long ? "text-[clamp(15px,1.9vh,18px)] leading-normal" : "text-[clamp(17px,2.3vh,23px)] leading-relaxed"} font-medium`}>
       {words.map((w, i) => (
-        <motion.span key={i + w} className="mr-[.26em] inline-block rounded px-0.5 transition-colors duration-500"
+        <motion.span key={i + w} ref={i === upto - 1 ? cur : undefined} className="mr-[.26em] inline-block rounded px-0.5 transition-colors duration-500"
           style={{ color: i < upto ? NAVY : "#9AA9BB", background: i === upto - 1 ? "rgba(0,186,242,.14)" : "transparent" }}
           initial={{ opacity: 0, y: 6, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1], delay: Math.min(i, 30) * 0.018 }}>
           {w}
@@ -521,6 +579,7 @@ export function VoiceStage(props: {
   chips: string[]; intent?: string; onAsk: (q: string) => void;
   lang: string; onLang: (l: "en" | "kn") => void; onStopSpeaking: () => void; onMic: () => void;
   showTrace?: boolean; showLang?: boolean;
+  roles?: StaffRole[]; onRole?: (key: string) => void;
 }) {
   const { open, viz } = props;
   const state = useSteady(props.state);
@@ -555,8 +614,8 @@ export function VoiceStage(props: {
               <button onClick={props.onClose} className="flex items-center gap-1 rounded-full border border-[#E2EAF3] bg-white px-3 py-1.5 text-[13px] font-semibold shadow-sm transition-colors hover:bg-[#F2F7FC]"><ChevronLeft className="size-4" />Back to desk</button>
               <div className="hidden leading-tight sm:block">
                 <div className="text-[15px] font-extrabold tracking-tight">Meera <span className="font-semibold" style={{ color: SKY }}>· Paytm Satark</span></div>
-                <div className="text-[11px] text-[#6B7F99]">{props.me ? (props.me.key === "merchant" ? "Merchant · Rekha Tiffin Centre" : props.me.title) : ""}</div>
               </div>
+              <DeskSwitcher me={props.me} roles={props.roles || []} onRole={props.onRole} />
             </div>
             <span className={`flex items-center gap-2 rounded-full border px-3 py-1 text-[12px] font-bold ${props.voiceLive ? "border-[#00BAF2]/40 bg-[#E6F6FD] text-[#004A80]" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
               <span className="size-2 rounded-full" style={{ background: props.voiceLive ? SKY : "#F2A93B", animation: props.voiceLive ? "pbreathe 2.4s ease-in-out infinite" : undefined }} />
@@ -624,7 +683,7 @@ export function VoiceStage(props: {
                     {thinking && <span className="flex gap-0.5">{[0, 1, 2].map((i) => <span key={i} className="size-1 rounded-full bg-current" style={{ animation: `pdot 1.4s ease-in-out ${i * 0.18}s infinite` }} />)}</span>}
                   </div>
                   <div className="mt-2 min-h-[22px]"><Heard text={props.heard} /></div>
-                  <div className="mt-1 min-h-[70px] w-full max-w-[720px] text-center">
+                  <div className={`mt-1 max-h-[24vh] min-h-[70px] w-full max-w-[760px] overflow-y-auto px-2 text-center ${thin}`} style={{ maskImage: "linear-gradient(180deg, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%)" }}>
                     <Caption key={capKey} text={props.meeraText || "Say hello. Talk over me any time, I'll stop and listen."} upto={props.meeraText ? props.upto : 999} />
                   </div>
                 </>

@@ -40,7 +40,7 @@ from ..services import (OPEN_STATUSES, case_schema, create_case, finance_summary
 from ..textnum import parse_amount, parse_percent, parse_tenure_months
 from ..util import inr, make_id, mask_text, now_ist
 from .intents import INTENTS, YES, classify, detect_lang, screen_for, target_lang
-from .staff import detect_switch, handle_staff, switch_reply
+from .staff import detect_switch, greet_reply, handle_staff, switch_reply
 from ..roles import role_for_user
 from ..i18n_kn import FOLLOW_KN, LINES_KN
 
@@ -258,15 +258,44 @@ def _category_for(t: Optional[TxnRow], text: str) -> str:
     return "other"
 
 
+def _has_payment_detail(turn: Turn) -> bool:
+    """Did she name the payment (amount, person, or transaction id)?"""
+    return bool(re.search(r"\bTXN-\d{4,6}\b", turn.text, re.I) or parse_amount(turn.text)
+                or _match_name(turn.text, user_txns(turn.db, turn.user.id)))
+
+
+def _ask_which_payment(turn: Turn) -> BrainReply:
+    """'I want to raise a complaint' with no details: ask which payment; never pick one for her."""
+    txns = user_txns(turn.db, turn.user.id)
+    # payments worth a complaint: money debited but failed, or money owed to her still pending (never a scam request)
+    problems = [x for x in txns if not x.risk and ((x.direction == "out" and x.status in {"failed", "pending"} and x.debited)
+                                                    or (x.direction == "in" and x.status == "pending"))]
+    problems.sort(key=lambda x: (x.direction != "out", -aware(x.created_at).timestamp()))
+    focus = turn.db.get(TxnRow, turn.st.focus_txn) if turn.st.focus_txn else None
+    if focus:  # the payment we were just talking about goes first, but she still chooses
+        problems = [focus] + [x for x in problems if x.id != focus.id]
+    cands = problems[:3]
+    turn.st.pending_action = {"type": "await_case_text"}
+    label = lambda x: f"{inr(x.amount)} {'to' if x.direction == 'out' else 'from'} {x.counterparty}"  # noqa: E731
+    when = lambda x: f"{aware(x.created_at):%d %b}"  # noqa: E731
+    state = lambda x: "failed" if x.status == "failed" else "still pending"  # noqa: E731
+    if cands:
+        opts = "Recent problem payments: " + "; ".join(f"{label(x)} on {when(x)}, {state(x)}" for x in cands) + \
+               ". Or tell me what happened."
+    else:
+        opts = "Or just tell me what happened."
+    rep = _reply(turn, "case_which", kind="clarification", sugg="case", opts=opts, opts_say=opts.replace("₹", "rupees "))
+    rep.data.suggestions = [f"{label(x)} on {when(x)}" for x in cands] + ["Something else"]
+    return rep
+
+
 def h_case_create(turn: Turn) -> BrainReply:
-    t = _find_txn(turn, failed_only=True)
-    if not t and turn.st.focus_txn:
-        t = turn.db.get(TxnRow, turn.st.focus_txn)
-    if not t and not parse_amount(turn.text):
-        # most recent failed-and-debited payment without an open case is the obvious candidate
-        txns = [x for x in user_txns(turn.db, turn.user.id) if x.direction == "out" and x.debited and x.status == "failed"]
-        if txns:
-            t = max(txns, key=lambda x: aware(x.created_at))
+    detail = _has_payment_detail(turn)
+    t = _find_txn(turn, failed_only=True) if detail else None
+    if not detail and len(re.sub(r"\b(i|want|would|like|to|raise|file|lodge|register|make|open|a|an|the|new|complaint|case|"
+                                  r"please|can|you|could|help|me|meera|complain|about|it|one|my)\b", " ",
+                                  turn.text, flags=re.I).split()) < 3:
+        return _ask_which_payment(turn)
     if t:
         cat = _category_for(t, turn.text)
         desc = turn.text if len(turn.text.split()) > 4 else \
@@ -309,6 +338,8 @@ def h_confirm(turn: Turn, yes: bool) -> BrainReply:
                               f"but the money was debited.")
     if pa["type"] == "case.create":
         return _do_create_case(turn, pa)
+    if pa["type"] == "gh.start":
+        return _do_golden_hour(turn, pa.get("narrative") or "")
     if pa["type"] == "savings.change":
         g = turn.db.get(GoalRow, pa["goal_id"])
         g.mode, g.value = pa["mode"], pa["value"]
@@ -367,7 +398,20 @@ def h_scan(turn: Turn) -> BrainReply:
 
 
 def h_golden_hour(turn: Turn) -> BrainReply:
-    g = gh_service.start(turn.db, turn.user, narrative=turn.text, txn_id=None, fraud_at=None, channel=turn.channel,
+    """Fraud just happened: tell her to call 1930 at once, then read back and wait for her yes before filing."""
+    turn.st.pending_action = {"type": "gh.start", "narrative": turn.text.strip()}
+    turn.ops.append(CardOp(card=ConfirmCard(title="Raise an urgent fraud complaint?",
+                                            lines=["Call 1930 now: it is free and open all day", "Priority: urgent (golden hour)",
+                                                   f"Your words: “{turn.text.strip()[:140]}”"],
+                                            confirm_text={"hi": "हाँ, दर्ज करो", "kn": "ಹೌದು, ದಾಖಲಿಸಿ"}.get(turn.lang, "Yes, raise it"),
+                                            cancel_text={"hi": "नहीं", "kn": "ಬೇಡ"}.get(turn.lang, "No"))))
+    return _reply(turn, "gh_readback", kind="clarification", options=["yes", "no"], sugg="confirm",
+                  desc=turn.text.strip()[:140])
+
+
+def _do_golden_hour(turn: Turn, narrative: str) -> BrainReply:
+    turn.st.pending_action = None
+    g = gh_service.start(turn.db, turn.user, narrative=narrative, txn_id=None, fraud_at=None, channel=turn.channel,
                          request_id=turn.request_id)
     turn.ai_used = turn.ai_used or g.ai_used
     turn.st.focus_case = g.case_id
@@ -580,8 +624,11 @@ def h_failed_rights_for(turn: Turn, t: TxnRow) -> BrainReply:
 
 
 def _pending_text_case(turn: Turn) -> BrainReply:
+    if re.match(r"^\W*(something else|other|another|none of (these|them)|different)\b", turn.text, re.I):
+        turn.st.pending_action = {"type": "await_case_text"}
+        return _reply(turn, "case_ask_what", kind="clarification", sugg="case")
     turn.st.pending_action = None
-    t = _find_txn(turn, failed_only=True)
+    t = _find_txn(turn, failed_only=True) if _has_payment_detail(turn) else None
     return _case_readback(turn, t, _category_for(t, turn.text), turn.text.strip())
 
 
@@ -715,7 +762,7 @@ def _free_answer(turn: Turn, context: str = "") -> Optional[BrainReply]:
     if not out:
         return None
     turn.ai_used = True
-    chips = (["Yes, please", "No, thanks", _SAFE] if out.rstrip().endswith("?") and not re.search(r"tell me|what is the|which|how much is", out, re.I) else ["Can I afford 8000 for a fridge?", _SAFE, "Check a message for scam"])
+    chips = (["Yes, please", "No, thanks", _SAFE] if out.rstrip().endswith("?") and not re.search(r"tell me|what is the|which|how much is", out, re.I) else ["Any failed payments?", _SAFE, "Check a message for scam"])
     return BrainReply(
         say=clean_say(out, max_words=guard.MAX_REPLY_WORDS), display=out, kind="smalltalk", options=[],
         ui=UiOps(ops=turn.ops) if turn.ops else None,
@@ -727,18 +774,20 @@ def _free_answer(turn: Turn, context: str = "") -> Optional[BrainReply]:
 # Every answer ends with a warm, relevant follow-up question (the conversation never dead-ends).
 # Every answer ends with a useful follow-up question, shown with tappable answers (chips).
 # "yes" = what to run if she says yes; "yes_say"/"no_say" = what Meera says back directly.
+_HELLO = re.compile(r"^\W*(hi+|hello+|hey+|hai|hiya|namaste|namaskara|good (morning|afternoon|evening))\b[\s,.!]*"
+                    r"(there\s*)?(meera|mira|mera|meerah)?[\s,.!?]*$", re.I)
 _SAFE = "How much can I safely spend today?"
 _FOLLOW: dict[str, dict[str, Any]] = {
-    "money.today": {"q": "Shall I tell you how much you can safely spend this evening?", "yes": _SAFE,
-                    "chips": ["Yes, tell me", "How much did I earn this week?", "Can I afford 3000 for a mixer?"]},
+    "money.today": {"q": "Shall I check whether any payment failed or is still pending?", "yes": "Any failed payments?",
+                    "chips": ["Yes, check", "How much did I earn this week?", "What is the status of my complaint?"]},
     "money.week": {"q": "Shall I tell you how much you can safely spend today?", "yes": _SAFE,
                    "chips": ["Yes, tell me", "Any failed payments?", "How is my savings goal?"]},
-    "money.safe_to_spend": {"q": "Planning a bigger purchase? Tell me what and how much, and I will check.",
-                            "chips": ["Can I afford 8000 for a fridge?", "Can I afford 3000 for a mixer?", "How is my savings goal?"]},
+    "money.safe_to_spend": {"q": "Have a big payment coming up, like stock or rent? Tell me the amount and I will check it.",
+                            "chips": ["Can I pay my supplier 8000 rupees this week?", "Can I take a loan of 20000 for 12 months?", "How is my savings goal?"]},
     "money.afford": {"q": "Shall I show you your savings goal?", "yes": "How is my savings goal?",
                      "chips": ["Yes, show my goal", "How much can I safely spend today?"]},
     "savings.status": {"q": "Shall I check how much you can safely spend today?", "yes": _SAFE,
-                       "chips": ["Yes, please", "Can I afford 8000 for a fridge?"]},
+                       "chips": ["Yes, please", "Can I pay my supplier 8000 rupees this week?"]},
     "trust.golden_hour": {"q": "Have you called 1930 yet?",
                           "yes_say": "Well done, Rekha ji. Keep your complaint number ready. I will update you here as soon as the bank responds.",
                           "no_say": "Please call 1930 right now. It is free and open all day. Tell them your complaint number, and they can try to freeze the money.",
@@ -877,7 +926,9 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
     role = role_for_user(user.id)
     staff_fu = role == "merchant" and st.followup and st.followup.get("switch")
     sw = None if staff_fu else detect_switch(text, role)
-    if sw:  # asking for the desk you are already on repeats its greeting (what you can ask here)
+    if _HELLO.match(text or "") and not st.pending_action:
+        reply = greet_reply(turn, role)
+    elif sw:  # asking for the desk you are already on repeats its greeting (what you can ask here)
         reply = switch_reply(turn, sw)
     elif role != "merchant":
         reply = handle_staff(turn, role)
@@ -943,7 +994,9 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
                               data=BrainData(intent="followup", lang=turn_lang, session_id=sid, ai_used=False,
                                              turn_id=make_id("TRN"), suggestions=suggestions("default", turn_lang),
                                              display=disp_txt, focus_txn_id=st.focus_txn, focus_case_id=st.focus_case))
-    if intent == "unknown" and st.pending_action and st.pending_action.get("type") == "await_case_text":
+    if st.pending_action and st.pending_action.get("type") == "await_case_text" and \
+            (intent in {"unknown", "case.create", "payments.failed_rights", "payments.status", "payments.verify"}
+             or _has_payment_detail(turn) or re.match(r"^\W*(something else|other|another)\b", text, re.I)):
         intent = "case.create"
         turn.intent = intent
         reply = _pending_text_case(turn)

@@ -27,9 +27,9 @@ export const saathiDict: Dict<SaathiKey> = {
     interrupt_hint: "You can interrupt me any time",
     s_failed: "My payment failed",
     s_scam: "Is this a scam?",
-    s_afford: "Can I afford stock?",
+    s_afford: "Can I pay my supplier?",
     s_today: "Today's earnings",
-    s_stove: "Saving for the stove",
+    s_stove: "My savings goal",
     s_insurance: "Insurance question",
     placeholder: "Ask Meera…",
     placeholder_voice: "Type while we talk…",
@@ -303,8 +303,8 @@ export const saathiDict: Dict<SaathiKey> = {
 export const SUGGESTIONS: { key: SaathiKey; query: string; icon: "failed" | "scam" | "afford" | "today" | "stove" | "insurance" }[] = [
   { key: "s_failed", query: "My 2000 rupee payment to Sri Balaji failed. What are my rights?", icon: "failed" },
   { key: "s_scam", query: "Check this message: Dear customer your KYC is expiring. Enter UPI PIN to receive refund of Rs 4999 from PAYTM-KYC-HELPDESK", icon: "scam" },
-  { key: "s_afford", query: "Can I afford 3000 rupees of stock by Friday?", icon: "afford" },
+  { key: "s_afford", query: "Can I pay my supplier 3000 rupees for stock by Friday?", icon: "afford" },
   { key: "s_today", query: "How much did I earn today?", icon: "today" },
-  { key: "s_stove", query: "How is my saving for the gas stove going?", icon: "stove" },
+  { key: "s_stove", query: "How is my savings goal?", icon: "stove" },
   { key: "s_insurance", query: "Does my shop insurance cover theft of stock?", icon: "insurance" },
 ];
