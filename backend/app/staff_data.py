@@ -1,8 +1,8 @@
-"""Read models for the operations desks (synthetic, deterministic).
+"""Read models for the operations desks (deterministic).
 
 Complaints come from the real `cases` table, so a complaint Anjali raises by voice shows up on the
 L1 queue a second later. Regional scale, fraud alerts and the field beat are generated from a fixed
-seed so the demo tells the same story every time.
+seed so the desks tell the same story every time.
 
 Grievance ladder modelled (public sources, see docs/research):
   L1 support: first reply 2 h, resolve in 2 business days
@@ -97,7 +97,7 @@ def all_case_views(db: Session) -> list[dict[str, Any]]:
     return out
 
 
-# ------------------------------------------------------------------ regional scale (synthetic, fixed seed)
+# ------------------------------------------------------------------ regional scale (fixed seed)
 DISTRICTS = [  # (code, district, hex col, hex row, weight) - a hex cartogram of Karnataka, north at the top
     ("BDR", "Bidar", 3, 0, 4), ("VJP", "Vijayapura", 2, 1, 5), ("KLB", "Kalaburagi", 3, 1, 7), ("YDG", "Yadgir", 4, 1, 3),
     ("BGM", "Belagavi", 0, 2, 10), ("BGK", "Bagalkot", 1, 2, 5), ("KPL", "Koppal", 2, 2, 4), ("RCR", "Raichur", 3, 2, 5),
@@ -148,7 +148,7 @@ def region(now: Optional[datetime] = None) -> dict[str, Any]:
             "comp_paid_month": rng.randint(31, 58) * 100}
 
 
-# ------------------------------------------------------------------ fraud alerts (synthetic)
+# ------------------------------------------------------------------ fraud alerts
 _ALERT_SPECS = [
     ("AL-1", "Collect-request burst", "refundhelp.desk@ybl", "Fake refund collect requests to 23 merchants in 40 min",
      "Pune", 96, 48200, "collect_fraud"),
@@ -177,7 +177,7 @@ def alerts() -> list[dict[str, Any]]:
     return out
 
 
-# ------------------------------------------------------------------ field beat (synthetic)
+# ------------------------------------------------------------------ field beat
 _BEAT = [
     ("M-1001", "Anjali Tiffin Centre", "Anjali Verma", "Jayanagar", "online", 2, True, 0),
     ("M-1002", "Farida Tailoring", "Farida Begum", "Shivajinagar", "offline", 9, True, 0),

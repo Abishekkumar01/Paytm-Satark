@@ -1,4 +1,4 @@
-# Paytm Satark: one-click demo runner (used by "Paytm Satark - START.bat").
+# Paytm Satark: one-click launcher (used by "Paytm Satark - START.bat").
 #  1. starts everything (API, voice, web) with a fresh public link
 #  2. copies the link to the clipboard and opens it in the browser
 #  3. keeps the laptop awake and restarts the API / web if they ever stop
@@ -7,7 +7,7 @@ param([switch]$NoWait)
 $ErrorActionPreference = 'Continue'
 $Root = Split-Path -Parent $PSScriptRoot
 $Logs = Join-Path $Root 'logs'
-try { Start-Transcript -Path (Join-Path $Logs 'demo.log') -Force | Out-Null } catch { }
+try { Start-Transcript -Path (Join-Path $Logs 'launch.log') -Force | Out-Null } catch { }
 try { $Host.UI.RawUI.WindowTitle = 'Paytm Satark - running (press Q to stop)' } catch { }
 
 function Line($t, $c = 'Gray') { Write-Host $t -ForegroundColor $c }
@@ -15,7 +15,7 @@ function Up($url) { try { (Invoke-WebRequest -UseBasicParsing -TimeoutSec 4 $url
 
 Line ''
 Line '  ==============================================' Cyan
-Line '     PAYTM SATARK  -  starting your demo...' Cyan
+Line '     PAYTM SATARK  -  starting up...' Cyan
 Line '  ==============================================' Cyan
 Line ''
 if (-not (Test-Connection -ComputerName 10.48.242.4 -Count 1 -Quiet -ErrorAction SilentlyContinue)) {
@@ -34,7 +34,7 @@ try { Set-Clipboard -Value $link } catch { }
 
 Line ''
 Line '  ==============================================================' Green
-Line '   READY.  Your demo link (already copied - just paste it):' Green
+Line '   READY.  Your link (already copied - just paste it):' Green
 Line ''
 Line ('     ' + $link) White
 Line ''
@@ -42,13 +42,13 @@ Line '   On this laptop:  http://localhost:3100/app' Green
 Line '   Support desk:    http://localhost:3100/console' Green
 Line '  ==============================================================' Green
 Line ''
-if ($link -like 'http://localhost*') { Line '  (Public link could not be created - check the internet. Local demo works.)' Yellow }
+if ($link -like 'http://localhost*') { Line '  (Public link could not be created - check the internet. The local app works.)' Yellow }
 Start-Process $link
 if ($NoWait) { try { Stop-Transcript | Out-Null } catch { }; return }
 
 # keep the laptop awake while this window is open, and heal the API / web if they stop
 Add-Type -Namespace Satark -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'
-Line '  Keep this window open during the demo. Press Q to stop everything.' DarkGray
+Line '  Keep this window open while you present. Press Q to stop everything.' DarkGray
 $last = Get-Date
 while ($true) {
   [void][Satark.Power]::SetThreadExecutionState([uint32]'0x80000003')   # continuous | system | display awake

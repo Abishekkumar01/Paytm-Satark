@@ -2,7 +2,6 @@
 
 *Aware. Assured. Always.* This is the FastAPI backend for **Paytm Satark**, a trust-first, conversational money companion for women micro-merchants. Its voice/chat assistant is called **Vani**.
 
-> Concept demo · synthetic data · not an official Paytm product.
 
 The contract is `../docs/SPEC.md`. Every route and JSON shape there is implemented, and `app/schemas.py` mirrors it. New fields may be added there, but existing ones are never renamed or removed.
 
@@ -16,7 +15,7 @@ uv pip install --python .venv/Scripts/python.exe -r requirements.txt
 ```
 
 - On the first start, the app creates `bharosa.db` (SQLite) and seeds it deterministically.
-- `POST /api/demo/reset` reseeds everything.
+- `POST /api/data/reset` reseeds everything.
 - OpenAPI docs are at http://127.0.0.1:8020/docs.
 
 | Env var | Default | Meaning |

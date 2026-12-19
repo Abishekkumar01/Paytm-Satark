@@ -1,10 +1,9 @@
 # Paytm Satark — Aware. Assured. Always.
 
 A trust-first, conversational money companion for women micro-merchants, built for Paytm's **Cross-Cutting Plays**
-(Trust as a Product Feature · Conversations, Not Screens · The Underserved Segment). Concept demo, synthetic data,
-not an official Paytm product.
+(Trust as a Product Feature · Conversations, Not Screens · The Underserved Segment).
 
-- **Why it exists, the features and the demo script:** [docs/PITCH.md](docs/PITCH.md)
+- **Why it exists, the features and the walkthrough:** [docs/PITCH.md](docs/PITCH.md)
 - **The full contract (API, types, design system):** [docs/SPEC.md](docs/SPEC.md)
 - **Development log:** [docs/DEV_LOG.md](docs/DEV_LOG.md) records every prompt, decision and change.
 
@@ -12,7 +11,7 @@ not an official Paytm product.
 
 **Easiest: double-click `Paytm Satark - START.bat`** (also on the Desktop). In ~1 minute it starts everything, makes a
 public link, waits until the link really works, copies it to the clipboard and opens it. Keep that window open during
-the demo: it keeps the laptop awake and restarts the API / web by itself if they stop. Press **Q** in it (or
+the app: it keeps the laptop awake and restarts the API / web by itself if they stop. Press **Q** in it (or
 double-click `Paytm Satark - STOP.bat`) to stop everything. Connect FortiClient VPN first for live voice.
 
 Manual commands:
@@ -34,14 +33,14 @@ public API/voice URLs from `logs/public-urls.json` at runtime (`/runtime-config`
 
 | What | URL |
 |---|---|
-| Customer app (phone-first; open DevTools device mode, or use a phone on the same machine) | http://localhost:3100 → Enter demo |
+| Customer app (phone-first; open DevTools device mode, or use a phone on the same machine) | http://localhost:3100 → Get started |
 | Trust Desk (support console) | http://localhost:3100/console |
 | Audit & error log viewer (search by `ERR-` / `AUD-` / `REQ-` id) | http://localhost:3100/console/audit |
 | API health | http://localhost:8020/api/health |
 | Voice bridge health | http://localhost:8200/health |
 
 Port 3000 is used by another app on this machine, so Satark's web app runs on **3100**.
-Reset the demo at any time with **Me → Refresh my data** or `POST /api/demo/reset`.
+Reset the data at any time with **Me → Refresh my data** or `POST /api/data/reset`.
 
 ## Architecture
 
@@ -87,6 +86,6 @@ shows that id in its toasts and error cards. To find one, search for it:
   captions and cards follow the chosen language (en/hi/kn). Chat works fully in all three languages.
 - **Live voice needs the office VPN** (FortiClient, gateway `10.48.242.4`). Without it, chat and every screen work,
   and the voice orb reports that it can't connect.
-- **Data is synthetic, and the rules are illustrative.** The RBI TAT and Ombudsman rules are encoded from the 2019
+- **Data is seeded, and the rules need legal sign-off.** The RBI TAT and Ombudsman rules are encoded from the 2019
   circular and the 2021 scheme, and must be checked against current RBI directions before any real use. Credit and
   insurance products are illustrative: no eligibility decisions and no offers.

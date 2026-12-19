@@ -8,7 +8,7 @@ const OUT = path.resolve(import.meta.dirname, "../../qa");
 const ok = []; const check = (n, c, note = "") => { ok.push(c); console.log(`${c ? "PASS" : "FAIL"}  ${n}${note ? "   [" + note + "]" : ""}`); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-await fetch(API + "/demo/reset", { method: "POST" });
+await fetch(API + "/data/reset", { method: "POST" });
 const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });
 const page = await browser.newPage();
 await page.setViewport({ width: 1440, height: 900 });

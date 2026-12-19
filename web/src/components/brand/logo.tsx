@@ -1,5 +1,5 @@
 // Paytm Satark brand mark: a shield holding an open eye whose pupil is a check: "aware" + "safe". Drawn in SVG; no
-// Paytm logo is used (concept demo).
+// Paytm logo is used (brand mark).
 import * as React from "react";
 import { cn } from "@/lib/format";
 

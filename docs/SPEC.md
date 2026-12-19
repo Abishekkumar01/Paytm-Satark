@@ -1,11 +1,10 @@
 # Paytm Satark — the single source of truth (contract for every builder)
 
-**Paytm Satark** (सतर्क, "alert / aware"; tagline "Aware. Assured. Always.") is a concept for Paytm's *Cross-Cutting Plays* hackathon. It is a trust-first, conversational
+**Paytm Satark** (सतर्क, "alert / aware"; tagline "Aware. Assured. Always.") is built for Paytm's *Cross-Cutting Plays*. It is a trust-first, conversational
 money companion for **women micro-merchants** (tiffin stalls, tailors, kirana, beauty parlours) who take QR payments.
-The voice assistant inside it is called **Meera**. The demo uses **synthetic data only**. Label it "Concept demo ·
-synthetic data · not an official Paytm product" in the footer/settings, and use no Paytm logo.
+The voice assistant inside it is called **Meera**. It runs on a seeded data set and uses no Paytm logo.
 
-Demo persona: **Anjali Verma**, 38, runs *Anjali Tiffin Centre* in Jayanagar, Bengaluru. Speaks Kannada and Hindi and
+Primary persona: **Anjali Verma**, 38, runs *Anjali Tiffin Centre* in Jayanagar, Bengaluru. Speaks Kannada and Hindi and
 some English. Her income comes from about 30 to 50 small QR payments a day, and it is irregular.
 
 > Product name: **Paytm Satark** everywhere in UI and docs (code constant APP_NAME). The folder is still named `bharosa` for now; do not rename paths.
@@ -64,7 +63,7 @@ otherwise 403.
 - Every state-changing action and every chat/voice turn is appended to `backend/logs/audit.jsonl`:
   `{"id":"AUD-...","ts":"ISO8601","request_id","actor","action","entity","entity_id","details":{...}}`.
   Actions: `chat.turn`, `voice.turn`, `case.created`, `case.updated`, `case.escalated`, `scan.run`, `goldenhour.started`,
-  `afford.checked`, `credit.checked`, `savings.goal.created`, `savings.goal.updated`, `policy.asked`, `demo.reset`,
+  `afford.checked`, `credit.checked`, `savings.goal.created`, `savings.goal.updated`, `policy.asked`, `data.reset`,
   `client.error`.
 - The same audit events also go to the DB table `audit_events` so the UI can list them.
 
@@ -214,7 +213,7 @@ interface BrainReply {                      // returned by /api/chat AND (as the
 | GET `/insurance/products` | | `InsuranceProduct[]` |
 | POST `/insurance/ask` | `{product_id, question, lang?}` | `PolicyAnswer` |
 | POST `/trust/scan` | `{text, kind?: "sms"|"upi_request"|"link"|"call_script"}` | `ScanResult` |
-| GET `/trust/samples` | | `{id,label,kind,text}[]` (4 sample scam/safe messages for the demo) |
+| GET `/trust/samples` | | `{id,label,kind,text}[]` (4 sample scam/safe messages ) |
 | POST `/trust/golden-hour` | `{narrative, txn_id?, fraud_at?}` | `GoldenHour` (also creates a p1 fraud `Case`) |
 | PATCH `/trust/golden-hour/{id}/steps/{step_id}` | `{done}` | `GoldenHour` |
 | GET `/cases` | `?status=` | `Case[]` (own cases) |
@@ -231,7 +230,7 @@ interface BrainReply {                      // returned by /api/chat AND (as the
 | POST `/chat` | `{message, lang?, session_id?}` | `BrainReply` |
 | POST `/voice_turn` | the bridge body `{question, said, typed, session, history}` | `{say, kind, options, ui, data}` where `ui` = `{ops}` and `data` includes `display`, `intent`, `lang` |
 | POST `/voice/session` | `{bridge_session, lang}` | `{ok}`. This maps a voice session to a language and user so that `display` is localised |
-| POST `/demo/reset` | | `{ok}` (reseeds everything, deterministic) |
+| POST `/data/reset` | | `{ok}` (reseeds everything, deterministic) |
 | WS `/ws/events?user=<id>` | | server pushes `{type: "case.created"|"case.updated"|"txn.updated"|"metrics.changed", payload}`. Customers only receive their own events; agents receive all |
 
 ## 7. The brain (closed intent list, rules first, LLM fallback)
@@ -258,14 +257,14 @@ then create on "yes"), `case.status`, `trust.scan` (text after "check this messa
   and an EMI of ₹1,850 on the 10th.
 - Balance: compute it so that `balance` = **₹6,200**, with commitments in the next 7 days (gas ₹1,100 + savings sweep
   ₹900) and safe-to-spend = **₹4,200**.
-- Key demo transactions (ids fixed):
+- Key transactions (ids fixed):
   - `TXN-24081`: OUT ₹2,000 to Sri Balaji Provisions, **failed, debited = true**, created 2 days ago 10:12 IST →
     T+1 rule breached, so compensation is accrued (≥ ₹100).
   - `TXN-24090`: IN ₹1,500 from Anand Caterers, **pending**, created today 09:30 (excluded from safe-to-spend).
   - `TXN-24095`: IN collect request ₹4,999 from "PAYTM-KYC-HELPDESK" with note "Enter UPI PIN to receive refund", risk danger.
   - `TXN-24070`: OUT ₹750 to Ramesh Kumar, **failed, debited = false** (no rights clock needed: money never left).
 - Existing case `BH-1038` (resolved, a previous refund), so the list isn't empty. Farida gets one open case `BH-1040`.
-  The agent queue also gets 6 synthetic cases from other synthetic customers (varied categories/ages; one breached).
+  The agent queue also gets 6 cases from other customers (varied categories/ages; one breached).
 - Goal: "Second gas stove + tawa" 🍳, target ₹12,000, saved ₹3,400, mode percent 5.
 - Credit offers (3 illustrative, lender names generic: "Partner NBFC A", "Partner Bank B", "Partner SFB C"; APR 18–30%).
 - Insurance (3 illustrative products: Shop Suraksha (fire/theft of stock), Swasthya Micro (health ₹2 lakh), Kamai

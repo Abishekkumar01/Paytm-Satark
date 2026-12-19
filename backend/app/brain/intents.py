@@ -25,7 +25,9 @@ _KN_WORDS = re.compile(r"\b(nanna|nange|hana|duddu|eshtu|yaavaga|illa|ide|aagide
                        r"helu|heli|ivattu|indu|ninne|dooru|mosa|kodi|banthu|bandilla|houdu|howdu|sari|"
                        r"gottilla|uLitaaya|ulitaaya|saala|vaara|tingalu|kaLuhisi|aaytu|aaythu|aaitu|bandide|bandideya|barlilla|baralilla|"
                        r"haaki|haakbeku|kodbeku|enaaytu|yaavaaga|vaapas|nimma|naale|kalsidru|kalisidru|maadbeku|maadi|nodi|"
-                       r"torsi|thorsi|innondsala|beku|swalpa|hegide|vyaapaara|kharchu|eshtu|bantu|banta|baddi|aaspatre)\b", re.I)
+                       r"torsi|thorsi|innondsala|beku|swalpa|hegide|vyaapaara|kharchu|eshtu|bantu|banta|baddi|aaspatre|"
+                       r"dudu|aitu|aithu|lilla|estu|esthu|ivathu|banthu|moosa|yaro|yaaro|tagondru|thagondru|nanage|nange|nan|"
+                       r"bagge|neevu|yaaru|kodbeku|kod|beku|kalsidru|madi|maadla|heltira|bandila)\b", re.I)
 
 
 def detect_lang(text: str) -> Optional[str]:
@@ -56,20 +58,22 @@ NO = _rx(r"^\s*(no|nope|nah|nahi|nahin|na|cancel|stop|don'?t|mat|illa|ila|beda|b
 # Order matters: a fraud that already happened beats a scam check; "cut / account inda hoytu" means a failed payment.
 _A = r"(?:aa|a)"
 KN_RULES: list[tuple[str, re.Pattern]] = [
+    ("identity", _rx(r"\bneevu yaa?ru\b", r"\bnivu yaru\b", r"ನೀವು ಯಾರು")),
     ("repeat", _rx(r"\binn?ond ?sa?la\b.{0,10}\b(heli|helti|helthira|heltira)\b", r"\bmat(t)?h?e heli\b", r"\ben(u)? ?andri\b",
                    r"\bartha aag?(a)?lilla\b", r"\bswalpa nidh?aana\b", r"\b(say (that|it) again|repeat (that|it)|once more|come again|pardon)\b",
                    r"ಇನ್ನೊಂದ್ಸಲ ಹೇಳಿ|ಮತ್ತೆ ಹೇಳಿ|ಏನಂದ್ರಿ|ಅರ್ಥ ಆಗ್ಲಿಲ್ಲ")),
-    ("trust.golden_hour", _rx(r"\bmos(a|aa) ?(aa?y?i?th?u|aagide|hode|hogide|hoythu|hoytu|maadidru|aayitu)\b",
+    ("trust.golden_hour", _rx(r"\bmo+s(a|aa) ?(aa?y?i?th?u|aagide|hode|hogide|hoythu|hoytu|maadidru|aayitu)\b",
+                              r"\b(hana|dudd?u)\b.{0,15}\b(tagondru|thagondru|tegedru|kaddru|kadidru)\b",
                               r"\b(otp|pin)\b.{0,12}\b(helbitte|helbittu|heLbitte|haakbitte|hakbitte|kottbitte|kottidini|helidini|haakidini)\b",
                               r"\byaa?ro\b.{0,15}\b(tagondru|thagondru|tegedru|kaddru)\b", r"\baccount\b.{0,10}\bkh?aali\b",
                               r"\bdudd?u\b.{0,10}\b(hoy?i?th?u|hogide)\b(?!.{0,20}\b(cut|kat|fail|debit))",
                               r"ಮೋಸ ಆಯ್ತು|ಮೋಸ ಹೋದೆ|ಮೋಸ ಹೋಗಿದೆ|ದುಡ್ಡು ಹೋಯ್ತು|ಹೇಳ್ಬಿಟ್ಟೆ|ಹಾಕ್ಬಿಟ್ಟೆ|ನನಗೆ ಮೋಸ")),
-    ("payments.failed_rights", _rx(r"\b(cut|kat|katt?)\s?(aa?y?i?th?u|agide|aagide)\b", r"\baccount ?inda\b.{0,10}\bho(y|i)th?u\b",
+    ("payments.failed_rights", _rx(r"\b(cut|kat|katt?)\s?(aa?y?i?th?u|agide|aagide)\b", r"\bbar ?l+i+l+a\b", r"\baccount ?inda\b.{0,10}\bho(y|i)th?u\b",
                                    r"\bfail(u)? ?(aa?y?i?th?u|aagide)\b", r"\b(vaapas|vapas|waapas|refund)\b.{0,15}\b(yaa?vaa?ga|yavaga)\b",
                                    r"\bdudd?u\b.{0,10}\bbar(a)?lill?a\b", r"\bpending anta\b",
                                    r"ಕಟ್ ಆಯ್ತು|ಕಟ್ ಆಗಿದೆ|fail ಆದ|fail ಆಯ್ತು|ವಾಪಸ್ ಯಾವಾಗ|ದುಡ್ಡು ಬರ್ಲಿಲ್ಲ")),
-    ("case.create", _rx(r"\bcomplain(t)?\b.{0,12}\b(kod|haak|hak|kodi|haaki|haki)\w*", r"ದೂರು ಕೊಡ|complaint ಹಾಕ|complaint ಕೊಡ")),
-    ("case.status", _rx(r"\bcomplain(t)?\b.{0,15}\b(en(a|aa)?a?y?th?u|enaaytu|status|elli)\b", r"\bstatus enu\b",
+    ("case.create", _rx(r"\bcomplain(t)?\b\s*\b(kod|haak|hak|kodi|haaki|haki)\w*", r"ದೂರು ಕೊಡ|complaint ಹಾಕ|complaint ಕೊಡ")),
+    ("case.status", _rx(r"\bcomplain(t)?\b.{0,15}\b(en ?a{0,2}a?y?i?th?u|enaaytu|status|elli)\b", r"\bstatus enu\b",
                         r"complaint ಏನಾಯ್ತು|ದೂರು ಏನಾಯ್ತು")),
     ("payments.verify", _rx(r"\bbandi(de|d)?(y)?aa?\b", r"\bband?i?ll?a\b.{0,15}\b(screenshot|soundbox)\b", r"\bbanth?aa?\b",
                             r"\b(kalsidru|kalisidru|kalsidrante|haakidrante|hakidranthe)\b", r"\b(screenshot|screen shot)\b.{0,15}\b(torsidru|thorsidru|torisidru|kalsidru)\b",
@@ -79,7 +83,7 @@ KN_RULES: list[tuple[str, re.Pattern]] = [
                        r"\b(link|qr)\b.{0,15}\b(kalsidru|kalisidru|maadi andru|scan maadi)\b", r"ಮೋಸನಾ|ಮೋಸ ಏನಾದ್ರು|ನಿಜಾನಾ|ಡೌಟ್")),
     ("money.safe_to_spend", _rx(r"\beshtu kharchu\b", r"ಎಷ್ಟು ಖರ್ಚು")),
     ("money.week", _rx(r"\bee vaara\b", r"ಈ ವಾರ")),
-    ("money.today", _rx(r"\bivatt?(u|ina)\b", r"\bvyaa?paa?ra\b.{0,8}\bhegide\b", r"\beshtu\b.{0,10}\b(bantu|banthu|aaytu|aaythu|bandide)\b",
+    ("money.today", _rx(r"\biva(t|tt|th|tth)(u|ina)\b", r"\be?sh?th?u\b.{0,6}\bba(n|nd)th?u\b", r"\bvyaa?paa?ra\b.{0,8}\bhegide\b", r"\beshtu\b.{0,10}\b(bantu|banthu|aaytu|aaythu|bandide)\b",
                         r"ಇವತ್ತು|ವ್ಯಾಪಾರ ಹೇಗಿದೆ|ಎಷ್ಟು ಬಂತು")),
     ("savings.status", _rx(r"\b(ulis|ulsbeku|ulitaa?ya|ulithaya|koodid|kudidab|save maad)\w*", r"ಉಳಿತಾಯ|ಉಳಿಸ")),
     ("credit.check", _rx(r"\b(saa?la|baddi|badi)\b", r"\bloan beku\b", r"\bemi eshtu\b", r"ಸಾಲ|ಬಡ್ಡಿ")),

@@ -1,5 +1,5 @@
 "use client";
-// "Safety basics" carousel + "Trusted Circle" concept toggle for the Shield page.
+// "Safety basics" carousel + "Trusted Circle" toggle for the Shield page.
 import * as React from "react";
 import * as Switch from "@radix-ui/react-switch";
 import { toast } from "sonner";
@@ -66,7 +66,7 @@ export function TrustedCircle() {
   React.useEffect(() => { setOn(localStorage.getItem("sajag.trustedCircle") === "1"); }, []);
   const change = (v: boolean) => {
     setOn(v); localStorage.setItem("sajag.trustedCircle", v ? "1" : "0");
-    if (v) toast.success(t("tc_on_toast", { who }), { description: t("tc_concept") });
+    if (v) toast.success(t("tc_on_toast", { who }), { description: t("tc_note") });
     else toast(t("tc_off_toast"));
   };
   return (
@@ -77,7 +77,7 @@ export function TrustedCircle() {
           <p className="text-[15px] font-bold text-ink">{t("tc_title")}</p>
           <label htmlFor="trusted-circle" className="mt-0.5 block text-[13px] leading-snug text-ink-2">{t("tc_label", { who })}</label>
           {tc?.phone_masked && <p className="mt-1 text-[11.5px] text-muted tnum">{tc.phone_masked}</p>}
-          <p className="mt-1.5 text-[11px] text-muted">{t("tc_concept")}</p>
+          <p className="mt-1.5 text-[11px] text-muted">{t("tc_note")}</p>
         </div>
         <Switch.Root id="trusted-circle" checked={on} onCheckedChange={change} aria-label={t("tc_title")}
           className={cn("relative mt-1 h-7 w-12 shrink-0 rounded-full transition-colors", on ? "bg-ok" : "bg-ink/15")}>

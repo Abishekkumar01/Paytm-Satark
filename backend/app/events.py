@@ -1,6 +1,6 @@
 """In-process pub/sub hub behind WS /ws/events.
 
-WHY in-process: one API process serves the demo, so a dict of asyncio queues is enough and
+WHY in-process: one API process serves the app, so a dict of asyncio queues is enough and
 has zero moving parts. Publishing is thread-safe (sync route handlers run on worker threads):
 we hop onto each subscriber's event loop with call_soon_threadsafe.
 Isolation rule: customers receive only events whose `user_id` is theirs; agents receive all.

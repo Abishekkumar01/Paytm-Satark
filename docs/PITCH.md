@@ -1,6 +1,6 @@
 # Paytm Satark — Aware. Assured. Always.
 
-*Cross-Cutting Plays · concept demo with synthetic data · not an official Paytm product*
+*Cross-Cutting Plays · trust, voice and credit for Paytm merchants*
 
 ## The one-line idea
 
@@ -70,7 +70,7 @@ largest formal credit gap of any group (SIDBI–CRISIL 2025, via YourStory). Wom
 Guardrails: no model writes a number. Actions need a read-back and a "yes". The assistant never asks for a PIN or
 OTP, never names a model and never promises a refund. Every action is audited with an id.
 
-## Demo script (≈3½ minutes)
+## Walkthrough (≈3½ minutes)
 
 1. **(15 s) Hook.** Home screen: "Anjali's ₹2,000 to her supplier failed two days ago. Her bank owes her money and
    she doesn't know it."

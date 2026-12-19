@@ -53,7 +53,7 @@ export interface SaathiApi {
   voiceError: string | null;
   dismissVoiceError: () => void;
   startVoice: () => Promise<void>;
-  /** switch the signed-in demo user (desk switch by tap) and re-bind chat + voice sessions to it */
+  /** switch the signed-in user (desk switch by tap) and re-bind chat + voice sessions to it */
   bindUser: (userId: string) => Promise<void>;
   stopVoice: () => void;
   interrupt: () => void;

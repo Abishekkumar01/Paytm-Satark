@@ -14,7 +14,7 @@ import { ApiErrorView, PageHeader } from "@/components/console/common";
 
 const ACTIONS = [
   "chat.turn", "voice.turn", "case.created", "case.updated", "case.escalated", "scan.run", "goldenhour.started", "afford.checked",
-  "credit.checked", "savings.goal.created", "savings.goal.updated", "policy.asked", "demo.reset", "client.error",
+  "credit.checked", "savings.goal.created", "savings.goal.updated", "policy.asked", "data.reset", "client.error",
 ];
 
 type ErrEntry = { id: string; ts: string; code: string; message: string; path: string; request_id: string; status?: number; trace?: string; raw: Record<string, unknown> };

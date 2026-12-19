@@ -2,7 +2,7 @@
 
 App: `bharosa/web`. Read `docs/SPEC.md` first (product, API, types, design system). Product name in the UI:
 **Paytm Satark** (tagline "Aware. Assured. Always."). The assistant is **Meera**. Every page footer/settings carries
-"Concept demo · synthetic data · not an official Paytm product". Use no Paytm logo; make our own wordmark (text +
+the product tagline. Use no Paytm logo; make our own wordmark (text +
 a simple shield-eye mark drawn in SVG).
 
 ## Already in place (lead-owned; import, never edit, and ask the lead in your final reply if you need a change)

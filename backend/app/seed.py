@@ -1,4 +1,4 @@
-"""Deterministic synthetic data (random.Random(42)); "now" is the real current IST time so clocks are live.
+"""Deterministic seed data (random.Random(42)); "now" is the real current IST time so clocks are live.
 
 Invariants guaranteed by construction (and asserted in tests/test_seed.py):
 * Anjali's balance = ₹6,200; commitments in the next 7 days = gas ₹1,100 + savings sweep ₹900;
@@ -9,7 +9,7 @@ Invariants guaranteed by construction (and asserted in tests/test_seed.py):
 * TXN-24095 collect request ₹4,999 from PAYTM-KYC-HELPDESK, risk danger.
 * TXN-24070 OUT ₹750 to Ramesh Kumar failed, NOT debited.
 * Rent (5th) / EMI (10th) never fall inside the 7-day window: if the next due date would, the
-  rent/EMI is recorded as paid early, so the demo numbers hold on any calendar day.
+  rent/EMI is recorded as paid early, so the numbers hold on any calendar day.
 """
 from __future__ import annotations
 
@@ -201,7 +201,7 @@ def seed(db: Session, now: Optional[datetime] = None) -> None:
     for k, r in enumerate(g.rows):
         r.id = f"TXN-{10001 + k}"
 
-    # ---- fixed demo transactions
+    # ---- fixed key transactions
     two_ago = today - timedelta(days=2)
     fixed = [
         g.add(id="TXN-24081", user=lak, direction="out", amount=2000, cp="Sri Balaji Provisions", status="failed",
@@ -256,7 +256,7 @@ def seed(db: Session, now: Optional[datetime] = None) -> None:
     farida = db.get(UserRow, "u_farida")
     farida.opening_balance = round(3450 - sum(effect(r) for r in g.rows if r.user_id == "u_farida"), 2)
 
-    # ---- synthetic customers' txns for the agent queue
+    # ---- other customers' txns for the agent queue
     syn = [
         ("TXN-31101", "u_savitha", "out", 3200, "Lakme Wholesale", "failed", True, "UPI", now - timedelta(days=4, hours=2)),
         ("TXN-31102", "u_rukhsana", "in", 5400, "Metro Cash & Carry", "pending", False, "UPI", now - timedelta(hours=6)),

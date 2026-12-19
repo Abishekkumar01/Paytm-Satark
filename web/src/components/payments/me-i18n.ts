@@ -1,7 +1,7 @@
 import type { Dict } from "@/lib/i18n";
 
 type K =
-  | "title" | "language" | "languageSub" | "trusted" | "trustedSub" | "demo" | "reset" | "resetSub" | "resetDone" | "resetConfirm"
+  | "title" | "language" | "languageSub" | "trusted" | "trustedSub" | "tools" | "reset" | "resetSub" | "resetDone" | "resetConfirm"
   | "links" | "console" | "consoleSub" | "audit" | "auditSub" | "cases" | "casesSub" | "about" | "aboutBody" | "sources"
   | "src_tat" | "src_tat_d" | "src_ios" | "src_ios_d" | "src_1930" | "src_1930_d" | "disclaimer" | "customer" | "verified";
 
@@ -9,7 +9,7 @@ export const meDict: Dict<K> = {
   en: {
     title: "Me", language: "Language", languageSub: "Meera speaks and shows text in this language",
     trusted: "Trusted contact", trustedSub: "We alert them if a scam is suspected or you use Golden Hour",
-    demo: "Account tools", reset: "Refresh my data", resetSub: "Reload payments, cases and goals from the start",
+    tools: "Account tools", reset: "Refresh my data", resetSub: "Reload payments, cases and goals from the start",
     resetDone: "Data refreshed", resetConfirm: "Resetting…",
     links: "More", console: "Support console", consoleSub: "See the agent side: queue, SLAs, metrics", audit: "Audit log",
     auditSub: "Every action and Meera turn, with ids", cases: "My complaints", casesSub: "Track every case and its timeline",
@@ -24,7 +24,7 @@ export const meDict: Dict<K> = {
   hi: {
     title: "मैं", language: "भाषा", languageSub: "मीरा इसी भाषा में बोलेगी और लिखेगी",
     trusted: "भरोसेमंद संपर्क", trustedSub: "धोखे का शक होने या गोल्डन आवर शुरू करने पर हम उन्हें बताएँगे",
-    demo: "खाता टूल्स", reset: "मेरा डेटा रीफ़्रेश करें", resetSub: "भुगतान, केस और लक्ष्य शुरू से फिर लोड करें",
+    tools: "खाता टूल्स", reset: "मेरा डेटा रीफ़्रेश करें", resetSub: "भुगतान, केस और लक्ष्य शुरू से फिर लोड करें",
     resetDone: "डेटा रीफ़्रेश हो गया", resetConfirm: "रीसेट हो रहा है…",
     links: "और", console: "सपोर्ट कंसोल", consoleSub: "एजेंट की तरफ़ देखें: कतार, SLA, आँकड़े", audit: "ऑडिट लॉग",
     auditSub: "हर कार्रवाई और मीरा की हर बात, आईडी के साथ", cases: "मेरी शिकायतें", casesSub: "हर केस और उसकी टाइमलाइन देखें",
@@ -39,7 +39,7 @@ export const meDict: Dict<K> = {
   kn: {
     title: "ನಾನು", language: "ಭಾಷೆ", languageSub: "ಮೀರಾ ಇದೇ ಭಾಷೆಯಲ್ಲಿ ಮಾತನಾಡುತ್ತಾಳೆ ಮತ್ತು ತೋರಿಸುತ್ತಾಳೆ",
     trusted: "ನಂಬಿಕಸ್ಥ ಸಂಪರ್ಕ", trustedSub: "ಮೋಸದ ಅನುಮಾನವಿದ್ದರೆ ಅಥವಾ ಗೋಲ್ಡನ್ ಅವರ್ ಬಳಸಿದರೆ ಅವರಿಗೆ ತಿಳಿಸುತ್ತೇವೆ",
-    demo: "ಖಾತೆ ಪರಿಕರಗಳು", reset: "ನನ್ನ ಡೇಟಾ ರಿಫ್ರೆಶ್ ಮಾಡಿ", resetSub: "ಪಾವತಿ, ಕೇಸ್ ಮತ್ತು ಗುರಿಗಳನ್ನು ಮೊದಲಿನಿಂದ ಮರುಲೋಡ್ ಮಾಡಿ",
+    tools: "ಖಾತೆ ಪರಿಕರಗಳು", reset: "ನನ್ನ ಡೇಟಾ ರಿಫ್ರೆಶ್ ಮಾಡಿ", resetSub: "ಪಾವತಿ, ಕೇಸ್ ಮತ್ತು ಗುರಿಗಳನ್ನು ಮೊದಲಿನಿಂದ ಮರುಲೋಡ್ ಮಾಡಿ",
     resetDone: "ಡೇಟಾ ರಿಫ್ರೆಶ್ ಆಗಿದೆ", resetConfirm: "ಮರುಹೊಂದಿಸಲಾಗುತ್ತಿದೆ…",
     links: "ಇನ್ನಷ್ಟು", console: "ಸಹಾಯ ಕನ್ಸೋಲ್", consoleSub: "ಏಜೆಂಟ್ ಕಡೆ ನೋಡಿ: ಸರತಿ, SLA, ಅಂಕಿಅಂಶ", audit: "ಆಡಿಟ್ ಲಾಗ್",
     auditSub: "ಪ್ರತಿ ಕ್ರಿಯೆ ಮತ್ತು ಮೀರಾಯ ಪ್ರತಿ ಮಾತು, ಐಡಿಯೊಂದಿಗೆ", cases: "ನನ್ನ ದೂರುಗಳು", casesSub: "ಪ್ರತಿ ಕೇಸ್ ಮತ್ತು ಅದರ ಟೈಮ್‌ಲೈನ್ ನೋಡಿ",

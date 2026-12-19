@@ -18,7 +18,7 @@ Sources
 WHY deterministic: these are legal entitlements shown to a customer; a model must never write
 a deadline or an amount. Every number here is computed from the transaction timestamp.
 
-NOTE: this is a concept demo. The rules must be re-validated against the current RBI master
+NOTE: the rules must be re-validated against the current RBI master
 directions before any production use.
 """
 from __future__ import annotations

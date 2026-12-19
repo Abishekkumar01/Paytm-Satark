@@ -92,4 +92,4 @@ Ranked by judge impact:
 | Field Sales Team Lead | Sunil Yadav | "Which Soundboxes on my beat are offline?" |
 | Zonal Head, Karnataka | Vikram Hegde | "Show me fraud and grievances across Bengaluru and the whole of Karnataka" |
 
-All people and operating numbers in the demo are synthetic.
+People and operating numbers come from the seeded data set.

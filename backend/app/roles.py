@@ -4,7 +4,7 @@ WHY: one closed list of desks, modelled on the public grievance ladder of Indian
 (Level 1 support -> Level 2 customer resolution -> grievance / principal nodal officer with the
 internal-ombudsman clock -> RBI CMS), plus the risk, field and regional-ops teams that keep it running.
 Every switch, permission check and greeting reads from here, so the brain, the API and the UI agree.
-All people and numbers are synthetic.
+People and figures come from the seeded data set.
 """
 from __future__ import annotations
 

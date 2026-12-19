@@ -128,7 +128,7 @@ export function DeskApp() {
     api.staffOverview(roleRef.current).then((o) => { setOv(o); setErr(null); }).catch((e) => setErr(String(e?.message || e)));
   }, []);
   React.useEffect(() => { if (role) { setOv(null); load(); } }, [role, load]);
-  // deep link for demos and tests: /desk?role=risk&q=Show%20high-risk%20alerts
+  // deep link for sharing and tests: /desk?role=risk&q=Show%20high-risk%20alerts
   const askedRef = React.useRef(false);
   React.useEffect(() => {
     if (!role || askedRef.current) return;

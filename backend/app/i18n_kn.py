@@ -215,7 +215,7 @@ LINES_KN: dict[str, tuple[str, str]] = {
     "Planning a bigger purchase? Tell me what and how much, and I will check.": ("ಏನಾದ್ರೂ ದೊಡ್ಡದು ತಗೋಬೇಕಾ? ಏನು, ಎಷ್ಟು ಅಂತ ಹೇಳಿ, ನಾನು ನೋಡ್ತೀನಿ.", "Enaadru doddadu tagobeka? Enu, eshtu anta heli, naanu nodtini."),
     "Shall I show you your savings goal?": ("ನಿಮ್ಮ ಉಳಿತಾಯದ goal ತೋರಿಸ್ಲಾ?", "Nimma ulitaayada goal torisla?"),
     "Shall I check how much you can safely spend today?": ("ಇವತ್ತು ಎಷ್ಟು ಖರ್ಚು ಮಾಡ್ಬಹುದು ಅಂತ ನೋಡ್ಲಾ?", "Ivattu eshtu kharchu maadbahudu anta nodla?"),
-    "Have you called 1930 yet?": ("1930 ಗೆ call ಮಾಡಿದ್ರಾ?", "Nineteen thirty ge call maadidra?"),
+    "Have you called 1930 yet?": ("1930 ಗೆ call ಮಾಡಿದ್ರಾ?", "One nine three zero ge call maadidra?"),
     "Well done, Anjali ji. Keep your complaint number ready. I will update you here as soon as the bank responds.": (
         "ಒಳ್ಳೇದು ಮಾಡಿದ್ರಿ ಅಂಜಲಿ ಅವ್ರೆ. complaint number ಹತ್ರ ಇಟ್ಕೊಳ್ಳಿ. bank ಉತ್ತರ ಕೊಟ್ಟ ತಕ್ಷಣ ಇಲ್ಲೇ ಹೇಳ್ತೀನಿ.",
         "Olledu maadidri Anjali avre. Complaint number hatra itkolli. Bank uttara kotta takshana ille heltini."),

@@ -1,4 +1,4 @@
-"""Chat/voice brain routes, audit/error logs, client logging and demo reset."""
+"""Chat/voice brain routes, audit/error logs, client logging and data reset."""
 from __future__ import annotations
 
 from typing import Optional
@@ -91,15 +91,15 @@ def client_log(body: ClientLog, request: Request, db: Session = Depends(get_db),
     return {"ok": True, "id": eid}
 
 
-@router.post("/demo/reset")
-def demo_reset(rid: Optional[str] = Depends(request_id)):
+@router.post("/data/reset")
+def data_reset(rid: Optional[str] = Depends(request_id)):
     from ..main import reseed
 
     reseed()
     from ..db import SessionLocal
 
     with SessionLocal() as db:
-        audit.record(db, actor="system", action="demo.reset", entity="demo", entity_id=None, details={}, request_id=rid)
+        audit.record(db, actor="system", action="data.reset", entity="data", entity_id=None, details={}, request_id=rid)
         db.commit()
-    hub.publish("metrics.changed", {"reason": "demo.reset"})
+    hub.publish("metrics.changed", {"reason": "data.reset"})
     return {"ok": True}

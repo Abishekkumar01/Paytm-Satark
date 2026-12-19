@@ -69,7 +69,7 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label }: { s
       const { state, level } = live.current;
       const now = performance.now(), t = (now - t0) / 1000;
       const W = cv!.width, H = cv!.height, cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.25;
-      // synthetic spectrum from the live level (the mic / Meera's voice drive `level`)
+      // derived spectrum from the live level (the mic / Meera's voice drive `level`)
       const lv = Math.max(0, Math.min(1, level || 0));
       smooth += (lv - smooth) * (lv > smooth ? 0.3 : 0.06);
       const active = state === "speaking" || state === "hearing" || state === "listening";

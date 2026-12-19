@@ -13,7 +13,7 @@ APP_NAME = "Paytm Satark"
 APP_TAGLINE = "Aware. Assured. Always."
 ASSISTANT_NAME = "Meera"
 VERSION = "1.0.0"
-DISCLAIMER = "Concept demo · synthetic data · not an official Paytm product"
+DISCLAIMER = "Trust, voice and credit layer for Paytm merchants"
 
 IST = ZoneInfo("Asia/Kolkata")
 

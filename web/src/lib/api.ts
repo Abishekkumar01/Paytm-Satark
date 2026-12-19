@@ -126,7 +126,7 @@ export const api = {
   voiceSession: (b: { bridge_session: string; lang: Lang; user_id?: string }) => post<{ ok: boolean }>("/voice/session", { ...b, user_id: b.user_id || currentUser }),
   staffRoles: () => req<StaffRole[]>("/staff/roles"),
   staffOverview: (role: string) => req<StaffOverview>(`/staff/overview?role=${encodeURIComponent(role)}`),
-  reset: () => post<{ ok: boolean }>("/demo/reset", {}),
+  reset: () => post<{ ok: boolean }>("/data/reset", {}),
   clientLog: (b: { level: "error" | "warn" | "info"; message: string; error_id?: string; route?: string; context?: unknown }) =>
     post<{ ok: boolean; id: string }>("/client-log", b).catch(() => ({ ok: false, id: "" })),
 };

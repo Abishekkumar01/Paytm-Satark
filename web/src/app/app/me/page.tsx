@@ -132,9 +132,9 @@ export default function MePage() {
         </Card>
       </motion.section>
 
-      {/* Demo */}
+      {/* Account tools */}
       <motion.section {...rise(5)}>
-        <SectionTitle title={t("demo")} />
+        <SectionTitle title={t("tools")} />
         <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
           <div className="flex flex-1 items-start gap-3.5">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-warn/12 text-[#a86e00]"><RotateCcw className="h-4.5 w-4.5" /></span>

@@ -1,6 +1,6 @@
 """Database engine and session factory (SQLAlchemy 2).
 
-WHY: SQLite keeps the demo zero-setup; DATABASE_URL swaps in Postgres without code changes
+WHY: SQLite keeps the app zero-setup; DATABASE_URL swaps in Postgres without code changes
 because every column type used is portable (JSON, DateTime(timezone=True), Numeric via Float).
 """
 from __future__ import annotations

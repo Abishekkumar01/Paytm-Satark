@@ -32,7 +32,7 @@ _seed_lock = threading.Lock()
 
 
 def reseed() -> None:
-    """Drop and recreate everything deterministically (used by /api/demo/reset and tests)."""
+    """Drop and recreate everything deterministically (used by /api/data/reset and tests)."""
     from .brain.core import sessions
     from .seed import seed
 

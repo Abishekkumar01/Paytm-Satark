@@ -1,5 +1,5 @@
 "use client";
-// App-wide state: the signed-in demo user, the UI language, and the Meera assistant (provided by
+// App-wide state: the signed-in user, the UI language, and the Meera assistant (provided by
 // components/saathi/saathi-provider.tsx). Global error capture reports to /api/client-log with an id.
 import * as React from "react";
 import { api, setApiUser } from "@/lib/api";

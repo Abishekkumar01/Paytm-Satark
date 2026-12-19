@@ -7,7 +7,7 @@ WHY lexical (BM25) retrieval instead of embeddings or a chatbot:
     the same clauses, which makes the behaviour testable and auditable.
   * Small vocabulary gap is closed by hand — a stemmer plus a synonym/translation map
     (Hinglish / Kannada-in-Latin words such as "chori", "aag", "kallatana", "aspatre") maps
-    everyday words onto the policy's concepts, which is enough for short policy wordings.
+    everyday words onto the policy's topics, which is enough for short policy wordings.
 The coverage verdict ("yes" / "no" / "partly" / "unclear") is decided from hand-written clause
 tags, never by a model. An LLM may only reword the English answer; it can never change the
 verdict or the citations.
@@ -288,7 +288,7 @@ _PHRASES: list[tuple[str, str]] = [
     (r"stock[\s-]*taking", "shortage"),
 ]
 
-# canonical concept -> variants (English, Hinglish, Kannada in Latin and native scripts).
+# canonical topic -> variants (English, Hinglish, Kannada in Latin and native scripts).
 _SYNONYMS: dict[str, list[str]] = {
     "fire": ["fire", "fires", "burn", "burnt", "burned", "burning", "blaze", "aag", "benki", "आग", "ಬೆಂಕಿ"],
     "theft": ["theft", "stolen", "steal", "stole", "burglary", "burglar", "robbery", "robbed", "chori", "chor",
@@ -343,7 +343,7 @@ for _canon, _variants in _SYNONYMS.items():
         _CANON[_v] = _canon
         _CANON[_stem(_v)] = _canon
 
-# Tag concepts map to themselves (e.g. "preexisting", "selfinjury" survive the stemmer).
+# Tag topics map to themselves (e.g. "preexisting", "selfinjury" survive the stemmer).
 for _tags_of in CLAUSE_TAGS.values():
     for _t in _tags_of:
         _c = _t.split(":", 1)[1]
@@ -438,24 +438,24 @@ def _tags(clause_id: str, prefix: str) -> list[str]:
     return [t.split(":", 1)[1] for t in CLAUSE_TAGS.get(clause_id, []) if t.startswith(prefix + ":")]
 
 
-def _verdict(top: list[Clause], concepts: set[str]) -> tuple[str, Optional[Clause], Optional[str], list[str]]:
-    """Return (covered, deciding clause, concept, notes) from tags of the retrieved clauses."""
-    specific = concepts - _GENERIC
+def _verdict(top: list[Clause], topics: set[str]) -> tuple[str, Optional[Clause], Optional[str], list[str]]:
+    """Return (covered, deciding clause, topic, notes) from tags of the retrieved clauses."""
+    specific = topics - _GENERIC
     if not top:
         return "unclear", None, None, []
     best = top[0]
     hit = [x for x in _tags(best.id, "excludes") if x in specific]
     if hit:
         return "no", best, hit[0], []
-    cov = [x for x in _tags(best.id, "covers") if x in concepts]
+    cov = [x for x in _tags(best.id, "covers") if x in topics]
     if cov and (set(cov) & specific or not specific):
-        concept = next((x for x in cov if x in specific), cov[0])
+        topic = next((x for x in cov if x in specific), cov[0])
         notes = [_TAG_NOTES[t] for t in CLAUSE_TAGS.get(best.id, [])
                  if t.split(":", 1)[0] in {"limit", "waiting", "condition"} and t in _TAG_NOTES]
         related_excl = any(x in specific for c in top[1:] for x in _tags(c.id, "excludes"))
         if notes or related_excl:
-            return "partly", best, concept, notes
-        return "yes", best, concept, []
+            return "partly", best, topic, notes
+        return "yes", best, topic, []
     # best clause did not decide: a lower-ranked clause that explicitly excludes the asked thing does.
     for c in top[1:]:
         hit = [x for x in _tags(c.id, "excludes") if x in specific]
@@ -464,7 +464,7 @@ def _verdict(top: list[Clause], concepts: set[str]) -> tuple[str, Optional[Claus
     return "unclear", None, None, []
 
 
-def _english(product: InsuranceProduct, covered: str, clause: Optional[Clause], concept: Optional[str],
+def _english(product: InsuranceProduct, covered: str, clause: Optional[Clause], topic: Optional[str],
              notes: list[str], top: list[Clause], quotes: dict[str, str]) -> str:
     tail = f" ({product.name} is an illustrative policy — always check the insurer's actual wording.)"
     if covered == "unclear" or clause is None:
@@ -478,7 +478,7 @@ def _english(product: InsuranceProduct, covered: str, clause: Optional[Clause], 
                     f"before relying on it." + tail)
         return ("I couldn't find a clause in this policy that answers that. Please read the full policy "
                 "wording or ask the insurer directly." + tail)
-    label = _LABELS.get(concept or "", concept or "this")
+    label = _LABELS.get(topic or "", topic or "this")
     ref = f"clause {clause.id}, {clause.title}"
     if covered == "yes":
         body = (f"Yes — {label} is covered ({ref}). Total cover is {inr(product.cover)} a year; "
@@ -527,13 +527,13 @@ def ask(product_id: str, question: str, lang: str | None = None, use_llm: bool =
     hits = [(s, c) for s, c in _index(product_id).score(q_tokens) if s > 0][:2]
     top = [c for _, c in hits]
     quotes = {c.id: _quote(c, q_set) for c in top}
-    covered, clause, concept, notes = _verdict(top, q_set)
+    covered, clause, topic, notes = _verdict(top, q_set)
     # Cite the deciding clause first so the UI's first citation is the one the verdict rests on.
     if clause is not None and top and top[0].id != clause.id:
         top = [clause] + [c for c in top if c.id != clause.id]
     citations = [Citation(clause_id=c.id, title=c.title, quote=quotes[c.id]) for c in top]
 
-    answer = _english(product, covered, clause, concept, notes, top, quotes)
+    answer = _english(product, covered, clause, topic, notes, top, quotes)
     ai_used = False
     if use_llm:
         try:
