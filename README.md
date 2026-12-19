@@ -1,6 +1,6 @@
 # Paytm Satark — Aware. Assured. Always.
 
-A trust-first, conversational money companion for micro-merchants, built for Paytm's **Cross-Cutting Plays**
+A trust-first, conversational money companion for **women entrepreneurs who run micro-businesses** on Paytm QR, built for Paytm's **Cross-Cutting Plays**
 (Trust as a Product Feature · Conversations, Not Screens · The Underserved Segment).
 
 - **Why it exists, the features and the walkthrough:** [docs/PITCH.md](docs/PITCH.md)

@@ -10,9 +10,9 @@ A small shop owner running a tiffin stall shouldn't need to know RBI circulars, 
 ## Who we built for
 
 **Rekha Shetty, 38, Rekha Tiffin Centre, Jayanagar, Bengaluru.** She takes about 40 QR payments a day, and her income
-swings week to week. She speaks Kannada and Hindi. She has never heard of "TAT". She is one example of our segment: micro-merchants of any gender who take QR
-payments, have irregular income and thin credit files. (Women-led enterprises face the largest formal credit gap,
-SIDBI–CRISIL 2025, via YourStory, so they gain the most, but nothing in the app is limited to them.)
+swings week to week. She speaks Kannada and Hindi. She has never heard of "TAT". She is our segment: **women entrepreneurs**, specifically women who run micro-businesses, take QR
+payments, have irregular income and thin credit files. Women-led enterprises face the largest formal credit gap
+(SIDBI–CRISIL 2025, via YourStory), which is why we picked them from the problem statement's list.
 
 ## The gaps (researched, not assumed)
 

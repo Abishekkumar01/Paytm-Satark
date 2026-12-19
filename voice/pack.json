@@ -65,7 +65,7 @@
   }
  ],
  "lines": {
-  "greet": "Hi! How can I help you today?",
+  "greet": "Hello!",
   "hear": "Yes, I can hear you. How can I help?",
   "thanks": "You're welcome. Stay satark, stay safe.",
   "bye": "Goodbye. Take care.",

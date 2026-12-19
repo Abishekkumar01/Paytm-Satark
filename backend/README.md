@@ -1,6 +1,6 @@
 # Paytm Satark — backend API
 
-*Aware. Assured. Always.* This is the FastAPI backend for **Paytm Satark**, a trust-first, conversational money companion for micro-merchants. Its voice/chat assistant is called **Meera**.
+*Aware. Assured. Always.* This is the FastAPI backend for **Paytm Satark**, a trust-first, conversational money companion for women entrepreneurs who run micro-businesses. Its voice/chat assistant is called **Meera**.
 
 
 The contract is `../docs/SPEC.md`. Every route and JSON shape there is implemented, and `app/schemas.py` mirrors it. New fields may be added there, but existing ones are never renamed or removed.

@@ -2,7 +2,7 @@
 
 Who we build for:
 - **Client:** Paytm.
-- **Primary users:** micro-merchants (any gender), e.g. Rekha, who runs a tiffin centre in Bengaluru.
+- **Primary users:** women entrepreneurs who run micro-businesses, e.g. Rekha, who runs a tiffin centre in Bengaluru.
 - **Secondary users:** Paytm's grievance, risk, field and zonal teams who serve her.
 
 Tags: [V] means I read it on the primary page; [R] means it is reported or secondary. Verify [R] items before putting them on a slide.
@@ -53,8 +53,8 @@ Tags: [V] means I read it on the primary page; [R] means it is reported or secon
   - customers bounced between the app, the bank and the merchant;
   - English-first support.
 
-## 4. Micro-merchants: context on women-led businesses
-The segment is all micro-merchants. These figures show where the gap is widest:
+## 4. Segment: women entrepreneurs (micro-businesses)
+We picked women entrepreneurs from the problem statement's list. These figures show why the gap is widest for them:
 - 18% of women's bank accounts are inactive, against 11% for men (Global Findex 2025) [R].
 - 25% of women micro-entrepreneurs borrow a phone for their business (GSMA) [R].
 - NPCI "UPI for Her" puts the addressable market at about 200M women [R].
@@ -68,7 +68,7 @@ The segment is all micro-merchants. These figures show where the gap is widest:
 |---|---|---|
 | Trust | Trust is invisible; tickets close with no deadline; customers don't know their RBI rights | **Trust Receipt** (RBI clock + compensation owed + next escalation step)<br>**Golden Hour** fraud flow with 1930<br>**Scam X-ray**<br>**fake-screenshot check**<br>**live ops ladder**, so a complaint never goes quiet |
 | Conversations, not screens | No voice servicing; English-first chatbots | **Meera** full-duplex voice plus ChatGPT-style chat in English and Kannada, interruptible:<br>- raise and track complaints<br>- settlement and refund status<br>- afford and safe-to-spend<br>- loans and insurance questions<br>- staff can work their whole queue by voice |
-| Underserved: micro-merchants | No single bundle for small shops; shared phones; small loans | One bundle across **payments** (health, failed payments), **savings** (goal from daily sales), **credit** (cash-flow check, plain-words EMI), **insurance** (ask your policy); trusted contact |
+| Underserved: women entrepreneurs | No single bundle for small shops; shared phones; small loans | One bundle across **payments** (health, failed payments), **savings** (goal from daily sales), **credit** (cash-flow check, plain-words EMI), **insurance** (ask your policy); trusted contact |
 
 Ranked by judge impact:
 1. Trust Receipt

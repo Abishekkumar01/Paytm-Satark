@@ -78,6 +78,9 @@ function createLiveStore() {
 type LiveStore = ReturnType<typeof createLiveStore>;
 const LiveCtx = React.createContext<LiveStore | null>(null);
 const SERVER_LIVE: SaathiLive = { level: 0, mic: 0, out: 0, caption: "", say: "", heard: "" };
+// a bare greeting ("hi", "hello Meera", "good morning"), as the voice engine itself treats one
+const GREET_ONLY = /^\W*(hi+|hello+|hey+|hey there|hiya|namaste|namaskar|namaskara|good (morning|afternoon|evening))\b[\s,.!?]*(there\s*)?(meera|mira|mera|meira|myra|maira)?[\s,.!?]*$/i;
+
 export function useSaathiLive<T>(pick: (s: SaathiLive) => T): T {
   const store = React.useContext(LiveCtx);
   return React.useSyncExternalStore(
@@ -413,6 +416,17 @@ export function SaathiProvider({ children }: { children: React.ReactNode }) {
         live.set({ heard: text, caption: "", say: "" });
         spokenRef.current = { text: "", logged: false };
         push({ role: "user", text, via: "voice" });
+        // "Hi Meera": the engine answers greetings with one fixed line; instead Meera opens with what this desk can do
+        if (GREET_ONLY.test(text.trim())) {
+          spokenRef.current = { text: "", logged: true };
+          void api.chat({ message: "Hi Meera", lang: langRef.current, session_id: sessionRef.current || undefined }).then((reply) => {
+            if (voiceRef.current !== voice || !reply?.say) return;
+            push(replyToMessage({ display: reply.display || reply.data?.display, say: reply.say, suggestions: reply.data?.suggestions,
+              ops: reply.ui?.ops, intent: reply.data?.intent }, "voice"));
+            live.set({ say: reply.say, caption: "" });
+            voice.say(reply.say);
+          }).catch(() => undefined);
+        }
       },
       onCaption: (_piece, full) => {
         if (voiceRef.current !== voice) return;
