@@ -4,8 +4,9 @@
 // veil dissolves into the new desk. Calm and quick (about 1.4 s), with a soft airy whoosh (WebAudio, no files).
 import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { ROLE_ICON } from "@/components/ui/role-mark";
 
-export interface PortalTarget { person: string; title: string; level: string; color: string; initials: string; from?: string; fromInitials?: string; fromColor?: string }
+export interface PortalTarget { person: string; title: string; level: string; color: string; initials: string; from?: string; fromInitials?: string; fromColor?: string; roleKey?: string; fromKey?: string }
 
 export { whoosh, chime, micTick, goLive } from "@/lib/sound";
 
@@ -13,14 +14,17 @@ const NAVY = "#002E6E", SKY = "#00BAF2";
 const STREAKS = Array.from({ length: 28 }, (_, i) => ({ a: i * (360 / 28) + ((i * 37) % 9) - 4, d: (i % 7) * 0.05, l: 26 + ((i * 13) % 22), w: i % 3 === 0 ? 2 : 1 }));
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-function Avatar({ text, color, size, delay, ring }: { text: string; color: string; size: number; delay: number; ring?: boolean }) {
+function Avatar({ text, color, size, delay, ring, role }: { text: string; color: string; size: number; delay: number; ring?: boolean; role?: string }) {
+  const Icon = role ? ROLE_ICON[role] : undefined;
+  void color;
   return (
     <motion.span initial={{ scale: 0.6, opacity: 0, filter: "blur(8px)" }} animate={{ scale: 1, opacity: 1, filter: "blur(0px)" }} transition={{ delay, duration: 0.6, ease: EASE }}
-      className="relative grid shrink-0 place-items-center rounded-full font-extrabold"
-      style={{ width: size, height: size, fontSize: size * 0.3, color: NAVY,
-        background: `radial-gradient(circle at 35% 28%, #ffffff 0%, #ffffff 38%, ${color}66 100%)`,
-        boxShadow: ring ? `0 0 0 3px #fff, 0 0 0 5px ${SKY}55, 0 18px 40px -14px rgba(0,46,110,.45)` : "0 0 0 3px #fff, 0 12px 30px -14px rgba(0,46,110,.35)" }}>
-      {text}
+      className="relative grid shrink-0 place-items-center rounded-[22%] font-extrabold"
+      style={{ width: size, height: size, fontSize: size * 0.3, color: ring ? "#fff" : NAVY,
+        background: ring ? `linear-gradient(145deg, ${NAVY}, #0A5BB0)` : "#ffffff",
+        border: ring ? `1px solid ${NAVY}` : "1px solid rgba(0,46,110,.14)",
+        boxShadow: ring ? `0 0 0 4px #fff, 0 0 0 5px ${SKY}66, 0 18px 40px -14px rgba(0,46,110,.55)` : "0 0 0 4px #fff, 0 12px 30px -14px rgba(0,46,110,.35)" }}>
+      {Icon ? <Icon strokeWidth={1.6} style={{ width: size * 0.46, height: size * 0.46 }} /> : text}
     </motion.span>
   );
 }
@@ -58,10 +62,10 @@ export function Portal({ target }: { target: PortalTarget | null }) {
               <div className="relative flex items-center">
                 {target.fromInitials && (
                   <motion.span initial={{ x: 0 }} animate={{ x: -6 }} transition={{ delay: 0.3, duration: 0.6, ease: EASE }}>
-                    <Avatar text={target.fromInitials} color={target.fromColor || "#9CCBEA"} size={62} delay={0.12} />
+                    <Avatar text={target.fromInitials} color={target.fromColor || "#9CCBEA"} size={62} delay={0.12} role={target.fromKey} />
                   </motion.span>
                 )}
-                <Avatar text={target.initials} color={target.color} size={target.fromInitials ? 78 : 92} delay={0.28} ring />
+                <Avatar text={target.initials} color={target.color} size={target.fromInitials ? 78 : 92} delay={0.28} ring role={target.roleKey} />
               </div>
             </div>
             <motion.h2 initial={{ y: 12, opacity: 0, filter: "blur(6px)" }} animate={{ y: 0, opacity: 1, filter: "blur(0px)" }} transition={{ delay: 0.32, duration: 0.55, ease: EASE }}

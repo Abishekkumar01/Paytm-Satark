@@ -26,8 +26,8 @@ T: dict[str, dict[str, str]] = {
     "greet": {
         "say": "Hi {name}! How can I help you today?",
         "en": "Hi {name}! How can I help you today?",
-        "hi": "नमस्ते {name} 🙏 मैं मीरा हूँ। अपने पैसे, किसी अटके पेमेंट या किसी शक वाले मैसेज के बारे में पूछिए।",
-        "kn": "ನಮಸ್ಕಾರ {name} 🙏 ನಾನು ಮೀರಾ. ನಿಮ್ಮ ಹಣ, ವಿಫಲವಾದ ಪೇಮೆಂಟ್ ಅಥವಾ ಅನುಮಾನದ ಮೆಸೇಜ್ ಬಗ್ಗೆ ಕೇಳಿ.",
+        "hi": "नमस्ते {name}, मैं मीरा हूँ। अपने पैसे, किसी अटके पेमेंट या किसी शक वाले मैसेज के बारे में पूछिए।",
+        "kn": "ನಮಸ್ಕಾರ {name}, ನಾನು ಮೀರಾ. ನಿಮ್ಮ ಹಣ, ವಿಫಲವಾದ ಪೇಮೆಂಟ್ ಅಥವಾ ಅನುಮಾನದ ಮೆಸೇಜ್ ಬಗ್ಗೆ ಕೇಳಿ.",
     },
     "help": {
         "say": "I can check a payment, raise a complaint, tell you what is safe to spend, check if you can afford something, scan a scam message, and help if you were cheated.",
@@ -115,9 +115,9 @@ T: dict[str, dict[str, str]] = {
     },
     "case_created": {
         "say": "Done. Your complaint number is {case_id_spoken}. I will keep you updated. The bank's deadline is on screen.",
-        "en": "Done ✅ Your complaint {case_id} is raised. You can follow every step on screen — the RBI deadline clock is running.",
-        "hi": "हो गया ✅ आपकी शिकायत {case_id} दर्ज हो गई है। हर कदम स्क्रीन पर दिखेगा — RBI की समय-सीमा की घड़ी चल रही है।",
-        "kn": "ಆಯಿತು ✅ ನಿಮ್ಮ ದೂರು {case_id} ದಾಖಲಾಗಿದೆ. ಪ್ರತಿ ಹಂತ ಪರದೆಯ ಮೇಲೆ ಕಾಣುತ್ತದೆ — RBI ಗಡುವಿನ ಗಡಿಯಾರ ನಡೆಯುತ್ತಿದೆ.",
+        "en": "Done. Your complaint {case_id} is raised. You can follow every step on screen — the RBI deadline clock is running.",
+        "hi": "हो गया, आपकी शिकायत {case_id} दर्ज हो गई है। हर कदम स्क्रीन पर दिखेगा — RBI की समय-सीमा की घड़ी चल रही है।",
+        "kn": "ಆಯಿತು, ನಿಮ್ಮ ದೂರು {case_id} ದಾಖಲಾಗಿದೆ. ಪ್ರತಿ ಹಂತ ಪರದೆಯ ಮೇಲೆ ಕಾಣುತ್ತದೆ — RBI ಗಡುವಿನ ಗಡಿಯಾರ ನಡೆಯುತ್ತಿದೆ.",
     },
     "case_dedupe": {
         "say": "You already have a complaint for this payment, number {case_id_spoken}. Its status is {status_en}. I did not open a second one.",
@@ -151,9 +151,9 @@ T: dict[str, dict[str, str]] = {
     },
     "scan_danger": {
         "say": "This is very likely a scam: {pattern}. Do not pay, do not share your PIN, and do not click any link.",
-        "en": "⚠️ Very likely a scam ({pattern}). Don't pay, don't share your PIN, don't click any link.",
-        "hi": "⚠️ यह लगभग पक्का धोखा है। पैसे मत भेजिए, PIN मत बताइए, कोई लिंक मत खोलिए।",
-        "kn": "⚠️ ಇದು ಬಹುತೇಕ ಮೋಸ. ಹಣ ಕಳುಹಿಸಬೇಡಿ, PIN ಹೇಳಬೇಡಿ, ಯಾವುದೇ ಲಿಂಕ್ ತೆರೆಯಬೇಡಿ.",
+        "en": "Very likely a scam ({pattern}). Don't pay, don't share your PIN, don't click any link.",
+        "hi": "यह लगभग पक्का धोखा है। पैसे मत भेजिए, PIN मत बताइए, कोई लिंक मत खोलिए।",
+        "kn": "ಇದು ಬಹುತೇಕ ಮೋಸ. ಹಣ ಕಳುಹಿಸಬೇಡಿ, PIN ಹೇಳಬೇಡಿ, ಯಾವುದೇ ಲಿಂಕ್ ತೆರೆಯಬೇಡಿ.",
     },
     "scan_caution": {
         "say": "Be careful. {headline} Check with the person directly before you do anything.",
@@ -199,8 +199,8 @@ T: dict[str, dict[str, str]] = {
     },
     "afford_yes": {
         "say": "Yes, you can spend {m_amount} on {purpose}. You will still have {m_left} safe to spend.",
-        "en": "Yes ✅ you can spend {m_amount} on {purpose}. You'll still have {m_left} safe to spend.",
-        "hi": "हाँ ✅ आप {purpose} पर {m_amount} खर्च कर सकती हैं। फिर भी {m_left} सुरक्षित बचेंगे।",
+        "en": "Yes, you can spend {m_amount} on {purpose}. You'll still have {m_left} safe to spend.",
+        "hi": "हाँ, आप {purpose} पर {m_amount} खर्च कर सकती हैं। फिर भी {m_left} सुरक्षित बचेंगे।",
         "kn": "ಹೌದು ✅ {purpose} ಗೆ {m_amount} ಖರ್ಚು ಮಾಡಬಹುದು. ಆಗಲೂ {m_left} ಸುರಕ್ಷಿತವಾಗಿ ಉಳಿಯುತ್ತದೆ.",
     },
     "afford_tight": {
@@ -241,9 +241,9 @@ T: dict[str, dict[str, str]] = {
     },
     "savings_changed": {
         "say": "Done. Your savings are now {rule_en}.",
-        "en": "Done ✅ Your savings are now {rule_en}.",
-        "hi": "हो गया ✅ अब आपकी बचत: {rule_hi}।",
-        "kn": "ಆಯಿತು ✅ ಈಗ ನಿಮ್ಮ ಉಳಿತಾಯ: {rule_kn}.",
+        "en": "Done. Your savings are now {rule_en}.",
+        "hi": "हो गया, अब आपकी बचत: {rule_hi}।",
+        "kn": "ಆಯಿತು, ಈಗ ನಿಮ್ಮ ಉಳಿತಾಯ: {rule_kn}.",
     },
     "savings_ask": {
         "say": "How would you like to save? For example, 5 percent of every sale, or 500 rupees a week.",
@@ -313,9 +313,9 @@ T: dict[str, dict[str, str]] = {
     },
     "thanks": {
         "say": "You are welcome. I am here whenever you need me.",
-        "en": "You're welcome 😊 I'm here whenever you need me.",
-        "hi": "आपका स्वागत है 😊 जब ज़रूरत हो, मैं यहीं हूँ।",
-        "kn": "ಪರವಾಗಿಲ್ಲ 😊 ಬೇಕಾದಾಗ ನಾನು ಇಲ್ಲೇ ಇದ್ದೇನೆ.",
+        "en": "You're welcome. I'm here whenever you need me.",
+        "hi": "आपका स्वागत है. जब ज़रूरत हो, मैं यहीं हूँ।",
+        "kn": "ಪರವಾಗಿಲ್ಲ. ಬೇಕಾದಾಗ ನಾನು ಇಲ್ಲೇ ಇದ್ದೇನೆ.",
     },
     "how_are_you": {
         "say": "I am well, thank you. How is business today?",

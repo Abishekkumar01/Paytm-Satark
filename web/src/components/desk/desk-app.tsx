@@ -18,6 +18,7 @@ import { VoiceStage } from "./voice-stage";
 import { DeskBoard } from "./desk-panels";
 import { SaathiCardView } from "@/components/saathi/saathi-cards";
 import { Portal, chime, goLive, micTick, whoosh, type PortalTarget } from "./portal";
+import { RoleMark } from "@/components/ui/role-mark";
 import { LiveStrip, NoticeStack, useLive } from "./live";
 
 type VizOp = Extract<UiOp, { op: "viz" }>;
@@ -164,7 +165,7 @@ export function DeskApp() {
     if (!r) return;
     if (k === roleRef.current) return;
     const fr = roles.find((x) => x.key === roleRef.current);
-    setPortal({ person: r.key === "merchant" ? "Merchant" : r.title.split(",")[0], title: r.key === "merchant" ? "Anjali Tiffin Centre" : r.title, level: r.level, color: r.color, initials: r.key === "merchant" ? "AV" : r.initials, from: fr ? (fr.key === "merchant" ? "Merchant" : fr.title.split(",")[0]) : undefined, fromInitials: fr ? (fr.key === "merchant" ? "AV" : fr.initials) : undefined, fromColor: fr?.color });
+    setPortal({ person: r.key === "merchant" ? "Merchant" : r.title.split(",")[0], title: r.key === "merchant" ? "Anjali Tiffin Centre" : r.title, level: r.level, color: r.color, initials: r.key === "merchant" ? "AV" : r.initials, roleKey: r.key, fromKey: fr?.key, from: fr ? (fr.key === "merchant" ? "Merchant" : fr.title.split(",")[0]) : undefined, fromInitials: fr ? (fr.key === "merchant" ? "AV" : fr.initials) : undefined, fromColor: fr?.color });
     whoosh();
     setViz(null); setConfirmQ(null); setFocus(null);
     try { localStorage.setItem("satark.role", k); } catch { /* nothing */ }
@@ -258,9 +259,7 @@ export function DeskApp() {
             {roles.map((r) => (
               <button key={r.key} onClick={() => goRole(r.key)}
                 className={`group flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition ${r.key === role ? "bg-white shadow-[0_8px_22px_-14px_rgba(0,46,110,.45)] ring-1 ring-sky-200" : "hover:bg-white/60"}`}>
-                <span className="grid size-8 shrink-0 place-items-center rounded-full text-[11px] font-bold text-slate-900" style={{ background: `radial-gradient(circle at 35% 30%, #fff, ${r.color})` }}>
-                  {r.key === "merchant" ? <Store className="size-3.5" /> : r.initials}
-                </span>
+                <RoleMark role={r.key} size={32} active={r.key === role} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-semibold">{r.key === "merchant" ? "Merchant" : r.title.split(",")[0]}</span>
                   <span className="block truncate text-[11px] text-slate-500">{r.key === "merchant" ? "Anjali Tiffin Centre" : r.scope}</span>
@@ -290,7 +289,7 @@ export function DeskApp() {
         </div>
         {me && (
           <div className="flex items-center gap-2.5 rounded-2xl border border-white/70 bg-white/70 p-2.5 shadow-sm">
-            <span className="grid size-9 place-items-center rounded-full text-[12px] font-bold" style={{ background: `radial-gradient(circle at 35% 30%, #fff, ${me.color})` }}>{me.initials}</span>
+            <RoleMark role={me.key} size={36} active />
             <div className="min-w-0 flex-1"><div className="truncate text-[13px] font-semibold">{me.key === "merchant" ? "Merchant" : me.title.split(",")[0]}</div><div className="truncate text-[11px] text-slate-500">{me.scope}</div></div>
           </div>
         )}

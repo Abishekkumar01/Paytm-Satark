@@ -13,6 +13,7 @@ import { Badge, Button, Card, EmptyState, ErrorState, Item, Progress, Segmented,
 import { Sheet } from "@/components/ui/sheet";
 import { growDict } from "./i18n";
 import { SavingsFan } from "./savings-fan";
+import { GOAL_ICONS, GoalIcon } from "@/components/ui/role-mark";
 import { errInfo, toastError, useLoad } from "./shared";
 
 type Mode = Goal["mode"];
@@ -21,7 +22,6 @@ const LIMITS: Record<Mode, { min: number; max: number; step: number; def: number
   fixed: { min: 100, max: 2000, step: 50, def: 500 },
 };
 const clamp = (v: number, m: Mode) => Math.min(LIMITS[m].max, Math.max(LIMITS[m].min, v));
-const EMOJIS = ["🍳", "🛵", "📱", "🏠", "🎓", "🧵", "🪔", "💍"];
 
 export function SavingsPanel() {
   const t = useT(growDict);
@@ -92,7 +92,7 @@ function GoalCard({ goal, selected, onSelect }: { goal: Goal; selected: boolean;
       )}
     >
       <div className="flex items-center gap-3">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-surface-2 text-[26px] ring-1 ring-line" aria-hidden>{goal.emoji || "🎯"}</span>
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-surface-2 text-brand-deep ring-1 ring-line" aria-hidden><GoalIcon emoji={goal.emoji} className="h-6 w-6" /></span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14.5px] font-bold text-ink">{goal.name}</p>
           <p className="tnum text-[12.5px] text-muted">{t("saved_of", { saved: inr(goal.saved), target: inr(goal.target) })}</p>
@@ -247,11 +247,11 @@ function NewGoalSheet({ open, onOpenChange, onCreated }: { open: boolean; onOpen
   const t = useT(growDict);
   const [name, setName] = React.useState("");
   const [target, setTarget] = React.useState("");
-  const [emoji, setEmoji] = React.useState(EMOJIS[0]);
+  const [emoji, setEmoji] = React.useState(GOAL_ICONS[0].key);
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState<string | null>(null);
 
-  React.useEffect(() => { if (open) { setName(""); setTarget(""); setEmoji(EMOJIS[0]); setErr(null); } }, [open]);
+  React.useEffect(() => { if (open) { setName(""); setTarget(""); setEmoji(GOAL_ICONS[0].key); setErr(null); } }, [open]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -264,7 +264,7 @@ function NewGoalSheet({ open, onOpenChange, onCreated }: { open: boolean; onOpen
     try {
       const g = await api.createGoal({ name: n, target: amt, mode: "percent", value: 5, emoji });
       onCreated(g);
-      toast.success(t("created_toast"), { description: `${g.emoji} ${g.name}` });
+      toast.success(t("created_toast"), { description: g.name });
       onOpenChange(false);
     } catch (ex) {
       toastError(t("load_failed"), ex);
@@ -297,11 +297,11 @@ function NewGoalSheet({ open, onOpenChange, onCreated }: { open: boolean; onOpen
         <fieldset>
           <legend className="text-[13px] font-semibold text-ink">{t("goal_emoji")}</legend>
           <div className="mt-2 grid grid-cols-8 gap-1.5" role="radiogroup" aria-label={t("goal_emoji")}>
-            {EMOJIS.map((em) => (
+            {GOAL_ICONS.map(({ key: em, Icon, label }) => (
               <button
-                key={em} type="button" role="radio" aria-checked={emoji === em} aria-label={em} onClick={() => setEmoji(em)}
-                className={cn("grid aspect-square place-items-center rounded-xl text-[22px] transition", emoji === em ? "bg-brand/12 ring-2 ring-brand" : "bg-surface ring-1 ring-line hover:bg-surface-2")}
-              >{em}</button>
+                key={em} type="button" role="radio" aria-checked={emoji === em} aria-label={label} title={label} onClick={() => setEmoji(em)}
+                className={cn("grid aspect-square place-items-center rounded-xl text-brand-deep transition", emoji === em ? "bg-brand/12 ring-2 ring-brand" : "bg-surface ring-1 ring-line hover:bg-surface-2")}
+              ><Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden /></button>
             ))}
           </div>
         </fieldset>

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { AffordResult, CreditCheck, GoldenHour, Goal, PolicyAnswer, SaathiCard, SavingsSim, ScanResult, Txn, FinanceSummary } from "@/lib/types";
 import { cn, fmtDate, inr } from "@/lib/format";
+import { GoalIcon } from "@/components/ui/role-mark";
 import { useT } from "@/lib/i18n";
 import { Badge, Progress, toneFor } from "@/components/ui/primitives";
 import { TrustReceiptView } from "@/components/ui/trust-receipt";
@@ -162,7 +163,7 @@ function GoalMini({ goal, sim, onNavigate }: { goal: Goal; sim: SavingsSim; onNa
   const pct = goal.target > 0 ? (goal.saved / goal.target) * 100 : 0;
   return (
     <div className={shell}>
-      <Head icon={<span className="text-[16px]" aria-hidden>{goal.emoji || "🎯"}</span>} title={goal.name} tone="ok"
+      <Head icon={<GoalIcon emoji={goal.emoji} className="h-4 w-4" />} title={goal.name} tone="ok"
         badge={<span className="tnum text-[12px] font-bold text-ok">{Math.round(pct)}%</span>} />
       <div className="space-y-2.5 px-3.5 pb-3 pt-2.5">
         <Progress value={pct} tone="ok" />

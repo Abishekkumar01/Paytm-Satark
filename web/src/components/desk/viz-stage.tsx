@@ -1622,7 +1622,7 @@ function StageInner({ spec, spoken, done, onClose, onAsk, className }: StageProp
               transition={{ duration: reduced ? 0 : 0.6, ease: EASE_OUT_CUBIC }}
               className="flex min-w-0 max-w-[560px] items-center gap-2 rounded-full border border-sky-200/80 bg-white/80 px-3 py-1 text-[12.5px] font-medium text-[#065f46] shadow-[0_8px_24px_-14px_rgba(10,132,214,.6)] backdrop-blur"
             >
-              <span className="text-[#0A84D6]">✦</span>
+              <span className="size-1.5 shrink-0 rounded-full bg-[#00BAF2]" />
               <span className="truncate" title={spec.insight}>
                 {spec.insight}
               </span>
