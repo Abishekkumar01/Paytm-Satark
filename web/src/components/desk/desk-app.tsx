@@ -103,7 +103,7 @@ export function DeskApp() {
   const chips = last?.suggestions?.length ? last.suggestions : me?.asks || [];
   const history = React.useMemo(() => {
     const seen = new Set<string>(); const out: string[] = [];
-    for (const m of [...sa.messages].reverse()) if (m.role === "user" && !seen.has(m.text)) { seen.add(m.text); out.push(m.text); if (out.length >= 10) break; }
+    for (const m of [...sa.messages].reverse()) if (m.role === "user" && !seen.has(m.text) && m.text.split(" ").length > 2 && !/^(yes|no|ok|okay|haan)\b/i.test(m.text)) { seen.add(m.text); out.push(m.text); if (out.length >= 10) break; }
     return out;
   }, [sa.messages]);
 
@@ -340,7 +340,7 @@ export function DeskApp() {
             <div className="flex items-center justify-between p-4">
               <button onClick={() => setStage(false)} className="flex items-center gap-1 rounded-full bg-white/80 px-3 py-1.5 text-[13px] font-semibold shadow-sm"><ChevronLeft className="size-4" />Back to desk</button>
               <span className={`flex items-center gap-2 rounded-full px-3 py-1 text-[12px] font-bold ${sa.voiceLive ? "bg-emerald-100 text-emerald-800 shadow-[0_0_24px_rgba(16,185,129,.35)]" : "bg-amber-100 text-amber-800"}`}>
-                <span className={`size-2 rounded-full ${sa.voiceLive ? "bg-emerald-500" : "animate-pulse bg-amber-500"}`} />{sa.voiceLive ? "Live · full duplex" : sa.voiceState === "error" ? "Voice unavailable" : "Connecting…"}
+                <span className={`size-2 rounded-full ${sa.voiceLive ? "bg-emerald-500" : "animate-pulse bg-amber-500"}`} />{sa.voiceLive ? "Live · full duplex" : sa.voiceState === "error" ? "Voice offline · tap the orb to retry" : sa.voiceState === "off" ? "Tap the orb to talk" : "Connecting…"}
               </span>
               <div className="flex gap-2">
                 <button onClick={() => sa.mute()} className="grid size-9 place-items-center rounded-full bg-white/80 shadow-sm" title={sa.muted ? "Unmute" : "Mute"}>{sa.muted ? <MicOff className="size-4" /> : <Mic className="size-4" />}</button>
@@ -356,11 +356,12 @@ export function DeskApp() {
                 </>
               ) : (
                 <>
-                  <motion.div layoutId="stage-orb" className="relative mt-2" style={{ width: "min(54vh,520px)", height: "min(54vh,520px)" }}>
+                  <motion.div layoutId="stage-orb" className="relative mt-2 cursor-pointer" style={{ width: "min(54vh,520px)", height: "min(54vh,520px)" }}
+                    onClick={() => { if (!sa.voiceLive) void sa.startVoice(); }}>
                     <VoiceOrb state={os} level={level} size={520} className="!h-full !w-full" />
                     {sa.voiceLive && <Meters />}
                   </motion.div>
-                  <span className="-mt-2 rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 shadow-sm">{os === "speaking" ? "Speaking · Meera" : os === "thinking" ? "Thinking…" : os === "hearing" ? "Hearing you" : os === "listening" ? "Listening…" : os}</span>
+                  <span className="-mt-2 rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 shadow-sm">{os === "speaking" ? "Speaking · Meera" : os === "thinking" ? "Thinking…" : os === "hearing" ? "Hearing you" : os === "listening" ? "Listening…" : os === "muted" ? "Muted" : os === "connecting" ? "Connecting…" : "Tap the orb to talk"}</span>
                   {heard && <div className="mt-3 text-[13px] text-slate-500">you · {heard}</div>}
                   <div className="mt-1 min-h-[84px] max-w-[760px] text-center">
                     <RisingText key={(caption || lastText).slice(0, 24)} text={caption || lastText || "Say hello. You can interrupt me any time."} className="text-[clamp(16px,2.3vh,22px)] font-medium leading-relaxed text-slate-800" />

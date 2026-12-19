@@ -88,6 +88,10 @@ function Rail({ path }: { path: string }) {
         {t("talkSaathi")}
       </button>
       <div className="mt-auto space-y-4">
+        <Link href="/desk" className="flex items-center gap-2.5 rounded-2xl border border-white/60 bg-white/60 px-3 py-2.5 text-[12.5px] font-semibold text-ink-2 transition hover:bg-white">
+          <span className="grid size-7 place-items-center rounded-full bg-[conic-gradient(from_0deg,#10b981,#0ea5e9,#14b8a6,#10b981)] text-[10px] font-extrabold text-white">OPS</span>
+          <span className="leading-tight">Operations desk<span className="block text-[11px] font-medium text-muted">How Paytm teams handle it</span></span>
+        </Link>
         <div>
           <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{t("language")}</p>
           <LangSegment />

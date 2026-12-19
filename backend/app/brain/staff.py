@@ -612,11 +612,13 @@ def execute(turn, pa: dict[str, Any]) -> BrainReply:
             if act == "freeze":
                 turn.st.followup = {"yes": "show high risk alerts"}
             ops.append(ToastOp(title=f"{pa['alert']} {'frozen' if act == 'freeze' else 'released'}", tone="ok"))
+            ops.append(ViewOp(view="alerts"))
             entity, eid = "alert", pa["alert"]
         elif act == "swap":
             STATE["swaps"].append({"merchant_id": pa["merchant"], "when": "tomorrow 10 am"})
             say = f"Done. Soundbox swap booked for {pa['shop']}, tomorrow at ten. The merchant gets a voice message."
             ops.append(ToastOp(title="Swap scheduled", message=pa["shop"], tone="ok"))
+            ops.append(ViewOp(view="beat"))
             entity, eid = "merchant", pa["merchant"]
         elif act == "visit":
             STATE["visits_done"].add(pa["merchant"])
