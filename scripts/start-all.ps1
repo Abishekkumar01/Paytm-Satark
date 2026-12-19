@@ -91,7 +91,7 @@ if (-not $NoVoice) {
       $env:PYTHONIOENCODING = 'utf-8'
       $env:PYTHONPATH = (Join-Path $Fdx 'core')
       $env:FDX_VOICE_URL = "ws://127.0.0.1:$vp/api/chat"
-      Start-Process -FilePath $fpy -ArgumentList @((Join-Path $Root 'voice\engine_run.py'), (Join-Path $Fdx 'core\engine\engine.py'), "$ep") `
+      Start-Process -FilePath $fpy -ArgumentList @(('"' + (Join-Path $Root 'voice\engine_run.py') + '"'), 'core\engine\engine.py', "$ep") `
         -WorkingDirectory $Fdx -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $Logs 'engine.log') -RedirectStandardError (Join-Path $Logs 'engine.err.log')
       'engine         ' + $ep + '  started with Satark turn-taking'
