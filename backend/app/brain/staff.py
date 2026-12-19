@@ -84,7 +84,7 @@ def switch_reply(turn, key: str) -> BrainReply:
     if key == "merchant":
         say = "Switching back to Anjali's shop. Namaste Anjali ji, what would you like to check?"
     else:
-        say = f"Opening {r.person}'s desk, {r.title}. {r.greeting} What would you like to start with?"
+        say = f"{r.greeting} What would you like to start with?"
     return _r(st, turn.lang, "role.switch", say, ops=ops, chips=chips)
 
 
@@ -503,12 +503,12 @@ def _gate(turn, role: str, action: str) -> Optional[BrainReply]:
               "freeze": "risk", "unfreeze": "risk", "swap": "field", "visit": "field", "broadcast": "ops"}
     best = prefer.get(action) if prefer.get(action) in desks else (desks[0] if desks else "l2")
     r = ROLES[best]
-    say = (f"Your desk cannot {action} that. It belongs to the {r.title} desk, {r.person}. "
-           f"Shall I switch you to {r.person.split()[0]}'s desk?")
+    say = (f"Your desk cannot {action} that. It belongs to the {r.title.split(',')[0]} desk. "
+           f"Shall I switch you to the {r.title.split(',')[0]} desk?")
     turn.st.followup = {"switch": best}
     audit.record(turn.db, actor=turn.user.id, action="role.denied", entity="action", entity_id=action,
                  details={"role": role, "needs": list(desks)}, request_id=turn.request_id)
-    return _r(turn.st, turn.lang, "role.denied", say, chips=[f"Yes, switch to {r.person.split()[0]}", "No, stay here"],
+    return _r(turn.st, turn.lang, "role.denied", say, chips=[f"Yes, switch to {r.title.split(',')[0]}", "No, stay here"],
               kind="refusal")
 
 
@@ -678,8 +678,9 @@ def execute(turn, pa: dict[str, Any]) -> BrainReply:
 
 # ------------------------------------------------------------------ open conversation
 _STAFF_SYS = (
-    "You are Meera, the voice assistant inside Paytm Satark's operations console. You are talking to {person}, "
-    "{title}. Speak like a sharp, warm Indian colleague: 1-3 short spoken sentences (max 50 words), no lists, no markdown. "
+    "You are Meera, the voice assistant inside Paytm Satark's operations console. You are talking to {person} desk "
+    "({title}); address them by their role, never by a personal name. "
+    "Write for the ear, because every word is spoken aloud: short complete sentences, each ending with a full stop or a question mark; a comma wherever a person would naturally take a breath; amounts as '2,000 rupees'; no brackets, slashes, colons, semicolons, bullet points, abbreviations or emojis. Speak like a sharp, warm Indian colleague: 1-3 short spoken sentences (max 50 words), no lists, no markdown. "
     "Answer any question, including how grievance rules work (L1 2 business days, L2, nodal officer, internal ombudsman by day 20, "
     "final reply by day 30, then RBI CMS; failed UPI credit reversal T+1 then Rs 100 per day). Use only the facts given "
     "for numbers. End with one specific, useful follow-up question that this desk can act on. Never name any AI model "
@@ -690,7 +691,7 @@ def h_chat(turn, role: str, context: str = "") -> BrainReply:
     r = ROLES[role]
     ov = overview(turn.db, role)
     facts = "; ".join(f"{k['label']}: {k['value']}{k['unit']}" for k in ov["kpis"])
-    out = get_llm().chat([{"role": "system", "content": _STAFF_SYS.format(person=r.person, title=r.title)},
+    out = get_llm().chat([{"role": "system", "content": _STAFF_SYS.format(person=f"the {r.title.split(',')[0]}", title=r.title)},
                           {"role": "user", "content": guard.data_block(f"Desk facts: {facts} {context}".strip())
                            + "\n<user>" + guard.for_llm(turn.text) + "</user>"}],
                          max_tokens=160, timeout=12.0)
@@ -699,7 +700,7 @@ def h_chat(turn, role: str, context: str = "") -> BrainReply:
         for code in codes:
             guard.log(turn.db, actor=turn.user.id, code=code, text=turn.text, request_id=turn.request_id)
     if not out:
-        say = f"I am with you, {r.person.split()[0]}. I can read your queue, open a case, show a chart or the map. What should we do first?"
+        say = f"I am with you. I can read your queue, open a case, show a chart or the map. What should we do first?"
         return _r(turn.st, turn.lang, "chat", say, chips=list(r.asks), kind="smalltalk")
     return _r(turn.st, turn.lang, "chat", out, chips=list(r.asks), kind="smalltalk", ai=True)
 

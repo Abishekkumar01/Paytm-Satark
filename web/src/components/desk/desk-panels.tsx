@@ -251,7 +251,7 @@ export function MiniBars({ title, items, tone = "bg-gradient-to-r from-[#00BAF2]
 
 export function AskCard({ asks, onAsk, person }: { asks: string[]; onAsk: (q: string) => void; person: string }) {
   return (
-    <Card title={`Ask Meera, ${person.split(" ")[0]}`} meta="tap or just say it" className="h-full">
+    <Card title="Ask Meera" meta={person ? "tap or just say it" : ""} className="h-full">
       <div className="grid min-h-0 flex-1 gap-2 overflow-y-auto">
         {asks.map((q, i) => (
           <motion.button key={q} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.07 }}

@@ -48,10 +48,10 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
     const bands = new Float32Array(64);
     const col: [RGB, RGB] = [[...PAL.listening[0]] as RGB, [...PAL.listening[1]] as RGB];
     const NB_A = 8, batch: number[][] = Array.from({ length: 2 * NB_A }, () => []);
-    let rotY = 0, rotX = 0.35, spin = 0.12, smooth = 0, raf = 0, visible = true, wake = 0, prev = "", breath = 0, tf = 0;
+    let ringRot = 0, rotY = 0, rotX = 0.35, spin = 0.12, smooth = 0, raf = 0, visible = true, wake = 0, prev = "", breath = 0, tf = 0;
     const GLOWC: Record<string, [RGB, RGB]> = { listening: [[60, 214, 255], [40, 230, 170]], hearing: [[110, 230, 255], [40, 200, 255]], thinking: [[170, 140, 255], [255, 170, 70]], connecting: [[120, 160, 255], [60, 214, 255]], speaking: [[40, 235, 170], [80, 200, 255]], muted: [[130, 136, 150], [90, 96, 110]], off: [[90, 150, 200], [60, 110, 160]], error: [[255, 180, 90], [90, 150, 220]] };
     // calm: Paytm navy + sky ink on a white page, slow colour fades, no flashes
-    const CALM: Record<string, [RGB, RGB]> = { listening: [[0, 46, 110], [0, 170, 230]], hearing: [[0, 140, 215], [0, 46, 110]], thinking: [[22, 50, 130], [70, 110, 210]], connecting: [[22, 50, 130], [70, 110, 210]], speaking: [[0, 150, 220], [0, 60, 130]], muted: [[120, 130, 150], [150, 160, 175]], off: [[60, 90, 140], [110, 150, 200]], error: [[60, 90, 140], [110, 150, 200]] };
+    const CALM: Record<string, [RGB, RGB]> = { listening: [[0, 46, 110], [0, 170, 230]], hearing: [[0, 190, 240], [0, 200, 190]], thinking: [[52, 64, 190], [0, 140, 230]], connecting: [[40, 70, 160], [0, 150, 230]], speaking: [[0, 100, 210], [0, 186, 242]], muted: [[120, 130, 150], [150, 160, 175]], off: [[60, 90, 140], [110, 150, 200]], error: [[60, 90, 140], [110, 150, 200]] };
     const t0 = performance.now();
     const P = { over: false, down: false, x: 0, y: 0, lx: 0, vx: 0, vy: 0 };
     const pos = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); P.x = (e.clientX - r.left) * dpr; P.y = (e.clientY - r.top) * dpr; };
@@ -78,7 +78,7 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
       if (state === "hearing" && lv < 0.03) lv = 0.14 + 0.18 * Math.abs(Math.sin(t * 5));
       breath = state === "listening" || state === "off" ? Math.sin(t * 1.6) * 0.03 : state === "thinking" || state === "connecting" ? Math.sin(t * 4) * 0.022 : 0;
       const W = cv!.width, H = cv!.height, cx = W / 2, cy = H / 2;
-      const R = Math.min(W, H) * 0.25 * (1 + breath + smooth * 0.22 + wake * 0.08);
+      const R = Math.min(W, H) * (calm ? 0.19 : 0.25) * (1 + breath + smooth * (calm ? 0.1 : 0.22) + wake * 0.05);
       smooth += (lv - smooth) * (lv > smooth ? 0.3 : 0.07);
       const active = state === "speaking" || state === "hearing" || state === "listening";
       for (let i = 0; i < 64; i++) {
@@ -103,14 +103,14 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
       ctx!.fillStyle = gl; ctx!.fillRect(0, 0, W, H);
       ctx!.globalCompositeOperation = glow ? "lighter" : "source-over";
 
-      const amp = state === "listening" ? 0.045 + Math.sin(t * 1.3) * 0.02 + smooth * 0.3 : state === "thinking" || state === "connecting" ? 0.08 : 0.05 + smooth * 0.42;
+      const amp = calm ? (state === "thinking" || state === "connecting" ? 0.035 : 0.022 + smooth * 0.1) : state === "listening" ? 0.045 + Math.sin(t * 1.3) * 0.02 + smooth * 0.3 : state === "thinking" || state === "connecting" ? 0.08 : 0.05 + smooth * 0.42;
       const sy = Math.sin(rotY), cyy = Math.cos(rotY), sx = Math.sin(rotX), cxx = Math.cos(rotX);
       const f = 2.6, hovR = R * 0.5;
       for (const b of batch) b.length = 0;
       for (const p of pts) {
         const n = Math.sin(p.x * 3.1 + t * 1.4 + p.k) * 0.5 + Math.sin(p.y * 4.3 - t * 1.1) * 0.3 + Math.sin(p.z * 5.7 + t * 2.3) * 0.2;
-        let d = 1 + n * amp + (state === "thinking" || state === "connecting" ? Math.sin(p.y * 10 + t * 6) * 0.028 + Math.sin(Math.atan2(p.z, p.x) * 3 - t * (calm ? 3 : 5)) * 0.03 : 0);
-        if (active) d += bands[(p.s * 60) | 0] * 0.22 * (0.5 + p.s);
+        let d = 1 + n * amp + (!calm && (state === "thinking" || state === "connecting") ? Math.sin(p.y * 10 + t * 6) * 0.028 + Math.sin(Math.atan2(p.z, p.x) * 3 - t * (calm ? 3 : 5)) * 0.03 : 0);
+        if (active) d += bands[(p.s * 60) | 0] * (calm ? 0.05 : 0.22) * (0.5 + p.s);
         const x = p.x * d, y = p.y * d, z = p.z * d;
         const x1 = x * cyy - z * sy, z1 = x * sy + z * cyy;
         const y1 = y * cxx - z1 * sx, z2 = y * sx + z1 * cxx;
@@ -141,8 +141,8 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
       ctx!.fillStyle = core; ctx!.beginPath(); ctx!.arc(cx, cy, R * 1.25, 0, 6.29); ctx!.fill();
       // frequency halo: a dense crown of fine radial lines that never stops moving. At rest it ripples gently; with
       // your voice or hers each line jumps with its own band, so the crown visibly vibrates and grows.
-      const NBH = calm && !small ? 200 : NB;
-      const r0 = R * (calm ? 1.1 : 1.42);
+      const NBH = calm && !small ? 240 : NB;
+      const r0 = R * (calm ? 1.12 : 1.42);
       const idle = state === "listening" || state === "muted" || state === "off";
       const think = state === "thinking" || state === "connecting";
       for (let i = 0; i < NBH; i++) {
@@ -151,17 +151,33 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
         let v = bands[3 + (((m * 60) / (NBH / 2)) | 0) % 60] * (calm ? 1.9 : 1);
         if (calm) {
           // a living ripple under everything (three waves at different speeds), so the crown is never still
-          const rip = (Math.sin(i * 0.37 + t * 2.1) + Math.sin(i * 0.91 - t * 3.3) + Math.sin(i * 0.13 + t * 1.2)) / 6 + 0.5;
-          const floor = state === "muted" || state === "off" ? 0.05 + rip * 0.05 : idle ? 0.12 + rip * 0.16 : think ? 0.1 + ((Math.sin(t * 6 - i * 0.18) + 1) / 2) * 0.32 : 0.16 + rip * 0.18;
-          v = Math.max(v * (0.75 + rip * 0.5), floor);
+          const rip = (Math.sin(i * 0.105 + t * 2.1) + Math.sin(i * 0.262 - t * 3.3) + Math.sin(i * 0.052 + t * 1.2)) / 6 + 0.5;
+          const floor = state === "muted" || state === "off" ? 0.08 + rip * 0.05 : idle ? 0.16 + rip * 0.14 : think ? 0.14 + ((Math.sin(t * 5 - i * 0.105) + 1) / 2) * 0.3 : 0.22 + rip * 0.2;
+          v = Math.max(v * (0.7 + rip * 0.6), floor);
         } else {
           v = Math.max(v, idle ? 0.03 + (Math.sin(t * 2 + i * 0.3) + 1) * 0.015 : think ? (Math.sin(t * 8 - i * 0.4) + 1) * 0.07 : 0.02);
         }
         v = Math.min(1, v);
-        const len = R * (calm ? 0.04 + v * 0.5 : 0.04 + v * 0.55);
-        ctx!.strokeStyle = rgba(dk(i % 2 ? col[0] : col[1]), (calm ? 0.28 : 0.25) + v * 0.68); ctx!.lineWidth = (small ? 1.1 : calm ? 1.35 : 1.6) * dpr; ctx!.lineCap = "round";
+        const len = R * (calm ? 0.05 + v * 0.42 : 0.04 + v * 0.55);
+        ctx!.strokeStyle = rgba(dk(i % 2 ? col[0] : col[1]), (calm ? 0.28 : 0.25) + v * 0.68); ctx!.lineWidth = (small ? 1.1 : calm ? 1.2 + smooth * 1.6 : 1.6) * dpr; ctx!.lineCap = "round";
         ctx!.beginPath(); ctx!.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
         ctx!.lineTo(cx + Math.cos(ang) * (r0 + len), cy + Math.sin(ang) * (r0 + len)); ctx!.stroke();
+      }
+      if (calm && !small) {
+        const sp = think ? 2.6 : state === "speaking" ? 0.7 : state === "hearing" ? 0.9 : 0.25;
+        ringRot += sp / 60;
+        const ra = think ? 0.55 : state === "hearing" ? 0.4 : 0.26;
+        ctx!.lineCap = "butt";
+        // inner hairline, a perfect circle hugging the sphere
+        ctx!.strokeStyle = rgba(col[1], 0.22 + smooth * 0.2); ctx!.lineWidth = 1 * dpr; ctx!.setLineDash([]);
+        ctx!.beginPath(); ctx!.arc(cx, cy, R * 1.05, 0, 6.29); ctx!.stroke();
+        // dashed ring outside the crown, turning clockwise
+        ctx!.strokeStyle = rgba(col[0], ra); ctx!.lineWidth = 1.6 * dpr; ctx!.setLineDash([2 * dpr, 7 * dpr]);
+        ctx!.save(); ctx!.translate(cx, cy); ctx!.rotate(ringRot); ctx!.beginPath(); ctx!.arc(0, 0, R * 1.72, 0, 6.29); ctx!.stroke(); ctx!.restore();
+        // segmented ring further out, turning the other way
+        ctx!.strokeStyle = rgba(col[1], ra * 0.8); ctx!.lineWidth = 2 * dpr; ctx!.setLineDash([R * 0.5, R * 0.22]);
+        ctx!.save(); ctx!.translate(cx, cy); ctx!.rotate(-ringRot * 0.7); ctx!.beginPath(); ctx!.arc(0, 0, R * 1.86, 0, 6.29); ctx!.stroke(); ctx!.restore();
+        ctx!.setLineDash([]);
       }
       // orbit rings
       if (!small) for (let k = 0; k < 3; k++) {
@@ -173,7 +189,7 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
       tf = lerp(tf, state === "thinking" || state === "connecting" ? 1 : 0, 0.12);
       if (tf > 0.01) for (let k = 0; k < 3; k++) {
         const a0 = t * (2 + k * 0.7) * (k % 2 ? -1 : 1) + k * 1.7;
-        const rr = R * (1.28 + k * 0.07);
+        const rr = R * (calm ? 1.62 + k * 0.08 : 1.28 + k * 0.07);
         const g = ctx!.createLinearGradient(cx + Math.cos(a0) * rr, cy + Math.sin(a0) * rr, cx + Math.cos(a0 + 1.4) * rr, cy + Math.sin(a0 + 1.4) * rr);
         g.addColorStop(0, rgba(col[k % 2], 0)); g.addColorStop(1, rgba(col[k % 2], 0.95 * tf));
         ctx!.strokeStyle = g; ctx!.lineWidth = (2.6 - k * 0.4) * dpr; ctx!.lineCap = "round";

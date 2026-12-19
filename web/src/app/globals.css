@@ -71,9 +71,10 @@ body::after {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(35vmax 35vmax at 15% 10%, rgba(0, 186, 242, .20), transparent 62%),
-    radial-gradient(30vmax 30vmax at 85% 15%, rgba(0, 186, 242, .12), transparent 62%),
-    radial-gradient(28vmax 28vmax at 60% 95%, rgba(0, 46, 110, .10), transparent 62%);
+    radial-gradient(38vmax 34vmax at 18% 16%, rgba(0, 186, 242, .26), transparent 64%),
+    radial-gradient(34vmax 32vmax at 84% 14%, rgba(0, 46, 110, .16), transparent 64%),
+    radial-gradient(34vmax 32vmax at 16% 86%, rgba(0, 46, 110, .13), transparent 64%),
+    radial-gradient(38vmax 34vmax at 84% 86%, rgba(0, 186, 242, .24), transparent 64%);
   animation: satark-drift 40s ease-in-out infinite alternate;
 }
 @keyframes satark-drift {

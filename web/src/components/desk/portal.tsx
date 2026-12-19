@@ -1,14 +1,29 @@
 "use client";
-// Desk switch transition: an iris opens in the destination desk's colour, rings spin, the route
-// "from -> to" beams across, then the new desk rises. Plays a short whoosh (WebAudio, no files).
+// Desk switch: a light Paytm-blue veil opens from the centre, fine light streaks radiate outwards, the two desks
+// (from -> to) sit inside a slowly turning ring, the new desk's name rises in, a hairline progress fills, and the
+// veil dissolves into the new desk. Calm and quick (about 1.4 s), with a soft airy whoosh (WebAudio, no files).
 import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
 
-export interface PortalTarget { person: string; title: string; level: string; color: string; initials: string; from?: string }
+export interface PortalTarget { person: string; title: string; level: string; color: string; initials: string; from?: string; fromInitials?: string; fromColor?: string }
 
 export { whoosh, chime, micTick, goLive } from "@/lib/sound";
 
-const STREAKS = Array.from({ length: 40 }, (_, i) => ({ a: i * 9 + ((i * 37) % 7), d: (i % 10) * 0.06, l: 30 + ((i * 13) % 40) }));
+const NAVY = "#002E6E", SKY = "#00BAF2";
+const STREAKS = Array.from({ length: 28 }, (_, i) => ({ a: i * (360 / 28) + ((i * 37) % 9) - 4, d: (i % 7) * 0.05, l: 26 + ((i * 13) % 22), w: i % 3 === 0 ? 2 : 1 }));
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+function Avatar({ text, color, size, delay, ring }: { text: string; color: string; size: number; delay: number; ring?: boolean }) {
+  return (
+    <motion.span initial={{ scale: 0.6, opacity: 0, filter: "blur(8px)" }} animate={{ scale: 1, opacity: 1, filter: "blur(0px)" }} transition={{ delay, duration: 0.6, ease: EASE }}
+      className="relative grid shrink-0 place-items-center rounded-full font-extrabold"
+      style={{ width: size, height: size, fontSize: size * 0.3, color: NAVY,
+        background: `radial-gradient(circle at 35% 28%, #ffffff 0%, #ffffff 38%, ${color}66 100%)`,
+        boxShadow: ring ? `0 0 0 3px #fff, 0 0 0 5px ${SKY}55, 0 18px 40px -14px rgba(0,46,110,.45)` : "0 0 0 3px #fff, 0 12px 30px -14px rgba(0,46,110,.35)" }}>
+      {text}
+    </motion.span>
+  );
+}
 
 export function Portal({ target }: { target: PortalTarget | null }) {
   return (
@@ -17,60 +32,53 @@ export function Portal({ target }: { target: PortalTarget | null }) {
         <motion.div
           key={target.person}
           className="fixed inset-0 z-[80] grid place-items-center overflow-hidden"
-          initial={{ clipPath: "circle(0% at 14% 50%)" }}
-          animate={{ clipPath: "circle(150% at 14% 50%)" }}
-          exit={{ clipPath: "circle(0% at 50% 46%)", opacity: 0.6 }}
-          transition={{ duration: 0.75, ease: [0.7, 0, 0.2, 1] }}
-          style={{ background: `radial-gradient(circle at 50% 46%, ${target.color}55, #0b1220 62%)` }}
+          initial={{ opacity: 0, clipPath: "circle(0% at 50% 46%)" }}
+          animate={{ opacity: 1, clipPath: "circle(150% at 50% 46%)" }}
+          exit={{ opacity: 0, filter: "blur(10px)", scale: 1.04 }}
+          transition={{ duration: 0.6, ease: EASE }}
+          style={{ background: "radial-gradient(ellipse at 50% 46%, #FFFFFF 0%, #F2F9FE 32%, #DDF2FD 62%, #C7E8FA 100%)" }}
         >
-          <div className="absolute inset-0 [perspective:700px]">
-            <div className="absolute inset-x-[-50%] bottom-[-30%] h-[80%] opacity-40 [transform:rotateX(62deg)] animate-[floor_1.6s_linear_infinite]"
-              style={{ backgroundImage: `linear-gradient(${target.color}66 1px, transparent 1px), linear-gradient(90deg, ${target.color}66 1px, transparent 1px)`, backgroundSize: "56px 56px" }} />
-          </div>
+          {/* corner washes in the Paytm blues */}
+          <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(50vw 45vh at 0% 0%, rgba(0,186,242,.22), transparent 70%), radial-gradient(50vw 45vh at 100% 100%, rgba(0,186,242,.2), transparent 70%), radial-gradient(45vw 40vh at 100% 0%, rgba(0,46,110,.1), transparent 70%), radial-gradient(45vw 40vh at 0% 100%, rgba(0,46,110,.08), transparent 70%)" }} />
+          {/* fine light streaks radiating from the centre */}
           {STREAKS.map((s, i) => (
-            <span key={i} className="absolute left-1/2 top-[46%] h-[2px] origin-left rounded-full"
-              style={{ width: `${s.l}vmax`, transform: `rotate(${s.a}deg)`, background: `linear-gradient(90deg, transparent, ${target.color}, transparent)`,
-                animation: `streak 1.1s ${s.d}s cubic-bezier(.2,.8,.2,1) infinite` }} />
+            <span key={i} className="absolute left-1/2 top-[46%] origin-left"
+              style={{ width: `${s.l}vmax`, height: s.w, transform: `rotate(${s.a}deg) translateX(12vmax)`,
+                background: `linear-gradient(90deg, transparent, ${i % 2 ? SKY : "#4FC9F5"} 45%, transparent)`, opacity: 0,
+                animation: `pstreak 1.3s ${0.1 + s.d}s cubic-bezier(.2,.8,.2,1) forwards` }} />
           ))}
-          <motion.div className="relative z-10 flex flex-col items-center text-center text-white"
-            initial={{ scale: 0.7, filter: "blur(14px)", opacity: 0 }} animate={{ scale: 1, filter: "blur(0px)", opacity: 1 }}
-            exit={{ scale: 1.25, filter: "blur(16px)", opacity: 0 }} transition={{ duration: 0.8, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}>
-            <div className="relative grid size-[200px] place-items-center">
-              <span className="absolute inset-0 rounded-full animate-[spin_2.4s_linear_infinite]" style={{ background: `conic-gradient(from 0deg, transparent, ${target.color}, transparent 40%)`, mask: "radial-gradient(circle, transparent 62%, #000 63%, #000 66%, transparent 67%)" }} />
-              <span className="absolute inset-4 rounded-full animate-[spin_1.7s_linear_infinite_reverse]" style={{ background: `conic-gradient(from 90deg, transparent, #ffffff, transparent 30%)`, mask: "radial-gradient(circle, transparent 64%, #000 65%, #000 67%, transparent 68%)" }} />
-              <span className="absolute -inset-6 rounded-full border border-dashed border-white/25 animate-[spin_9s_linear_infinite]" />
-              <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.38, duration: 0.7, ease: [0.34, 1.4, 0.64, 1] }}
-                className="grid size-24 place-items-center rounded-full text-3xl font-extrabold shadow-[0_0_60px_var(--c)]"
-                style={{ background: `radial-gradient(circle at 35% 30%, #fff, ${target.color})`, color: "#0b1220", ["--c" as string]: target.color }}>
-                {target.initials}
-              </motion.span>
+          <motion.div className="relative z-10 flex flex-col items-center text-center"
+            initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -10, opacity: 0 }} transition={{ duration: 0.6, delay: 0.1, ease: EASE }}>
+            <div className="relative grid size-[230px] place-items-center">
+              {/* a slowly turning ring: navy to sky with a soft tail */}
+              <span className="absolute inset-0 rounded-full" style={{ background: `conic-gradient(from 0deg, transparent 0deg, ${SKY} 70deg, ${NAVY} 140deg, transparent 220deg)`, mask: "radial-gradient(circle, transparent 66%, #000 67%, #000 69%, transparent 70%)", animation: "pspin 2.6s linear infinite" }} />
+              <span className="absolute inset-3 rounded-full border border-[#00BAF2]/25" />
+              <span className="absolute -inset-5 rounded-full border border-dashed border-[#002E6E]/15" style={{ animation: "pspin 14s linear infinite reverse" }} />
+              <span className="absolute inset-8 rounded-full bg-white/60 backdrop-blur-md shadow-[inset_0_1px_0_#fff,0_20px_50px_-24px_rgba(0,46,110,.4)]" />
+              <div className="relative flex items-center">
+                {target.fromInitials && (
+                  <motion.span initial={{ x: 0 }} animate={{ x: -6 }} transition={{ delay: 0.3, duration: 0.6, ease: EASE }}>
+                    <Avatar text={target.fromInitials} color={target.fromColor || "#9CCBEA"} size={62} delay={0.12} />
+                  </motion.span>
+                )}
+                <Avatar text={target.initials} color={target.color} size={target.fromInitials ? 78 : 92} delay={0.28} ring />
+              </div>
             </div>
-            <motion.h2 initial={{ y: 18, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.35 }}
-              className="mt-7 text-[clamp(22px,3.2vw,34px)] font-extrabold tracking-tight" style={{ textShadow: `0 0 30px ${target.color}` }}>
-              Opening {target.person.split(" ")[0]}&apos;s desk
+            <motion.h2 initial={{ y: 12, opacity: 0, filter: "blur(6px)" }} animate={{ y: 0, opacity: 1, filter: "blur(0px)" }} transition={{ delay: 0.32, duration: 0.55, ease: EASE }}
+              className="mt-6 text-[clamp(22px,2.8vw,32px)] font-extrabold tracking-tight" style={{ color: NAVY }}>
+              Opening the {target.person} desk
             </motion.h2>
-            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.48 }}
-              className="mt-2 text-[12px] font-bold uppercase tracking-[0.18em]" style={{ color: target.color }}>
-              {target.title} · {target.level} · logged in
+            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.45, duration: 0.5 }}
+              className="mt-1.5 text-[11.5px] font-bold uppercase tracking-[0.2em]" style={{ color: "#0A7FC0" }}>
+              {target.title} · {target.level}
             </motion.p>
-            {target.from && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.55 }}
-                className="mt-5 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-widest text-white/70">
-                <span>{target.from}</span>
-                <span className="relative h-[3px] w-32 overflow-hidden rounded-full bg-white/15">
-                  <span className="absolute inset-y-0 w-10 rounded-full bg-white animate-[beam_1s_ease-in-out_infinite]" />
-                </span>
-                <span>{target.person.split(" ")[0]}</span>
-              </motion.div>
-            )}
-            <div className="mt-6 h-[3px] w-56 overflow-hidden rounded-full bg-white/15">
-              <motion.span className="block h-full rounded-full" style={{ background: target.color }} initial={{ width: 0 }} animate={{ width: "100%" }} transition={{ duration: 1.15, ease: "easeInOut" }} />
+            <div className="mt-6 h-[3px] w-52 overflow-hidden rounded-full bg-[#002E6E]/10">
+              <motion.span className="block h-full rounded-full" style={{ background: `linear-gradient(90deg, ${NAVY}, ${SKY})` }} initial={{ width: 0 }} animate={{ width: "100%" }} transition={{ duration: 1.1, ease: "easeInOut" }} />
             </div>
           </motion.div>
           <style>{`
-            @keyframes streak { 0% { opacity:0; transform: rotate(var(--r,0)) } }
-            @keyframes floor { to { background-position: 0 56px } }
-            @keyframes beam { from { left: -40px } to { left: 128px } }
+            @keyframes pstreak { 0% { opacity: 0; clip-path: inset(0 100% 0 0) } 35% { opacity: .75 } 100% { opacity: 0; clip-path: inset(0 0 0 0) } }
+            @keyframes pspin { to { transform: rotate(360deg) } }
           `}</style>
         </motion.div>
       )}

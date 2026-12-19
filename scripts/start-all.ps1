@@ -80,9 +80,25 @@ if (-not $NoVoice) {
     $env:FDX_PRONOUNCE = (Join-Path $Root 'voice\pronounce.json')
     $env:FDX_ALLOWED_ORIGINS = 'http://localhost:3100,http://127.0.0.1:3100,http://localhost:8200' + $(if ($WebPublic) { ',' + $WebPublic } else { '' })
     # Meera's voice: warm Bengaluru woman, Indian English, Indian pronunciation of Indian words
-    $env:FDX_TTS_STYLE = 'A warm, confident Indian woman from Bengaluru speaking natural Indian English, the way a friendly Paytm executive talks to a shopkeeper. A lively, slightly quick conversational pace, never slow or drawn out; light and crisp, smiling in the voice. Clear on rupee amounts and numbers. Says Indian words the Indian way: Namaste with a soft dental t, ji, Anjali, Balaji, Bengaluru.'
-    $env:FDX_SV_GAP_MS = '150'        # shorter pauses between her phrases (stock 240)
-    $env:FDX_SV_SENT_GAP_MS = '200'   # and between sentences (stock 320)
+    $env:FDX_TTS_STYLE = 'A young woman from Bengaluru talking naturally in Indian English, warm and friendly, the way a helpful Paytm executive chats with a shopkeeper she knows. A natural Indian accent, never British or American. Relaxed, flowing and conversational, like a real person talking, not reading aloud and never robotic. A brisk, lively pace with short pauses. Indian names, places and rupee amounts said the Indian way.'
+    $env:FDX_SV_GAP_MS = '110'        # shorter pauses between her phrases (stock 240)
+    $env:FDX_SV_SENT_GAP_MS = '220'   # a clear breath at each full stop (stock 320)
+    $env:FDX_SV_LIST_GAP_MS = '130'   # and between items of a list
+    $env:FDX_SV_SPEED = '1.12'        # a touch quicker, pitch kept (voice\voice_run.py)
+    $env:FDX_SV_MAX_PAUSE_MS = '320'  # no long silences inside a line, but full stops still breathe
+    # our voice service: the side voice with the delivery upgrades (voice\voice_run.py)
+    $fpy0 = Join-Path $Fdx '.venv\Scripts\python.exe'
+    $vp0 = 8244
+    foreach ($ln in Get-Content (Join-Path $Fdx 'env\fdx.env')) { if ($ln -match '^\s*FDX_VOICE_PORT\s*=\s*(\d+)\s*$') { $vp0 = [int]$Matches[1] } }
+    if (-not (Listening $vp0)) {
+      $env:PYTHONIOENCODING = 'utf-8'
+      $env:PYTHONPATH = (Join-Path $Fdx 'core')
+      Start-Process -FilePath $fpy0 -ArgumentList @(('"' + (Join-Path $Root 'voice\voice_run.py') + '"'), ('"' + (Join-Path $Fdx 'core\sidevoice\server.py') + '"'), "$vp0") `
+        -WorkingDirectory $Fdx -WindowStyle Hidden `
+        -RedirectStandardOutput (Join-Path $Logs 'voice.log') -RedirectStandardError (Join-Path $Logs 'voice.err.log')
+      'voice service  ' + $vp0 + '  started with Satark delivery'
+      Start-Sleep 2
+    }
     # our engine launcher: the framework engine, unchanged, with patient turn-taking (voice\engine_run.py)
     $fpy = Join-Path $Fdx '.venv\Scripts\python.exe'
     $ep = 8270

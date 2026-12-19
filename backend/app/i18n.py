@@ -24,8 +24,8 @@ MONTHS = {
 
 T: dict[str, dict[str, str]] = {
     "greet": {
-        "say": "Namaste {name}. I am Meera. Ask me about your money, a failed payment, or a message that looks like a scam.",
-        "en": "Namaste {name} 🙏 I'm Meera. Ask me about your money, a failed payment, or a message that looks like a scam.",
+        "say": "Hi {name}! How can I help you today?",
+        "en": "Hi {name}! How can I help you today?",
         "hi": "नमस्ते {name} 🙏 मैं मीरा हूँ। अपने पैसे, किसी अटके पेमेंट या किसी शक वाले मैसेज के बारे में पूछिए।",
         "kn": "ನಮಸ್ಕಾರ {name} 🙏 ನಾನು ಮೀರಾ. ನಿಮ್ಮ ಹಣ, ವಿಫಲವಾದ ಪೇಮೆಂಟ್ ಅಥವಾ ಅನುಮಾನದ ಮೆಸೇಜ್ ಬಗ್ಗೆ ಕೇಳಿ.",
     },

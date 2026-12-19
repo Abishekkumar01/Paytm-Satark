@@ -16,13 +16,13 @@ import sys
 
 # Silences are in milliseconds, times in seconds.
 TUNE = {
-    "END_SILENCE_MS": 1050,      # a normal sentence ends after this much quiet (stock 700)
+    "END_SILENCE_MS": 850,      # a normal sentence ends after this much quiet (stock 700)
     "SHORT_TURN_S": 1.2,         # a turn shorter than this ("my payment...") is usually the first half
-    "SHORT_SILENCE_MS": 1400,    # ... so it waits longer (stock 1000)
-    "SEMANTIC_MIN_MS": 650,      # the recogniser's "she paused" guess may end a turn only after this (stock 300)
-    "HANGING_SILENCE_MS": 1800,  # a sentence left hanging ("... and", "... to") waits this long (stock 1200)
-    "CONTINUE_S": 2.4,           # speech resumed this soon after a turn ended = the same question (stock 1.5)
-    "EARLY_ASR_MS": 450,         # start transcribing at this much quiet, so the answer is still quick
+    "SHORT_SILENCE_MS": 1150,    # ... so it waits longer (stock 1000)
+    "SEMANTIC_MIN_MS": 450,      # the recogniser's "she paused" guess may end a turn only after this (stock 300)
+    "HANGING_SILENCE_MS": 1500,  # a sentence left hanging ("... and", "... to") waits this long (stock 1200)
+    "CONTINUE_S": 2.0,           # speech resumed this soon after a turn ended = the same question (stock 1.5)
+    "EARLY_ASR_MS": 350,         # start transcribing at this much quiet, so the answer is still quick
     "BARGE_MS": 240,             # her talking over Meera this long stops Meera (a cough does not)
 }
 

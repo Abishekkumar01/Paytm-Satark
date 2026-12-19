@@ -15,8 +15,8 @@ from __future__ import annotations
 
 KN: dict[str, tuple[str, str]] = {
     "greet": (
-        "ನಮಸ್ಕಾರ {name} ಅವ್ರೆ 🙏 ನಾನು ಮೀರಾ. ನಿಮ್ಮ ದುಡ್ಡು, fail ಆದ payment, ಅಥವಾ ಮೋಸದ ತರ ಕಾಣೋ message — ಏನು ಬೇಕಾದ್ರೂ ಕೇಳಿ.",
-        "Namaskaara {name} avre. Naanu Meera. Nimma duddu, fail aada payment, athva mosa-da thara kaano message, enu bekaadru keli."),
+        "ನಮಸ್ಕಾರ {name} ಅವ್ರೆ 🙏 ಹೇಳಿ, ಏನು ಸಹಾಯ ಬೇಕು?",
+        "Namaskaara {name} avre. Heli, enu sahaaya beku?"),
     "help": (
         "ನಾನು ಇವೆಲ್ಲ ಮಾಡ್ತೀನಿ: payment ಚೆಕ್ ಮಾಡೋದು · complaint ಹಾಕೋದು · ಇವತ್ತು ಎಷ್ಟು ಖರ್ಚು ಮಾಡ್ಬಹುದು ಹೇಳೋದು · ಮೋಸದ message ಚೆಕ್ ಮಾಡೋದು · ಮೋಸ ಆದ್ರೆ ತಕ್ಷಣ ಸಹಾಯ · ಉಳಿತಾಯ, loan, insurance ಬಗ್ಗೆ ಹೇಳೋದು.",
         "Naanu ivella maadtini. Payment check maadodu, complaint haakodu, ivattu eshtu kharchu maadbahudu helodu, mosa-da message check maadodu, mosa aadre takshana sahaaya."),

@@ -52,6 +52,7 @@ function Backdrop({ state }: { state: OrbState }) {
   React.useEffect(() => { ref.current?.style.setProperty("--lvl", String(Math.min(1, level * 2))); }, [level]);
   return (
     <div ref={ref} className="pointer-events-none absolute inset-0 overflow-hidden bg-[#F5F8FC]" style={{ ["--lvl" as string]: "0" }}>
+      <div className="absolute inset-0" style={{ background: "radial-gradient(60vw 55vh at 0% 0%, rgba(0,186,242,.22), transparent 70%), radial-gradient(55vw 55vh at 100% 0%, rgba(0,46,110,.14), transparent 70%), radial-gradient(55vw 60vh at 0% 100%, rgba(0,46,110,.12), transparent 70%), radial-gradient(60vw 60vh at 100% 100%, rgba(0,186,242,.2), transparent 70%)" }} />
       <div className="absolute -left-[20%] -top-[30%] h-[90vh] w-[90vh] rounded-full" style={{ background: "radial-gradient(circle, rgba(0,186,242,.12), transparent 62%)", animation: "pw1 48s ease-in-out infinite alternate" }} />
       <div className="absolute -right-[15%] top-[10%] h-[80vh] w-[80vh] rounded-full" style={{ background: "radial-gradient(circle, rgba(0,46,110,.07), transparent 62%)", animation: "pw2 56s ease-in-out infinite alternate" }} />
       {/* one layer per state, crossfaded (gradients cannot transition, opacity can) */}
@@ -346,6 +347,7 @@ export function VoiceStage(props: {
   caption: string; heard: string; meeraText: string; upto: number;
   chips: string[]; intent?: string; onAsk: (q: string) => void;
   lang: string; onLang: (l: "en" | "kn") => void; onStopSpeaking: () => void; onMic: () => void;
+  showTrace?: boolean;
 }) {
   const { open, viz } = props;
   const state = useSteady(props.state);
@@ -378,7 +380,7 @@ export function VoiceStage(props: {
               <button onClick={props.onClose} className="flex items-center gap-1 rounded-full border border-[#E2EAF3] bg-white px-3 py-1.5 text-[13px] font-semibold shadow-sm transition-colors hover:bg-[#F2F7FC]"><ChevronLeft className="size-4" />Back to desk</button>
               <div className="hidden leading-tight sm:block">
                 <div className="text-[15px] font-extrabold tracking-tight">Meera <span className="font-semibold" style={{ color: SKY }}>· Paytm Satark</span></div>
-                <div className="text-[11px] text-[#6B7F99]">{props.me ? `${props.me.person} · ${props.me.title}` : ""}</div>
+                <div className="text-[11px] text-[#6B7F99]">{props.me ? (props.me.key === "merchant" ? "Merchant · Anjali Tiffin Centre" : props.me.title) : ""}</div>
               </div>
             </div>
             <span className={`flex items-center gap-2 rounded-full border px-3 py-1 text-[12px] font-bold ${props.voiceLive ? "border-[#00BAF2]/40 bg-[#E6F6FD] text-[#004A80]" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
@@ -423,8 +425,10 @@ export function VoiceStage(props: {
                 </div>
               ) : (
                 <>
-                  <div className="relative mt-1 grid place-items-center" style={{ width: "min(52vh,90vw,500px)", height: "min(52vh,90vw,500px)" }}>
-                    <div className="absolute inset-0 cursor-pointer" onClick={props.onOrb}><VoiceOrb state={state} level={level} size={500} calm className="!h-full !w-full" /></div>
+                  <div className="relative mt-[4vh] grid place-items-center" style={{ width: "min(46vh,86vw,460px)", height: "min(46vh,86vw,460px)" }}>
+                    {/* the canvas is far larger than this box and transparent, so the crown, rings and glow spread freely into the page */}
+                    <div className="pointer-events-none absolute -inset-[34%]"><VoiceOrb state={state} level={level} size={840} calm className="!h-full !w-full" /></div>
+                    <button aria-label="Meera" className="absolute inset-[18%] cursor-pointer rounded-full" onClick={props.onOrb} />
                     {props.voiceLive && <Meters />}
                   </div>
                   <div className="-mt-3 flex h-7 items-center gap-2 rounded-full border border-[#E2EAF3] bg-white/90 px-3 text-[11px] font-bold uppercase tracking-[0.16em] shadow-sm" style={{ color: "#0079B8" }}>
@@ -441,7 +445,7 @@ export function VoiceStage(props: {
               )}
               <div className="mt-2 w-full max-w-[720px] space-y-3">
                 <div className="flex justify-center"><Wave state={state} /></div>
-                <Stepper state={state} intent={props.intent} />
+                {props.showTrace !== false && <Stepper state={state} intent={props.intent} />}
                 <Controls state={state} voiceLive={props.voiceLive} muted={props.muted} lang={props.lang} text={text} setText={setText} submit={submit}
                   onMic={props.onMic} onStop={props.onStopSpeaking} onMute={props.onMute} onLang={props.onLang} />
               </div>

@@ -162,8 +162,8 @@ export function DeskApp() {
     const r = roles.find((x) => x.key === k);
     if (!r) return;
     if (k === roleRef.current) return;
-    const from = roles.find((x) => x.key === roleRef.current)?.person.split(" ")[0];
-    setPortal({ person: r.person, title: r.title, level: r.level, color: r.color, initials: r.initials, from });
+    const fr = roles.find((x) => x.key === roleRef.current);
+    setPortal({ person: r.key === "merchant" ? "Merchant" : r.title.split(",")[0], title: r.key === "merchant" ? "Anjali Tiffin Centre" : r.title, level: r.level, color: r.color, initials: r.key === "merchant" ? "AV" : r.initials, from: fr ? (fr.key === "merchant" ? "Merchant" : fr.title.split(",")[0]) : undefined, fromInitials: fr ? (fr.key === "merchant" ? "AV" : fr.initials) : undefined, fromColor: fr?.color });
     whoosh();
     setViz(null); setConfirmQ(null); setFocus(null);
     try { localStorage.setItem("satark.role", k); } catch { /* nothing */ }
@@ -261,8 +261,8 @@ export function DeskApp() {
                   {r.key === "merchant" ? <Store className="size-3.5" /> : r.initials}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-semibold">{r.person}</span>
-                  <span className="block truncate text-[11px] text-slate-500">{r.title}</span>
+                  <span className="block truncate text-[13px] font-semibold">{r.key === "merchant" ? "Merchant" : r.title.split(",")[0]}</span>
+                  <span className="block truncate text-[11px] text-slate-500">{r.key === "merchant" ? "Anjali Tiffin Centre" : r.scope}</span>
                 </span>
                 <span className="rounded-md bg-slate-100 px-1.5 text-[10px] font-bold text-slate-600">{r.level}</span>
                 {r.key === role && <span className="size-2 rounded-full bg-[#00BAF2] shadow-[0_0_8px_rgba(0,186,242,.7)]" />}
@@ -290,7 +290,7 @@ export function DeskApp() {
         {me && (
           <div className="flex items-center gap-2.5 rounded-2xl border border-white/70 bg-white/70 p-2.5 shadow-sm">
             <span className="grid size-9 place-items-center rounded-full text-[12px] font-bold" style={{ background: `radial-gradient(circle at 35% 30%, #fff, ${me.color})` }}>{me.initials}</span>
-            <div className="min-w-0 flex-1"><div className="truncate text-[13px] font-semibold">{me.person}</div><div className="truncate text-[11px] text-slate-500">{me.scope}</div></div>
+            <div className="min-w-0 flex-1"><div className="truncate text-[13px] font-semibold">{me.key === "merchant" ? "Merchant" : me.title.split(",")[0]}</div><div className="truncate text-[11px] text-slate-500">{me.scope}</div></div>
           </div>
         )}
       </aside>
@@ -300,7 +300,7 @@ export function DeskApp() {
         <header className="flex items-center gap-3 px-2 pb-2">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0A5BB0]"><span className="size-1.5 rounded-full bg-[#00BAF2] shadow-[0_0_6px_rgba(0,186,242,.8)]" />Live · {me?.level || ""}</div>
-            <h1 className="truncate text-[20px] font-extrabold tracking-tight text-[#002E6E]">{me ? `${me.person} · ${me.title}` : "Loading desks…"}</h1>
+            <h1 className="truncate text-[20px] font-extrabold tracking-tight text-[#002E6E]">{me ? (me.key === "merchant" ? "Merchant · Anjali Tiffin Centre" : me.title) : "Loading desks…"}</h1>
           </div>
           <div className="flex rounded-full border border-white/70 bg-white/70 p-0.5 text-[12px] font-semibold shadow-sm">
             {(["en", "kn"] as const).map((l) => (
@@ -308,7 +308,7 @@ export function DeskApp() {
             ))}
           </div>
           <select value={role} onChange={(e) => goRole(e.target.value)} className="rounded-full border border-white/70 bg-white/80 px-3 py-1.5 text-[12px] font-semibold lg:hidden">
-            {roles.map((r) => <option key={r.key} value={r.key}>{r.person} · {r.level}</option>)}
+            {roles.map((r) => <option key={r.key} value={r.key}>{r.key === "merchant" ? "Merchant" : r.title.split(",")[0]} · {r.level}</option>)}
           </select>
         </header>
 
@@ -369,11 +369,11 @@ export function DeskApp() {
             </button>
             <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
-              placeholder={lang === "kn" ? "ಮೀರಾಗೆ ಕೇಳಿ… ಅಥವಾ ಓರ್ಬ್ ಒತ್ತಿ ಮಾತನಾಡಿ" : `Ask Meera anything${me ? `, ${me.person.split(" ")[0]}` : ""}… or tap the orb and just talk`}
+              placeholder={lang === "kn" ? "ಮೀರಾಗೆ ಕೇಳಿ… ಅಥವಾ ಓರ್ಬ್ ಒತ್ತಿ ಮಾತನಾಡಿ" : `Ask Meera anything… or tap the orb and just talk`}
               className="max-h-32 min-h-[44px] flex-1 resize-none bg-transparent px-2 py-2.5 text-[15px] outline-none placeholder:text-slate-400" />
             <button onClick={submit} disabled={!text.trim() || sa.busy} className="grid size-11 shrink-0 place-items-center rounded-full bg-slate-900 text-white transition disabled:opacity-30"><ArrowUp className="size-5" /></button>
           </div>
-          <div className="mt-1.5 flex justify-center"><Trace state={sa.voiceState} intent={last?.intent} /></div>
+          {role !== "merchant" && <div className="mt-1.5 flex justify-center"><Trace state={sa.voiceState} intent={last?.intent} /></div>}
         </div>
         {role !== "merchant" && <LiveStrip items={live.feed} onPick={(f) => f.case_id && ask(`Open ${f.case_id}`)} />}
 
@@ -397,7 +397,7 @@ export function DeskApp() {
         state={stageState} voiceLive={sa.voiceLive} muted={sa.muted} onMute={() => sa.mute()} onOrb={() => { if (!sa.voiceLive) void sa.startVoice(); }}
         messages={sa.messages} ov={ov} me={me} viz={viz as unknown as VizSpec | null} spoken={spoken} vizDone={vizDone} onCloseViz={() => setViz(null)}
         caption={caption} heard={heard} meeraText={meeraText} upto={upto} chips={stageChips} intent={last?.intent} onAsk={ask}
-        lang={lang} onLang={(l) => setLang(l)} onStopSpeaking={() => sa.interrupt()} onMic={() => { if (sa.voiceLive) sa.stopVoice(); else void sa.startVoice(); }} />
+        lang={lang} onLang={(l) => setLang(l)} onStopSpeaking={() => sa.interrupt()} showTrace={role !== "merchant"} onMic={() => { if (sa.voiceLive) sa.stopVoice(); else void sa.startVoice(); }} />
 
       <NoticeStack notes={live.notes} onClose={live.close} onOpen={(n) => { live.close(n.id); if (n.case_id) ask(`Open ${n.case_id}`); }} />
       <Portal target={portal} />
