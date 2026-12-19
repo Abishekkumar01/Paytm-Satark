@@ -26,10 +26,10 @@ const rgba = (c: RGB, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`
 const deep = (c: RGB): RGB => [c[0] * 0.78, c[1] * 0.78, c[2] * 0.78];
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
-export function VoiceOrb({ state, level = 0, size = 120, className, label }: { state: OrbState; level?: number; size?: number; className?: string; label?: string }) {
+export function VoiceOrb({ state, level = 0, size = 120, className, label, glow = false }: { state: OrbState; level?: number; size?: number; className?: string; label?: string; glow?: boolean }) {
   const ref = React.useRef<HTMLCanvasElement>(null);
-  const live = React.useRef({ state, level });
-  live.current = { state, level };
+  const live = React.useRef({ state, level, glow });
+  live.current = { state, level, glow };
 
   React.useEffect(() => {
     const cv = ref.current; if (!cv) return;
@@ -48,7 +48,8 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label }: { s
     const bands = new Float32Array(64);
     const col: [RGB, RGB] = [[...PAL.listening[0]] as RGB, [...PAL.listening[1]] as RGB];
     const NB_A = 8, batch: number[][] = Array.from({ length: 2 * NB_A }, () => []);
-    let rotY = 0, rotX = 0.35, spin = 0.12, smooth = 0, raf = 0, visible = true;
+    let rotY = 0, rotX = 0.35, spin = 0.12, smooth = 0, raf = 0, visible = true, wake = 0, prev = "", breath = 0;
+    const GLOWC: Record<string, [RGB, RGB]> = { listening: [[60, 214, 255], [40, 230, 170]], hearing: [[110, 230, 255], [40, 200, 255]], thinking: [[170, 140, 255], [255, 170, 70]], connecting: [[120, 160, 255], [60, 214, 255]], speaking: [[40, 235, 170], [80, 200, 255]], muted: [[130, 136, 150], [90, 96, 110]], off: [[90, 150, 200], [60, 110, 160]], error: [[255, 180, 90], [90, 150, 220]] };
     const t0 = performance.now();
     const P = { over: false, down: false, x: 0, y: 0, lx: 0, vx: 0, vy: 0 };
     const pos = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); P.x = (e.clientX - r.left) * dpr; P.y = (e.clientY - r.top) * dpr; };
@@ -66,32 +67,40 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label }: { s
     function frame() {
       raf = requestAnimationFrame(frame);
       if (!visible || document.hidden) return;
-      const { state, level } = live.current;
+      const { state, level, glow } = live.current;
       const now = performance.now(), t = (now - t0) / 1000;
-      const W = cv!.width, H = cv!.height, cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.25;
-      // derived spectrum from the live level (the mic / Meera's voice drive `level`)
-      const lv = Math.max(0, Math.min(1, level || 0));
+      if (state !== prev) { if (prev) wake = 1; prev = state; }
+      wake *= 0.94;
+      // speaking with no audio level (a typed reply being read out) still moves like a voice
+      let lv = Math.max(0, Math.min(1, level || 0));
+      if (state === "speaking" && lv < 0.03) lv = 0.18 + 0.32 * Math.abs(Math.sin(t * 6.3) * Math.sin(t * 2.1 + 1));
+      if (state === "hearing" && lv < 0.03) lv = 0.12 + 0.15 * Math.abs(Math.sin(t * 5));
+      breath = state === "listening" || state === "off" ? Math.sin(t * 1.6) * 0.025 : state === "thinking" || state === "connecting" ? Math.sin(t * 4) * 0.02 : 0;
+      const W = cv!.width, H = cv!.height, cx = W / 2, cy = H / 2;
+      const R = Math.min(W, H) * 0.25 * (1 + breath + smooth * 0.16 + wake * 0.08);
       smooth += (lv - smooth) * (lv > smooth ? 0.3 : 0.06);
       const active = state === "speaking" || state === "hearing" || state === "listening";
       for (let i = 0; i < 64; i++) {
         const target = active ? smooth * (0.35 + 0.65 * Math.abs(Math.sin(i * 0.7 + t * (3 + (i % 5)))) ) * (1 - i / 90) : 0;
         bands[i] = lerp(bands[i], target, 0.25);
       }
-      const target = PAL[state] || PAL.listening;
+      const target = (glow ? GLOWC[state] : PAL[state]) || PAL.listening;
       for (let j = 0; j < 2; j++) for (let k = 0; k < 3; k++) col[j][k] = lerp(col[j][k], target[j][k], 0.06);
-      const spinT = state === "thinking" || state === "connecting" ? 0.9 : state === "speaking" ? 0.35 : state === "hearing" ? 0.22 : state === "muted" || state === "off" ? 0.04 : 0.1;
+      const spinT = state === "thinking" || state === "connecting" ? 2.2 : state === "speaking" ? 0.35 : state === "hearing" ? 0.22 : state === "muted" || state === "off" ? 0.04 : 0.1;
       spin = lerp(spin, spinT, 0.03);
       rotY += spin / 60 + P.vy / 6; P.vy *= 0.955;
       rotX = lerp(rotX, 0.35 + Math.sin(t * 0.3) * 0.12, 0.02);
       const hov = P.over && !P.down ? Math.max(0, 1 - Math.hypot(P.x - cx, P.y - cy) / (R * 1.6)) : 0;
 
       ctx!.clearRect(0, 0, W, H);
-      // ambient glow
-      const gl = ctx!.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * (2.1 + smooth * 0.6 + hov * 0.2));
-      gl.addColorStop(0, rgba(col[0], 0.22 + smooth * 0.2 + hov * 0.05));
-      gl.addColorStop(0.5, rgba(col[1], 0.06 + smooth * 0.06));
-      gl.addColorStop(1, "rgba(255,255,255,0)");
+      const dk = glow ? (c: RGB): RGB => c : deep;
+      // ambient glow (swells with the voice, flashes on a change of state)
+      const gl = ctx!.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * (2.1 + smooth * 0.9 + hov * 0.2 + wake * 0.6));
+      gl.addColorStop(0, rgba(col[0], (glow ? 0.34 : 0.22) + smooth * 0.3 + hov * 0.05 + wake * 0.25));
+      gl.addColorStop(0.5, rgba(col[1], 0.07 + smooth * 0.1));
+      gl.addColorStop(1, glow ? "rgba(0,0,0,0)" : "rgba(255,255,255,0)");
       ctx!.fillStyle = gl; ctx!.fillRect(0, 0, W, H);
+      ctx!.globalCompositeOperation = glow ? "lighter" : "source-over";
 
       const amp = state === "listening" ? 0.035 + Math.sin(t * 1.3) * 0.015 : state === "thinking" || state === "connecting" ? 0.08 : 0.05 + smooth * 0.42;
       const sy = Math.sin(rotY), cyy = Math.cos(rotY), sx = Math.sin(rotX), cxx = Math.cos(rotX);
@@ -99,7 +108,7 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label }: { s
       for (const b of batch) b.length = 0;
       for (const p of pts) {
         const n = Math.sin(p.x * 3.1 + t * 1.4 + p.k) * 0.5 + Math.sin(p.y * 4.3 - t * 1.1) * 0.3 + Math.sin(p.z * 5.7 + t * 2.3) * 0.2;
-        let d = 1 + n * amp + (state === "thinking" ? Math.sin(p.y * 10 + t * 6) * 0.025 : 0);
+        let d = 1 + n * amp + (state === "thinking" || state === "connecting" ? Math.sin(p.y * 10 + t * 6) * 0.03 + Math.sin(Math.atan2(p.z, p.x) * 3 - t * 5) * 0.03 : 0);
         if (active) d += bands[(p.s * 60) | 0] * 0.22 * (0.5 + p.s);
         const x = p.x * d, y = p.y * d, z = p.z * d;
         const x1 = x * cyy - z * sy, z1 = x * sy + z * cyy;
@@ -118,16 +127,16 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label }: { s
       }
       for (let bi = 0; bi < batch.length; bi++) {
         const b = batch[bi]; if (!b.length) continue;
-        ctx!.fillStyle = rgba(deep(bi < NB_A ? col[0] : col[1]), ((bi % NB_A) + 0.5) / NB_A);
+        ctx!.fillStyle = rgba(dk(bi < NB_A ? col[0] : col[1]), (((bi % NB_A) + 0.5) / NB_A) * (glow ? 0.8 : 1));
         ctx!.beginPath();
         for (let i = 0; i < b.length; i += 3) ctx!.rect(b[i], b[i + 1], b[i + 2], b[i + 2]);
         ctx!.fill();
       }
       // core light
       const core = ctx!.createRadialGradient(cx - R * 0.2, cy - R * 0.25, 0, cx, cy, R * (0.95 + smooth * 0.25));
-      core.addColorStop(0, rgba(col[0], 0.12 + smooth * 0.16 + hov * 0.05));
+      core.addColorStop(0, glow ? rgba([255, 255, 255], 0.14 + smooth * 0.3 + wake * 0.2) : rgba(col[0], 0.12 + smooth * 0.16 + hov * 0.05));
       core.addColorStop(0.35, rgba(col[0], (0.1 + smooth * 0.12) * 0.7));
-      core.addColorStop(1, "rgba(255,255,255,0)");
+      core.addColorStop(1, glow ? "rgba(0,0,0,0)" : "rgba(255,255,255,0)");
       ctx!.fillStyle = core; ctx!.beginPath(); ctx!.arc(cx, cy, R * 1.25, 0, 6.29); ctx!.fill();
       // frequency halo
       const r0 = R * 1.42;
@@ -136,28 +145,35 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label }: { s
         let v = bands[3 + ((((i < NB / 2 ? i : NB - i) * 1.2) | 0) % 60)];
         v = Math.max(v, state === "listening" || state === "muted" || state === "off" ? 0.03 + (Math.sin(t * 2 + i * 0.3) + 1) * 0.015 : state === "thinking" || state === "connecting" ? (Math.sin(t * 8 - i * 0.4) + 1) * 0.06 : 0.02);
         const len = R * (0.04 + v * 0.55);
-        ctx!.strokeStyle = rgba(deep(i % 2 ? col[0] : col[1]), 0.25 + v * 0.7); ctx!.lineWidth = (small ? 1.1 : 1.6) * dpr;
+        ctx!.strokeStyle = rgba(dk(i % 2 ? col[0] : col[1]), 0.25 + v * 0.7); ctx!.lineWidth = (small ? 1.1 : 1.6) * dpr;
         ctx!.beginPath(); ctx!.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
         ctx!.lineTo(cx + Math.cos(ang) * (r0 + len), cy + Math.sin(ang) * (r0 + len)); ctx!.stroke();
       }
       // orbit rings
       if (!small) for (let k = 0; k < 3; k++) {
-        ctx!.strokeStyle = rgba(deep(col[k % 2]), 0.16 + (state === "thinking" ? 0.2 : 0) + smooth * 0.1 + hov * 0.06); ctx!.lineWidth = 1 * dpr;
+        ctx!.strokeStyle = rgba(dk(col[k % 2]), 0.16 + (state === "thinking" ? 0.2 : 0) + smooth * 0.1 + hov * 0.06); ctx!.lineWidth = 1 * dpr;
         ctx!.beginPath(); ctx!.ellipse(cx, cy, R * (1.6 + k * 0.18), R * (0.42 + k * 0.1), rotY * (k % 2 ? -1 : 1) * 0.4 + k, 0, 6.29); ctx!.stroke();
       }
       // thinking arcs
-      if (state === "thinking" || state === "connecting") for (let k = 0; k < 3; k++) {
-        const a0 = t * (2 + k * 0.7) + k * 2.1;
-        ctx!.strokeStyle = rgba(col[k % 2], 0.85); ctx!.lineWidth = 2.2 * dpr;
-        ctx!.beginPath(); ctx!.arc(cx, cy, R * (1.3 + k * 0.06), a0, a0 + 1.1); ctx!.stroke();
+      if (state === "thinking" || state === "connecting") for (let k = 0; k < 4; k++) {
+        const a0 = t * (2.4 + k * 0.8) * (k % 2 ? -1 : 1) + k * 1.7;
+        const rr = R * (1.28 + k * 0.07);
+        const g = ctx!.createLinearGradient(cx + Math.cos(a0) * rr, cy + Math.sin(a0) * rr, cx + Math.cos(a0 + 1.4) * rr, cy + Math.sin(a0 + 1.4) * rr);
+        g.addColorStop(0, rgba(col[k % 2], 0)); g.addColorStop(1, rgba(col[k % 2], 0.95));
+        ctx!.strokeStyle = g; ctx!.lineWidth = (2.6 - k * 0.4) * dpr; ctx!.lineCap = "round";
+        ctx!.beginPath(); ctx!.arc(cx, cy, rr, a0, a0 + 1.4); ctx!.stroke();
+        ctx!.fillStyle = rgba([255, 255, 255], glow ? 0.9 : 0.6);
+        ctx!.beginPath(); ctx!.arc(cx + Math.cos(a0 + 1.4) * rr, cy + Math.sin(a0 + 1.4) * rr, 2.4 * dpr, 0, 6.29); ctx!.fill();
       }
       if (state === "error") { ctx!.strokeStyle = rgba(col[0], 0.7); ctx!.lineWidth = 2.5 * dpr; ctx!.beginPath(); ctx!.arc(cx, cy, R * 1.3, 0, 6.29); ctx!.stroke(); }
       // sparks
       for (const s of sparks) {
-        s.a += (s.v * (state === "thinking" ? 2.4 : 1)) / 60;
+        s.a += (s.v * (state === "thinking" || state === "connecting" ? 3.2 : state === "speaking" ? 1.6 : 1)) / 60;
         const rr = R * s.r * (1 + smooth * 0.2), x = cx + Math.cos(s.a) * rr, y = cy + Math.sin(s.a) * rr * 0.45 + s.y * R;
-        ctx!.fillStyle = rgba(deep(col[s.s > 0.5 ? 0 : 1]), 0.35 + s.s * 0.4); ctx!.fillRect(x, y, 1.6 * dpr, 1.6 * dpr);
+        ctx!.fillStyle = rgba(dk(col[s.s > 0.5 ? 0 : 1]), 0.35 + s.s * 0.4); ctx!.fillRect(x, y, 1.6 * dpr, 1.6 * dpr);
       }
+      if (wake > 0.02) { ctx!.strokeStyle = rgba(glow ? [255, 255, 255] : col[0], wake * 0.6); ctx!.lineWidth = 2.5 * dpr; ctx!.beginPath(); ctx!.arc(cx, cy, R * (1.1 + (1 - wake) * 1.4), 0, 6.29); ctx!.stroke(); }
+      ctx!.globalCompositeOperation = "source-over";
       cv!.style.cursor = P.down ? "grabbing" : hov > 0.05 ? "grab" : "default";
       if (reduce) cancelAnimationFrame(raf);
     }

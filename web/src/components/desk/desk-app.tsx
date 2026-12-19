@@ -14,6 +14,7 @@ import { useApp } from "@/components/providers";
 import { useSaathi, useSaathiLive } from "@/components/saathi/saathi-provider";
 import { VoiceOrb, type OrbState } from "@/components/saathi/voice-orb";
 import { VizStage, type VizSpec } from "./viz-stage";
+import { VoiceStage } from "./voice-stage";
 import { DeskBoard } from "./desk-panels";
 import { SaathiCardView } from "@/components/saathi/saathi-cards";
 import { Portal, chime, goLive, micTick, whoosh, type PortalTarget } from "./portal";
@@ -209,13 +210,22 @@ export function DeskApp() {
   }, [sa.voiceLive]);
   const openStage = () => { setStage(true); if (!sa.voiceLive) void sa.startVoice(); };
   const os = orbState(sa.voiceState);
+  // the stage reads a typed reply out word by word, so the orb thinks and speaks for chat turns too
+  const revealing = !sa.voiceLive && !!lastText && cascade.length < lastText.length;
+  const stageState: OrbState = !sa.voiceLive && sa.busy ? "thinking" : revealing ? "speaking" : os;
+  const meeraText = sa.voiceLive ? (caption || liveSay || lastText) : lastText;
+  const upto = sa.voiceLive ? meeraText.split(/\s+/).filter(Boolean).length : cascade.split(/\s+/).filter(Boolean).length;
 
   // keyboard: Esc closes the stage / chart
   React.useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { if (stage) setStage(false); else setViz(null); } };
+    const k = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { if (stage) setStage(false); else setViz(null); }
+      const typing = (e.target as HTMLElement)?.tagName === "INPUT" || (e.target as HTMLElement)?.tagName === "TEXTAREA";
+      if (stage && !typing && (e.key === "m" || e.key === "M")) sa.mute();
+    };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [stage]);
+  }, [stage, sa]);
 
   return (
     <div className="flex h-dvh overflow-hidden text-slate-900">
@@ -373,51 +383,10 @@ export function DeskApp() {
       </main>
 
       {/* ---------------- full-screen voice stage ---------------- */}
-      <AnimatePresence>
-        {stage && (
-          <motion.div className="fixed inset-0 z-[70] flex flex-col bg-[radial-gradient(circle_at_50%_40%,#e6f7f1,#dbe8f1_55%,#cfdde8)]"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <div className="flex items-center justify-between p-4">
-              <button onClick={() => setStage(false)} className="flex items-center gap-1 rounded-full bg-white/80 px-3 py-1.5 text-[13px] font-semibold shadow-sm"><ChevronLeft className="size-4" />Back to desk</button>
-              <span className={`flex items-center gap-2 rounded-full px-3 py-1 text-[12px] font-bold ${sa.voiceLive ? "bg-emerald-100 text-emerald-800 shadow-[0_0_24px_rgba(16,185,129,.35)]" : "bg-amber-100 text-amber-800"}`}>
-                <span className={`size-2 rounded-full ${sa.voiceLive ? "bg-emerald-500" : "animate-pulse bg-amber-500"}`} />{sa.voiceLive ? "Live · full duplex" : sa.voiceState === "error" ? "Voice offline · tap the orb to retry" : sa.voiceState === "off" ? "Tap the orb to talk" : "Connecting…"}
-              </span>
-              <div className="flex gap-2">
-                <button onClick={() => sa.mute()} className="grid size-9 place-items-center rounded-full bg-white/80 shadow-sm" title={sa.muted ? "Unmute" : "Mute"}>{sa.muted ? <MicOff className="size-4" /> : <Mic className="size-4" />}</button>
-                <button onClick={() => { sa.stopVoice(); setStage(false); }} className="grid size-9 place-items-center rounded-full bg-white/80 shadow-sm" title="End voice"><X className="size-4" /></button>
-              </div>
-            </div>
-            <div className="relative flex min-h-0 flex-1 flex-col items-center px-4">
-              {viz ? (
-                <>
-                  <motion.div layoutId="stage-orb" className="absolute right-6 top-0 z-10"><VoiceOrb state={os} level={level} size={120} /></motion.div>
-                  <div className="mb-2 mt-1 max-w-[760px] text-center"><RisingText text={caption || lastText} className="text-[16px] font-medium text-slate-800" /></div>
-                  <div className="min-h-0 w-full flex-1"><VizStage spec={viz as unknown as VizSpec} spoken={spoken} done={vizDone} onClose={() => setViz(null)} onAsk={ask} className="h-full" /></div>
-                </>
-              ) : (
-                <>
-                  <motion.div layoutId="stage-orb" className="relative mt-2 cursor-pointer" style={{ width: "min(54vh,520px)", height: "min(54vh,520px)" }}
-                    onClick={() => { if (!sa.voiceLive) void sa.startVoice(); }}>
-                    <VoiceOrb state={os} level={level} size={520} className="!h-full !w-full" />
-                    {sa.voiceLive && <Meters />}
-                  </motion.div>
-                  <span className="-mt-2 rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 shadow-sm">{os === "speaking" ? "Speaking · Meera" : os === "thinking" ? "Thinking…" : os === "hearing" ? "Hearing you" : os === "listening" ? "Listening…" : os === "muted" ? "Muted" : os === "connecting" ? "Connecting…" : "Tap the orb to talk"}</span>
-                  {heard && <div className="mt-3 text-[13px] text-slate-500">you · {heard}</div>}
-                  <div className="mt-1 min-h-[84px] max-w-[760px] text-center">
-                    <RisingText key={(caption || lastText).slice(0, 24)} text={caption || lastText || "Say hello. You can interrupt me any time."} className="text-[clamp(16px,2.3vh,22px)] font-medium leading-relaxed text-slate-800" />
-                  </div>
-                </>
-              )}
-            </div>
-            <div className="mx-auto mb-5 w-full max-w-[900px] px-4">
-              <div className="mb-2 flex flex-wrap justify-center gap-2">
-                {chips.slice(0, 4).map((c) => <button key={c} onClick={() => ask(c)} className="rounded-full bg-white/85 px-3 py-1.5 text-[12.5px] font-medium text-slate-700 shadow-sm hover:-translate-y-0.5">{c}</button>)}
-              </div>
-              <Trace state={sa.voiceState} intent={last?.intent} />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <VoiceStage open={stage} onClose={() => setStage(false)} onEnd={() => { sa.stopVoice(); setStage(false); }}
+        state={stageState} voiceLive={sa.voiceLive} muted={sa.muted} onMute={() => sa.mute()} onOrb={() => { if (!sa.voiceLive) void sa.startVoice(); }}
+        messages={sa.messages} ov={ov} me={me} viz={viz as unknown as VizSpec | null} spoken={spoken} vizDone={vizDone} onCloseViz={() => setViz(null)}
+        caption={caption} heard={heard} meeraText={meeraText} upto={upto} chips={chips.length ? chips : ov?.asks || []} intent={last?.intent} onAsk={ask} />
 
       <NoticeStack notes={live.notes} onClose={live.close} onOpen={(n) => { live.close(n.id); if (n.case_id) ask(`Open ${n.case_id}`); }} />
       <Portal target={portal} />
