@@ -720,8 +720,8 @@ def _kannada(reply: BrainReply) -> BrainReply:
 
 def handle_staff(turn, role: str) -> BrainReply:
     reply = _handle_staff(turn, role)
-    if turn.lang == "kn" and reply.say:
-        reply = _kannada(reply)
+    # Staff desks answer in English: the model's Kannada flipped meanings in tests (19 Dec 2026), and the
+    # Paytm team works in English. Kannada role words and commands are still understood.
     return reply
 
 

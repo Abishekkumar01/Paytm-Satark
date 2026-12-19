@@ -15,7 +15,7 @@ import { useSaathi, useSaathiLive } from "@/components/saathi/saathi-provider";
 import { VoiceOrb, type OrbState } from "@/components/saathi/voice-orb";
 import { VizStage, type VizSpec } from "./viz-stage";
 import { DeskBoard } from "./desk-panels";
-import { Portal, chime, whoosh, type PortalTarget } from "./portal";
+import { Portal, chime, goLive, micTick, whoosh, type PortalTarget } from "./portal";
 import { LiveStrip, NoticeStack, useLive } from "./live";
 
 type VizOp = Extract<UiOp, { op: "viz" }>;
@@ -191,6 +191,12 @@ export function DeskApp() {
   const vizDone = sa.voiceLive ? sa.voiceState === "listening" && !caption : cascade.length >= lastText.length;
   const ask = React.useCallback((q: string) => { if (q.trim()) sa.send(q); }, [sa]);
   const submit = () => { ask(text); setText(""); };
+  const wasLive = React.useRef(false);
+  React.useEffect(() => {
+    if (sa.voiceLive && !wasLive.current) goLive();
+    if (!sa.voiceLive && wasLive.current) micTick(false);
+    wasLive.current = sa.voiceLive;
+  }, [sa.voiceLive]);
   const openStage = () => { setStage(true); if (!sa.voiceLive) void sa.startVoice(); };
   const os = orbState(sa.voiceState);
 

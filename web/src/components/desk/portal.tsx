@@ -6,38 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 
 export interface PortalTarget { person: string; title: string; level: string; color: string; initials: string; from?: string }
 
-let ctx: AudioContext | null = null;
-export function whoosh() {
-  try {
-    const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    ctx = ctx || new AC();
-    const t = ctx.currentTime;
-    const o = ctx.createOscillator(); const f = ctx.createBiquadFilter(); const g = ctx.createGain();
-    o.type = "sawtooth"; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(620, t + 0.55);
-    f.type = "lowpass"; f.frequency.setValueAtTime(380, t); f.frequency.exponentialRampToValueAtTime(2300, t + 0.55);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.04, t + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
-    o.connect(f).connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.75);
-    const d = ctx.createOscillator(); const dg = ctx.createGain();
-    d.type = "sine"; d.frequency.setValueAtTime(880, t + 0.5); d.frequency.exponentialRampToValueAtTime(1320, t + 0.62);
-    dg.gain.setValueAtTime(0.0001, t + 0.5); dg.gain.exponentialRampToValueAtTime(0.05, t + 0.53); dg.gain.exponentialRampToValueAtTime(0.0001, t + 1.0);
-    d.connect(dg).connect(ctx.destination); d.start(t + 0.5); d.stop(t + 1.05);
-  } catch { /* audio blocked */ }
-}
-
-export function chime(tone: "ok" | "warn" = "ok") {
-  try {
-    const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    ctx = ctx || new AC();
-    const notes = tone === "ok" ? [784, 1175] : [698, 587];
-    notes.forEach((hz, i) => {
-      const t = ctx!.currentTime + i * 0.11;
-      const o = ctx!.createOscillator(); const g = ctx!.createGain();
-      o.type = "sine"; o.frequency.value = hz;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
-      o.connect(g).connect(ctx!.destination); o.start(t); o.stop(t + 0.4);
-    });
-  } catch { /* audio blocked */ }
-}
+export { whoosh, chime, micTick, goLive } from "@/lib/sound";
 
 const STREAKS = Array.from({ length: 40 }, (_, i) => ({ a: i * 9 + ((i * 37) % 7), d: (i % 10) * 0.06, l: 30 + ((i * 13) % 40) }));
 

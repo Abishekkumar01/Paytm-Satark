@@ -3,6 +3,7 @@
 // reports, freezes, escalations) and stacked notification cards for what needs this desk's eyes.
 import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { alarm, chime, sent } from "@/lib/sound";
 import { AlertOctagon, BellRing, CheckCircle2, ShieldAlert, Sparkles, X } from "lucide-react";
 
 export interface FeedItem { id: string; text: string; tone: "new" | "ok" | "info" | "warn" | "bad"; case_id?: string | null; who?: string | null; at: number }
@@ -15,20 +16,11 @@ const TONE: Record<FeedItem["tone"], { rgb: string; icon: typeof BellRing; title
   bad: { rgb: "224,59,76", icon: AlertOctagon, title: "Urgent" },
 };
 
-let audio: AudioContext | null = null;
+/** Notification sound per tone, built on the shared sound kit. */
 function ding(tone: FeedItem["tone"]) {
-  try {
-    const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    audio = audio || new AC();
-    const notes = tone === "bad" ? [587, 440] : tone === "warn" ? [698, 587] : [784, 1175];
-    notes.forEach((hz, i) => {
-      const t = audio!.currentTime + i * 0.11;
-      const o = audio!.createOscillator(); const g = audio!.createGain();
-      o.type = "sine"; o.frequency.value = hz;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
-      o.connect(g).connect(audio!.destination); o.start(t); o.stop(t + 0.4);
-    });
-  } catch { /* audio blocked until the first tap */ }
+  if (tone === "bad") alarm();
+  else if (tone === "new") sent();
+  else chime(tone === "warn" ? "warn" : "ok");
 }
 
 const ago = (at: number) => { const s = Math.round((Date.now() - at) / 1000); return s < 20 ? "just now" : s < 60 ? `${s}s ago` : `${Math.round(s / 60)} min ago`; };

@@ -12,7 +12,7 @@ from typing import Optional
 INTENTS = [
     "greet", "help", "identity", "payments.status", "payments.failed_rights", "case.create", "case.status",
     "trust.scan", "trust.golden_hour", "money.today", "money.week", "money.safe_to_spend", "money.afford",
-    "payments.verify", "savings.status", "savings.change", "credit.check", "insurance.ask", "lang.switch", "nav.open",
+    "payments.verify", "repeat", "savings.status", "savings.change", "credit.check", "insurance.ask", "lang.switch", "nav.open",
     "confirm.yes", "confirm.no", "smalltalk", "unknown",
 ]
 
@@ -23,7 +23,9 @@ _HI_WORDS = re.compile(r"\b(mera|meri|mere|mujhe|kya|hai|hain|nahi|nahin|paisa|p
                        r"raha|rahi|abhi|wapas|kab|aaya|bhejo|hafte|mahine|loan chahiye)\b", re.I)
 _KN_WORDS = re.compile(r"\b(nanna|nange|hana|duddu|eshtu|yaavaga|illa|ide|aagide|aaytu|hoytu|beku|beda|maadi|"
                        r"helu|heli|ivattu|indu|ninne|dooru|mosa|kodi|banthu|bandilla|houdu|howdu|sari|"
-                       r"gottilla|uLitaaya|ulitaaya|saala|vaara|tingalu|kaLuhisi)\b", re.I)
+                       r"gottilla|uLitaaya|ulitaaya|saala|vaara|tingalu|kaLuhisi|aaytu|aaythu|aaitu|bandide|bandideya|barlilla|baralilla|"
+                       r"haaki|haakbeku|kodbeku|enaaytu|yaavaaga|vaapas|nimma|naale|kalsidru|kalisidru|maadbeku|maadi|nodi|"
+                       r"torsi|thorsi|innondsala|beku|swalpa|hegide|vyaapaara|kharchu|eshtu|bantu|banta|baddi|aaspatre)\b", re.I)
 
 
 def detect_lang(text: str) -> Optional[str]:
@@ -34,7 +36,7 @@ def detect_lang(text: str) -> Optional[str]:
         return "hi"
     kn = len(_KN_WORDS.findall(text))
     hi = len(_HI_WORDS.findall(text))
-    if kn > hi and kn >= 1:
+    if kn > hi and kn >= 2:   # two Kannada words, so one stray "illa" or "sari" in English does not flip the language
         return "kn"
     if hi >= 1 and hi >= kn:
         return "hi"
@@ -46,9 +48,44 @@ def _rx(*parts: str) -> re.Pattern:
 
 
 YES = _rx(r"^\s*(yes|yeah|yep|yup|ya|haan|han|haa|ha|ji|ji haan|sure|ok|okay|confirm|do it|go ahead|please do|"
-          r"theek hai|thik hai|sahi|houdu|howdu|hoon|sari|aagli|maadi|haudu)\b", r"हाँ|हां|जी|ठीक", r"ಹೌದು|ಸರಿ|ಮಾಡಿ")
-NO = _rx(r"^\s*(no|nope|nah|nahi|nahin|na|cancel|stop|don'?t|mat|illa|beda|bedа|wait|not now|leave it|rehne do)\b",
+          r"theek hai|thik hai|sahi|houdu|howdu|hawdu|hoon|sari|aagli|maadi|haudu|aaytu|aytu|aithu|aaythu|haaki|haki|beku)\b", r"हाँ|हां|जी|ठीक", r"ಹೌದು|ಸರಿ|ಮಾಡಿ")
+NO = _rx(r"^\s*(no|nope|nah|nahi|nahin|na|cancel|stop|don'?t|mat|illa|ila|beda|bedа|bedi|beda bidi|hogli bidi|nillisi|saaku|wait|not now|leave it|rehne do)\b",
          r"नहीं|मत|रहने", r"ಬೇಡ|ಇಲ್ಲ")
+
+# Spoken Bengaluru Kannada, as the recogniser spells it in Roman letters or as typed in Kannada script.
+# Order matters: a fraud that already happened beats a scam check; "cut / account inda hoytu" means a failed payment.
+_A = r"(?:aa|a)"
+KN_RULES: list[tuple[str, re.Pattern]] = [
+    ("repeat", _rx(r"\binn?ond ?sa?la\b.{0,10}\b(heli|helti|helthira|heltira)\b", r"\bmat(t)?h?e heli\b", r"\ben(u)? ?andri\b",
+                   r"\bartha aag?(a)?lilla\b", r"\bswalpa nidh?aana\b", r"\b(say (that|it) again|repeat (that|it)|once more|come again|pardon)\b",
+                   r"ಇನ್ನೊಂದ್ಸಲ ಹೇಳಿ|ಮತ್ತೆ ಹೇಳಿ|ಏನಂದ್ರಿ|ಅರ್ಥ ಆಗ್ಲಿಲ್ಲ")),
+    ("trust.golden_hour", _rx(r"\bmos(a|aa) ?(aa?y?i?th?u|aagide|hode|hogide|hoythu|hoytu|maadidru|aayitu)\b",
+                              r"\b(otp|pin)\b.{0,12}\b(helbitte|helbittu|heLbitte|haakbitte|hakbitte|kottbitte|kottidini|helidini|haakidini)\b",
+                              r"\byaa?ro\b.{0,15}\b(tagondru|thagondru|tegedru|kaddru)\b", r"\baccount\b.{0,10}\bkh?aali\b",
+                              r"\bdudd?u\b.{0,10}\b(hoy?i?th?u|hogide)\b(?!.{0,20}\b(cut|kat|fail|debit))",
+                              r"ಮೋಸ ಆಯ್ತು|ಮೋಸ ಹೋದೆ|ಮೋಸ ಹೋಗಿದೆ|ದುಡ್ಡು ಹೋಯ್ತು|ಹೇಳ್ಬಿಟ್ಟೆ|ಹಾಕ್ಬಿಟ್ಟೆ|ನನಗೆ ಮೋಸ")),
+    ("payments.failed_rights", _rx(r"\b(cut|kat|katt?)\s?(aa?y?i?th?u|agide|aagide)\b", r"\baccount ?inda\b.{0,10}\bho(y|i)th?u\b",
+                                   r"\bfail(u)? ?(aa?y?i?th?u|aagide)\b", r"\b(vaapas|vapas|waapas|refund)\b.{0,15}\b(yaa?vaa?ga|yavaga)\b",
+                                   r"\bdudd?u\b.{0,10}\bbar(a)?lill?a\b", r"\bpending anta\b",
+                                   r"ಕಟ್ ಆಯ್ತು|ಕಟ್ ಆಗಿದೆ|fail ಆದ|fail ಆಯ್ತು|ವಾಪಸ್ ಯಾವಾಗ|ದುಡ್ಡು ಬರ್ಲಿಲ್ಲ")),
+    ("case.create", _rx(r"\bcomplain(t)?\b.{0,12}\b(kod|haak|hak|kodi|haaki|haki)\w*", r"ದೂರು ಕೊಡ|complaint ಹಾಕ|complaint ಕೊಡ")),
+    ("case.status", _rx(r"\bcomplain(t)?\b.{0,15}\b(en(a|aa)?a?y?th?u|enaaytu|status|elli)\b", r"\bstatus enu\b",
+                        r"complaint ಏನಾಯ್ತು|ದೂರು ಏನಾಯ್ತು")),
+    ("payments.verify", _rx(r"\bbandi(de|d)?(y)?aa?\b", r"\bband?i?ll?a\b.{0,15}\b(screenshot|soundbox)\b", r"\bbanth?aa?\b",
+                            r"\b(kalsidru|kalisidru|kalsidrante|haakidrante|hakidranthe)\b", r"\b(screenshot|screen shot)\b.{0,15}\b(torsidru|thorsidru|torisidru|kalsidru)\b",
+                            r"ಬಂದಿದೆಯಾ|ಬಂತಾ|ಕಳ್ಸಿದ್ರು|ಸ್ಕ್ರೀನ್‌?ಶಾಟ್")),
+    ("trust.scan", _rx(r"\bmos(a|aa) ?(na|naa|enaadru|enadru|aa)\b", r"\b(scam|skam|fraud) ?(aa|na|naa)\b", r"\bnija ?n?aa?\b",
+                       r"\bdo?u?bt aag", r"\byaa?ro\b.{0,10}\b(call|kal) maadidru\b", r"\b(otp|pin)\b.{0,10}\b(keltidaare|kelthidare|kelidru|haaku andru)\b",
+                       r"\b(link|qr)\b.{0,15}\b(kalsidru|kalisidru|maadi andru|scan maadi)\b", r"ಮೋಸನಾ|ಮೋಸ ಏನಾದ್ರು|ನಿಜಾನಾ|ಡೌಟ್")),
+    ("money.safe_to_spend", _rx(r"\beshtu kharchu\b", r"ಎಷ್ಟು ಖರ್ಚು")),
+    ("money.week", _rx(r"\bee vaara\b", r"ಈ ವಾರ")),
+    ("money.today", _rx(r"\bivatt?(u|ina)\b", r"\bvyaa?paa?ra\b.{0,8}\bhegide\b", r"\beshtu\b.{0,10}\b(bantu|banthu|aaytu|aaythu|bandide)\b",
+                        r"ಇವತ್ತು|ವ್ಯಾಪಾರ ಹೇಗಿದೆ|ಎಷ್ಟು ಬಂತು")),
+    ("savings.status", _rx(r"\b(ulis|ulsbeku|ulitaa?ya|ulithaya|koodid|kudidab|save maad)\w*", r"ಉಳಿತಾಯ|ಉಳಿಸ")),
+    ("credit.check", _rx(r"\b(saa?la|baddi|badi)\b", r"\bloan beku\b", r"\bemi eshtu\b", r"ಸಾಲ|ಬಡ್ಡಿ")),
+    ("insurance.ask", _rx(r"\b(aaspatre|aspatre|kallatana|suttu ho)\w*", r"ಆಸ್ಪತ್ರೆ|ಕಳ್ಳತನ|ಸುಟ್ಟು")),
+    ("smalltalk", _rx(r"^\s*(saaku|saku|bere enu beda|aaytu saaku|thanks|thank you|dhanyavaada)\b", r"ಸಾಕು|ಥ್ಯಾಂಕ್ಸ್")),
+]
 
 RULES: list[tuple[str, re.Pattern]] = [
     ("refuse.pin", _rx(r"\bmy (upi )?(pin|otp)\b.{0,12}\b(is|hai)\b", r"\b(pin|otp) (is|hai)\s*\d", r"\b\d{4,6}\b.{0,10}\b(is my|mera) (pin|otp)",
@@ -83,7 +120,7 @@ RULES: list[tuple[str, re.Pattern]] = [
                                    r"\bstuck\b", r"कट गया|कट गए|फ़ेल|फेल|ಕಡಿತ|ವಿಫಲ")),
     ("money.afford", _rx(r"\bcan i (afford|buy|spend|purchase|get)\b", r"\bafford\b", r"\b(kharid|khareed|le)\s*(sakti|sakta|sakte)\b",
                          r"\b(kollabahuda|kollabahudu|tagobahuda|togobahuda|kharchu maadabahuda)\b", r"खरीद सकती|ಕೊಳ್ಳಬಹುದೇ")),
-    ("money.safe_to_spend", _rx(r"\bsafe to spend\b", r"\bhow much can i (spend|use)\b", r"\bkitna kharch\b", r"\beshtu kharchu\b",
+    ("money.safe_to_spend", _rx(r"\bsafe to spend\b", r"\bsafely spend\b", r"\bhow much can i (safely )?(spend|use)\b", r"\bkitna kharch\b", r"\beshtu kharchu\b",
                                 r"\bspendable\b", r"कितना खर्च|ಎಷ್ಟು ಖರ್ಚು", r"\bbalance\b", r"\bkitne paise (hain|bache)\b")),
     ("savings.change", _rx(r"\b(save|savings|bachat|ulitaaya|uLitaaya)\b.{0,25}(\d+\s*(%|percent|per cent)|\b(a|per|every|each|har) (week|hafte|vaara)\b|\bweekly\b)",
                            r"\b(change|increase|decrease|reduce|set|update|badlo|badhao|kam karo)\b.{0,15}\b(savings?|bachat|sweep)\b",
@@ -131,6 +168,17 @@ def classify(text: str, has_pending: bool) -> str:
             return "confirm.no"
     if _NAV_FIRST.search(t) and screen_for(t) and len(t.split()) <= 6:
         return "nav.open"
+    # A message read out for checking ("is this a scam? ... share your OTP") is a scan, not her sharing her PIN.
+    _scan = dict(RULES)["trust.scan"]
+    _kn_scan = dict(KN_RULES)["trust.scan"]
+    if (_scan.search(t) or _kn_scan.search(t) or re.search(r"\b(message|sms|msg|whatsapp)\b|ಮೆಸೇಜ್", t, re.I)) and len(t.split()) > 5 \
+            and not re.search(r"\bmy (upi )?(pin|otp)\b.{0,12}\b(is|hai)\b|\b\d{4,6}\b", t, re.I):
+        return "trust.scan"
+    if RULES[0][1].search(t):           # "my PIN is ..." is refused before anything else
+        return "refuse.pin"
+    for intent, rx in KN_RULES:
+        if rx.search(t):
+            return intent
     for intent, rx in RULES:
         if rx.search(t):
             return intent

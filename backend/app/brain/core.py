@@ -23,7 +23,8 @@ from sqlalchemy.orm import Session
 from .. import audit, gh_service
 from ..ai.llm import get_llm
 from ..config import APP_NAME, IST
-from ..i18n import DIRECTION, LANG_NAMES, SCREENS, render, status_word, suggestions
+from ..util import spoken_rupees
+from ..i18n import clean_say, DIRECTION, LANG_NAMES, SCREENS, render, status_word, suggestions
 from ..models import CaseRow, GoalRow, TxnRow, UserRow, VoiceSessionRow, aware
 from ..rules import credit as credit_rules
 from ..rules import finance as fin_rules
@@ -40,6 +41,7 @@ from ..util import inr, make_id, mask_text, now_ist
 from .intents import INTENTS, classify, detect_lang, screen_for, target_lang
 from .staff import detect_switch, handle_staff, switch_reply
 from ..roles import role_for_user
+from ..i18n_kn import FOLLOW_KN, LINES_KN
 
 
 # ------------------------------------------------------------------ session state
@@ -55,6 +57,8 @@ class SessionState:
     case_created: bool = False
     followup: Optional[dict[str, Any]] = None
     last_say: str = ""
+    last_display: str = ""
+    fu_turn: int = 0
 
 
 class SessionStore:
@@ -587,27 +591,38 @@ def h_verify(turn: Turn) -> BrainReply:
     amt_s = inr(amt) if amt else "that payment"
     if not (amt or name):
         say = "Tell me the amount and who paid, like: did 500 from Ramesh come? I will check your real account, not the screenshot."
-        kn = "ಮೊತ್ತ ಮತ್ತು ಯಾರು ಕಳುಹಿಸಿದರು ಹೇಳಿ. ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಅಲ್ಲ, ನಿಮ್ಮ ನಿಜವಾದ ಖಾತೆ ನೋಡುತ್ತೇನೆ."
+        kn = "ಎಷ್ಟು ದುಡ್ಡು, ಯಾರು ಕಳ್ಸಿದ್ರು ಹೇಳಿ — ಉದಾಹರಣೆಗೆ ‘ರಮೇಶ್ ₹500 ಕಳ್ಸಿದ್ರು, ಬಂತಾ?’ screenshot ಅಲ್ಲ, ನಿಮ್ಮ ನಿಜವಾದ account ನೋಡ್ತೀನಿ."
+        ks = "Eshtu duddu, yaaru kalsidru heli. Udaaharanege, Ramesh five hundred kalsidru, banta? Screenshot alla, nimma nijavaada account nodtini."
         chips = ["Did 500 from Ramesh come?", "Show today's payments"]
     elif ok:
         t = max(ok, key=lambda x: aware(x.created_at))
         when = aware(t.created_at).astimezone(IST).strftime("%I:%M %p").lstrip("0")
         say = (f"Yes {first} ji, {inr(t.amount)} from {t.counterparty} has really reached your account at {when}. "
                f"Reference ending {t.utr[-4:]}. It is safe to hand over the goods.")
-        kn = f"ಹೌದು, {t.counterparty} ಅವರಿಂದ {inr(t.amount)} ನಿಜವಾಗಿಯೂ ನಿಮ್ಮ ಖಾತೆಗೆ ಬಂದಿದೆ. ಸಾಮಾನು ಕೊಡಬಹುದು."
+        kn = (f"ಹೌದು {first} ಅವ್ರೆ, {t.counterparty} ಕಡೆಯಿಂದ {inr(t.amount)} ನಿಜವಾಗ್ಲೂ ನಿಮ್ಮ account ಗೆ {when} ಕ್ಕೆ ಬಂದಿದೆ. "
+              f"Reference ಕೊನೆ {t.utr[-4:]}. ಸಾಮಾನು ಕೊಡ್ಬಹುದು, ತೊಂದರೆ ಇಲ್ಲ.")
+        ks = (f"Houdu {first} avre, {t.counterparty} kadeyinda {spoken_rupees(round(t.amount))} nijavaaglu nimma account ge {when} kke bandide. "
+              "Saamaanu kodbahudu, tondare illa.")
         chips = ["How much did I earn today?", "Check another payment"]
     else:
         pend = [t for t in cands if t.status == "pending"]
         if pend:
             say = (f"{amt_s}{who} is only pending, not received yet, {first} ji. Please wait for the Soundbox to announce it "
                    "before you hand over the goods. Shall I keep watching and tell you when it lands?")
-            kn = "ಆ ಹಣ ಇನ್ನೂ ಬಂದಿಲ್ಲ, ಬಾಕಿ ಇದೆ. ಸೌಂಡ್‌ಬಾಕ್ಸ್ ಹೇಳುವವರೆಗೆ ಸಾಮಾನು ಕೊಡಬೇಡಿ."
+            kn = "ಆ ದುಡ್ಡು ಇನ್ನೂ pending ಇದೆ, ಬಂದಿಲ್ಲ. Soundbox ಹೇಳೋವರೆಗೂ ಸಾಮಾನು ಕೊಡ್ಬೇಡಿ. ಬಂದ ತಕ್ಷಣ ಹೇಳ್ಲಾ?"
+            ks = "Aa duddu innu pending ide, bandilla. Soundbox helovaregu saamaanu kodbedi. Banda takshana hella?"
         else:
             say = (f"No {first} ji, {amt_s}{who} has not reached your account in the last two days. A screenshot or an SMS is "
                    "not proof; fake payment apps make them look real. Do not hand over the goods. Shall I check their message for a scam?")
-            kn = "ಇಲ್ಲ, ಆ ಹಣ ನಿಮ್ಮ ಖಾತೆಗೆ ಬಂದಿಲ್ಲ. ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಪುರಾವೆ ಅಲ್ಲ. ಸಾಮಾನು ಕೊಡಬೇಡಿ."
+            kn = ("ಇಲ್ಲ, ಕಳೆದ ಎರಡು ದಿನದಲ್ಲಿ ಆ ದುಡ್ಡು ನಿಮ್ಮ account ಗೆ ಬಂದಿಲ್ಲ. screenshot, SMS ನಂಬ್ಬೇಡಿ — fake app ಗಳಿಂದ ಅದನ್ನ "
+                  "ನಿಜದ ತರ ಮಾಡ್ತಾರೆ. ಸಾಮಾನು ಕೊಡ್ಬೇಡಿ. ಅವ್ರ message ಮೋಸನಾ ಅಂತ ಚೆಕ್ ಮಾಡ್ಲಾ?")
+            ks = ("Illa, kaleda eradu dinadalli aa duddu nimma account ge bandilla. Screenshot, SMS nambbedi, fake app galinda adanna "
+                  "nijada thara maadtaare. Saamaanu kodbedi. Avra message mosa-na anta check maadla?")
         chips = ["Yes, check the message", "Show today's payments", "Someone cheated me"]
     display = kn if turn.lang == "kn" else say
+    if turn.lang == "kn":
+        say = clean_say(ks, max_words=70)
+        chips = suggestions("default", "kn")
     return BrainReply(say=say, display=display, kind="data", options=[], ui=UiOps(ops=turn.ops) if turn.ops else None,
                       data=BrainData(intent="payments.verify", lang=turn.lang, session_id=turn.st.session_id, ai_used=False,
                                      turn_id=make_id("TRN"), suggestions=chips, display=display,
@@ -626,7 +641,10 @@ HANDLERS = {
 def _llm_intent(text: str) -> Optional[tuple[str, Optional[float]]]:
     out = get_llm().json(
         "You classify a message from a small shop owner in India (English, Hindi or Kannada, maybe romanised) "
-        "into exactly one intent. Use \"chat\" for general questions, advice, opinions, general knowledge or anything "
+        "into exactly one intent. Spoken Kannada often arrives spelled phonetically in Roman letters by a speech recogniser, "
+        "with mistakes (duddu/dudu=money, cut aaytu=money was debited, barlilla/bandilla=did not come, bandideya/banta=has it come, "
+        "mosa=fraud/cheating, complaint haakbeku=want to file a complaint, enaaytu=what happened, ivattu=today, eshtu=how much, "
+        "ulitaaya=savings, saala=loan, baddi=interest, vaapas=back/refund, yaavaaga=when). Read it by sound. Use \"chat\" for general questions, advice, opinions, general knowledge or anything "
         "that is not one of the app actions. Use an app intent only when the user clearly asks for that action. "
         "Understand meaning, not exact words (page/screen/portal/section/tab/login all mean a place in the app). Meanings: "
         "nav.open=open/go to/show any screen or section (home, money, shield, grow, savings, payments, complaints/cases, me/profile/settings/login); "
@@ -753,6 +771,17 @@ def _with_follow_up(reply: BrainReply, intent: str, lang: str, st: "SessionState
         return reply
     q = fu["q"]
     st.followup = fu
+    if lang == "kn":
+        st.fu_turn += 1
+        q_kn, q_say = LINES_KN.get(q) or FOLLOW_KN[st.fu_turn % len(FOLLOW_KN)]
+        reply.say = f"{say} {q_say}"
+        disp = (reply.display or "").rstrip()
+        reply.display = f"{disp} {q_kn}" if disp and not disp.endswith("?") else disp
+        if reply.data is not None:
+            reply.data.display = reply.display
+            if fu.get("chips"):
+                reply.data.suggestions = suggestions("default", "kn")
+        return reply
     reply.say = f"{say} {q}"
     disp = (reply.display or "").rstrip()
     if disp and not disp.endswith("?"):
@@ -797,6 +826,16 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
         return reply
 
     intent = classify(text, has_pending=bool(st.pending_action))
+    if intent == "repeat" and st.last_say:
+        st.turns += 1
+        db.commit()
+        disp = st.last_display or st.last_say
+        return BrainReply(say=st.last_say, display=disp, kind="smalltalk", options=[], ui=None,
+                          data=BrainData(intent="repeat", lang=turn_lang, session_id=sid, ai_used=False, turn_id=make_id("TRN"),
+                                         suggestions=suggestions("default", turn_lang), display=disp,
+                                         focus_txn_id=st.focus_txn, focus_case_id=st.focus_case))
+    if intent == "repeat":
+        intent = "unknown"
     fu = st.followup
     if (not fu and not st.pending_action and st.last_say.rstrip().endswith("?")
             and intent in ("confirm.yes", "confirm.no", "unknown", "smalltalk")):
@@ -811,7 +850,7 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
             turn.intent = "chat"
             reply = _free_answer(turn, ctx) or _reply(turn, "unknown", kind="clarification")
         reply = _with_follow_up(reply, turn.intent, turn.lang, st)
-        st.last_say = reply.say or ""
+        st.last_say, st.last_display = reply.say or "", reply.display or ""
         st.turns += 1
         db.commit()
         return reply
@@ -826,12 +865,16 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
             intent = classify(text, has_pending=False)
         else:
             say_txt = direct or ("No problem, Anjali ji." if not yes else "Okay.")
+            disp_txt = say_txt
+            if turn_lang == "kn" and say_txt in LINES_KN:
+                disp_txt, say_txt = LINES_KN[say_txt]
+            st.last_say, st.last_display = say_txt, disp_txt
             st.turns += 1
             db.commit()
-            return BrainReply(say=say_txt, display=say_txt, kind="smalltalk", options=[], ui=None,
+            return BrainReply(say=say_txt, display=disp_txt, kind="smalltalk", options=[], ui=None,
                               data=BrainData(intent="followup", lang=turn_lang, session_id=sid, ai_used=False,
                                              turn_id=make_id("TRN"), suggestions=suggestions("default", turn_lang),
-                                             display=say_txt, focus_txn_id=st.focus_txn, focus_case_id=st.focus_case))
+                                             display=disp_txt, focus_txn_id=st.focus_txn, focus_case_id=st.focus_case))
     if intent == "unknown" and st.pending_action and st.pending_action.get("type") == "await_case_text":
         intent = "case.create"
         turn.intent = intent
@@ -871,7 +914,7 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
             reply = _free_answer(turn) or _reply(turn, "unknown", kind="clarification")
 
     reply = _with_follow_up(reply, turn.intent, turn.lang, st)
-    st.last_say = reply.say or ""
+    st.last_say, st.last_display = reply.say or "", reply.display or ""
     st.turns += 1
     audit.record(db, actor=user.id, action="voice.turn" if channel == "voice" else "chat.turn", entity="session",
                  entity_id=sid, details={"q": mask_text(text)[:300], "intent": reply.data.intent, "lang": turn.lang,

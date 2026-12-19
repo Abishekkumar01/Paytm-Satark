@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { api, ApiError, ensureBases, setApiUser, voiceBase } from "@/lib/api";
 import type { BrainReply, Lang, SaathiCard, UiOp } from "@/lib/types";
 import { useApp } from "@/components/providers";
+import { alarm, chime, pop, sent } from "@/lib/sound";
 import { saathiDict } from "./i18n";
 
 // ---------------------------------------------------------------- types
@@ -270,16 +271,25 @@ export function SaathiProvider({ children }: { children: React.ReactNode }) {
           const dest = op.role === "merchant" ? "/app" : "/desk";
           if (!(pathRef.current || "").startsWith(dest)) { window.setTimeout(() => router.push(dest), 900); moved = true; }
         } else if (op.op === "view" || op.op === "viz" || op.op === "confirm") {
+          if (op.op === "viz") window.setTimeout(pop, 180);
           window.dispatchEvent(new CustomEvent("satark:op", { detail: op }));
         } else if (op.op === "toast") {
           const fn = op.tone === "bad" ? toast.error : op.tone === "warn" ? toast.warning : toast.success;
           fn(op.title, { description: op.message || undefined });
+          if (op.tone === "bad") alarm(); else chime(op.tone === "warn" ? "warn" : "ok");
           window.dispatchEvent(new CustomEvent("satark:op", { detail: op }));
         }
       } catch (e) {
         api.clientLog({ level: "warn", message: "saathi ui op failed: " + String(e), context: op });
       }
     }
+    // sounds: something filed gets a "sent" rise, a fraud report an alarm, a scam verdict a warning
+    try {
+      if (cards.some((c) => c.type === "golden_hour")) alarm();
+      else if (intent === "confirm.yes" && cards.some((c) => c.type === "case")) sent();
+      else if (cards.some((c) => c.type === "scan" && (c as { result?: { verdict?: string } }).result?.verdict !== "safe")) chime("warn");
+      else if (cards.length) pop();
+    } catch { /* audio blocked */ }
     // the voice drives the screen: on phones, step aside so she sees where we went
     if (moved && isPhone()) setOpen(false);
     if ((intent && intent.startsWith("case.")) || intent === "trust.golden_hour" || intent?.startsWith("savings.") || cards.some((c) => c.type === "case" || c.type === "golden_hour")) {

@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Any
 
 from .util import inr, spoken_rupees
+from .i18n_kn import NAMES_KN, KN, STATUS_KN, STATUS_KN_SAY, SUGG_KN, UNKNOWN_VARIANTS
 
 MONTHS = {
     "en": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -413,10 +414,37 @@ def _fmt(template: str, params: dict[str, Any], lang: str, for_ear: bool) -> str
     return template.format_map(_Default(vals))
 
 
+_UNKNOWN_EN = [
+    "Hmm, could you say that once more, a little differently?",
+    "I did not quite get that. Is it about a payment, a complaint, or a message that looks like a scam?",
+    "Say it in a few words for me, for example: how much did I earn today?",
+]
+_turn = {"unknown": 0}
+
+
 def render(key: str, lang: str, **params: Any) -> tuple[str, str]:
-    """Return (say_english_for_ear, display_in_lang)."""
+    """Return (say_for_ear, display_in_lang). Kannada: hand-written colloquial lines, spoken as Roman Kannada."""
+    if key == "unknown":                     # never the same "didn't catch that" twice in a row
+        _turn["unknown"] += 1
+    if lang == "kn" and key in KN:
+        kn_tpl, say_tpl = KN[key]
+        if key == "unknown":
+            kn_tpl, say_tpl = UNKNOWN_VARIANTS[_turn["unknown"] % len(UNKNOWN_VARIANTS)]
+        p = dict(params)
+        st_en = p.get("status_en")
+        code = next((c for c, v in STATUS.items() if v["en"] == st_en), None) if st_en else None
+        if code:
+            p["status_kn"] = STATUS_KN.get(code, p.get("status_kn", ""))
+            p["status_say"] = STATUS_KN_SAY.get(code, st_en)
+        if p.get("name") in NAMES_KN:
+            p_disp = dict(p, name=NAMES_KN[p["name"]])
+        else:
+            p_disp = p
+        display = _fmt(kn_tpl, p_disp, "kn", for_ear=False)
+        say = _fmt(say_tpl, p, "en", for_ear=True)
+        return clean_say(say, max_words=70), display
     entry = T[key]
-    say = _fmt(entry["say"], params, "en", for_ear=True)
+    say = _fmt(entry["say"] if key != "unknown" else _UNKNOWN_EN[_turn["unknown"] % 3], params, "en", for_ear=True)
     display = _fmt(entry.get(lang) or entry["en"], params, lang, for_ear=False)
     return clean_say(say), display
 
@@ -441,6 +469,8 @@ def clean_say(text: str, max_words: int = 45) -> str:
 
 
 def suggestions(group: str, lang: str) -> list[str]:
+    if lang == "kn":
+        return list(SUGG_KN.get(group, SUGG_KN["default"]))[:3]
     g = SUGGESTIONS.get(group, SUGGESTIONS["default"])
     return list(g.get(lang) or g["en"])[:3]
 
