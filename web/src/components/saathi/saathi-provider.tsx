@@ -50,6 +50,8 @@ export interface SaathiApi {
   voiceState: VoiceState;
   voiceLive: boolean;
   muted: boolean;
+  speakerOff: boolean; toggleSpeaker: () => void;
+  greetDesk: () => void;
   voiceError: string | null;
   dismissVoiceError: () => void;
   startVoice: () => Promise<void>;
@@ -99,7 +101,7 @@ interface FDXVoiceOptions {
 }
 interface FDXVoiceInstance {
   state: VoiceState; session?: string;
-  start(): Promise<void>; sendText(t: string): void; say(t: string): void; mute(on: boolean): void; stop(): void; close(keepState?: boolean): void;
+  start(): Promise<void>; sendText(t: string): void; say(t: string): void; mute(on: boolean): void; speaker(on: boolean): void; stop(): void; close(keepState?: boolean): void;
 }
 interface VoiceReply {
   say?: string; kind?: string; options?: string[]; ui?: { ops?: UiOp[] } | null;
@@ -187,7 +189,7 @@ function highlightTarget(target: string, delay: number) {
 const noop = () => {};
 const DEFAULT: SaathiApi = {
   isOpen: false, open: noop, close: noop, ask: noop, messages: [], send: noop, answer: noop, sendText: noop,
-  voiceState: "off", voiceLive: false, muted: false, voiceError: null, dismissVoiceError: noop,
+  voiceState: "off", voiceLive: false, muted: false, speakerOff: false, toggleSpeaker: noop, greetDesk: noop, voiceError: null, dismissVoiceError: noop,
   startVoice: async () => {}, bindUser: async () => {}, stopVoice: noop, interrupt: noop, mute: noop, reset: noop, retry: noop, busy: false,
 };
 const Ctx = React.createContext<SaathiApi>(DEFAULT);
@@ -201,6 +203,7 @@ export function SaathiProvider({ children }: { children: React.ReactNode }) {
   const [messages, setMessages] = React.useState<SaathiMessage[]>([]);
   const [voiceState, setVoiceState] = React.useState<VoiceState>("off");
   const [muted, setMuted] = React.useState(false);
+  const [speakerOff, setSpeakerOff] = React.useState(false);
   const [voiceError, setVoiceError] = React.useState<string | null>(null);
   const [inflight, setInflight] = React.useState(0);
   const liveRef = React.useRef<LiveStore>(null as unknown as LiveStore);
@@ -459,6 +462,7 @@ export function SaathiProvider({ children }: { children: React.ReactNode }) {
         bridgeSessionRef.current = m.session || voice.session || null;
         if (bridgeSessionRef.current) api.voiceSession({ bridge_session: bridgeSessionRef.current, lang: langRef.current }).catch(() => undefined);
         if (muted) voice.mute(true);
+        if (speakerOff) voice.speaker(false);
       },
     });
     voiceRef.current = voice;
@@ -468,7 +472,7 @@ export function SaathiProvider({ children }: { children: React.ReactNode }) {
       setVoiceState("error");
       voiceFail(String((e as Error)?.message || e));
     }
-  }, [live, push, replyToMessage, voiceFail, muted]);
+  }, [live, push, replyToMessage, voiceFail, muted, speakerOff]);
 
   const stopVoice = React.useCallback(() => {
     const v = voiceRef.current;
@@ -486,6 +490,26 @@ export function SaathiProvider({ children }: { children: React.ReactNode }) {
     setMuted((m) => {
       const next = on === undefined ? !m : on;
       try { voiceRef.current?.mute(next); } catch { /* nothing */ }
+      return next;
+    });
+  }, []);
+
+  // after a desk has loaded: Meera opens with what this desk can do (spoken when voice is on, shown always)
+  const greetDesk = React.useCallback(() => {
+    void api.chat({ message: "Hi Meera", lang: langRef.current, session_id: sessionRef.current || undefined }).then((reply) => {
+      if (!reply?.say) return;
+      push(replyToMessage({ display: reply.display || reply.data?.display, say: reply.say, suggestions: reply.data?.suggestions,
+        ops: reply.ui?.ops, intent: reply.data?.intent }, voiceReady() ? "voice" : "chat"));
+      live.set({ say: reply.say, caption: "" });
+      if (voiceReady()) { spokenRef.current = { text: "", logged: true }; voiceRef.current!.say(reply.say); }
+    }).catch(() => undefined);
+  }, [push, replyToMessage, live]);
+
+  // Meera's voice on/off: only her audio on this device; she keeps answering (captions) and your mic is untouched
+  const toggleSpeaker = React.useCallback(() => {
+    setSpeakerOff((off) => {
+      const next = !off;
+      try { voiceRef.current?.speaker(!next); } catch { /* nothing */ }
       return next;
     });
   }, []);
@@ -516,9 +540,9 @@ export function SaathiProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = React.useMemo<SaathiApi>(() => ({
-    isOpen, open, close, ask, messages, send, answer, sendText: send, voiceState, voiceLive, muted, voiceError,
+    isOpen, open, close, ask, messages, send, answer, sendText: send, voiceState, voiceLive, muted, speakerOff, toggleSpeaker, greetDesk, voiceError,
     dismissVoiceError: () => setVoiceError(null), startVoice, stopVoice, interrupt, mute, reset, retry, busy: inflight > 0, bindUser,
-  }), [isOpen, open, close, ask, messages, send, answer, voiceState, voiceLive, muted, voiceError, startVoice, stopVoice, interrupt, mute, reset, retry, inflight, bindUser]);
+  }), [isOpen, open, close, ask, messages, send, answer, voiceState, voiceLive, muted, speakerOff, toggleSpeaker, greetDesk, voiceError, startVoice, stopVoice, interrupt, mute, reset, retry, inflight, bindUser]);
 
   return (
     <LiveCtx.Provider value={live}>

@@ -149,7 +149,7 @@ const en = {
   sb_remote_b: "Paytm never asks you to install AnyDesk, TeamViewer or similar.",
   sb_upi_t: "Check the UPI ID before paying",
   sb_upi_b: "Match the name shown with who you mean to pay.",
-  sb_chakshu_t: "Report on Sanchar Meera (Chakshu)",
+  sb_chakshu_t: "Report on Sanchar Saathi (Chakshu)",
   sb_chakshu_b: "Report suspicious calls and SMS so numbers get blocked.",
   sb_1930_t: "Call 1930 within the golden hour",
   sb_1930_b: "Quick reporting can freeze the money before it's gone.",

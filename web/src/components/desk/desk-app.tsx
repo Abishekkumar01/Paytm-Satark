@@ -99,6 +99,7 @@ export function DeskApp() {
   const [viz, setViz] = React.useState<VizOp | null>(null);
   const [confirmQ, setConfirmQ] = React.useState<string | null>(null);
   const [portal, setPortal] = React.useState<PortalTarget | null>(null);
+  const greetAfterLoad = React.useRef(false);
   const [stage, setStage] = React.useState(false);
   const [text, setText] = React.useState("");
   const [cascade, setCascade] = React.useState("");
@@ -175,14 +176,22 @@ export function DeskApp() {
     whoosh();
     setViz(null); setConfirmQ(null); setFocus(null);
     try { localStorage.setItem("satark.role", k); } catch { /* nothing */ }
-    const done = byVoice ? Promise.resolve() : sa.bindUser(r.user_id);
+    const done = sa.bindUser(r.user_id);
+    greetAfterLoad.current = true; // Meera greets once the new desk is on screen, not during the switch
     window.setTimeout(() => { void done.then(() => setRole(k)); }, 700);
     window.setTimeout(() => setPortal(null), 1500);
     const label = r.key === "merchant" ? "Merchant" : r.title.split(",")[0];
     window.setTimeout(() => toast.success(`Switched to ${label}`, { description: byVoice ? "Switched by voice. Meera is telling you what this desk can do." : "Meera will tell you what this desk can do." }), 900);
-    // a manual switch asks Meera for the desk's greeting, so it reads out what this role can ask and do
-    if (!byVoice) window.setTimeout(() => sa.send(`Switch to ${label}`), 1600);
+
   }, [roles, sa, router]);
+
+  // the switch is finished (portal gone) and the new desk's numbers have loaded: now Meera greets
+  React.useEffect(() => {
+    if (!greetAfterLoad.current || !ov || portal) return;
+    greetAfterLoad.current = false;
+    const id = window.setTimeout(() => sa.greetDesk(), 350);
+    return () => window.clearTimeout(id);
+  }, [ov, portal, sa]);
 
   // ops from Meera (chat or voice)
   React.useEffect(() => {
@@ -243,6 +252,7 @@ export function DeskApp() {
       const typing = (e.target as HTMLElement)?.tagName === "INPUT" || (e.target as HTMLElement)?.tagName === "TEXTAREA";
       if (stage && !typing && (e.key === "m" || e.key === "M")) sa.mute();
       if (stage && !typing && (e.key === "s" || e.key === "S")) sa.interrupt();
+      if (stage && !typing && (e.key === "v" || e.key === "V")) sa.toggleSpeaker();
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
@@ -401,7 +411,7 @@ export function DeskApp() {
         state={stageState} voiceLive={sa.voiceLive} muted={sa.muted} onMute={() => sa.mute()} onOrb={() => { if (!sa.voiceLive) void sa.startVoice(); }}
         messages={sa.messages} ov={ov} me={me} viz={viz as unknown as VizSpec | null} spoken={spoken} vizDone={vizDone} onCloseViz={() => setViz(null)}
         caption={caption} heard={heard} meeraText={meeraText} upto={upto} chips={stageChips} intent={last?.intent} onAsk={ask}
-        lang={lang} onLang={(l) => setLang(l)} onStopSpeaking={() => sa.interrupt()} showTrace={role !== "merchant"} showLang={false} roles={roles} onRole={(k) => goRole(k)} onMic={() => { if (sa.voiceLive) sa.stopVoice(); else void sa.startVoice(); }} />
+        lang={lang} onLang={(l) => setLang(l)} onStopSpeaking={() => sa.interrupt()} showTrace={role !== "merchant"} showLang={false} roles={roles} onRole={(k) => goRole(k)} onMic={() => { if (sa.voiceLive) sa.mute(); else void sa.startVoice(); }} speakerOff={sa.speakerOff} onSpeaker={() => sa.toggleSpeaker()} />
 
       <NoticeStack notes={live.notes} onClose={live.close} onOpen={(n) => { live.close(n.id); if (n.case_id) ask(`Open ${n.case_id}`); }} />
       <Portal target={portal} />

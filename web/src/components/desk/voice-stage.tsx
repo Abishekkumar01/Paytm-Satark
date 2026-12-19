@@ -78,8 +78,8 @@ function Backdrop({ state }: { state: OrbState }) {
 }
 
 /* ------------------------------------------------------------------ desk switcher (click, or just say "switch to …") */
-function DeskSwitcher({ me, roles, onRole }: { me?: StaffRole; roles: StaffRole[]; onRole?: (key: string) => void }) {
-  const [open, setOpen] = React.useState(false);
+function DeskSwitcher({ me, roles, onRole, open, setOpen }: { me?: StaffRole; roles: StaffRole[]; onRole?: (key: string) => void;
+  open: boolean; setOpen: React.Dispatch<React.SetStateAction<boolean>> }) {
   const ref = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     if (!open) return;
@@ -90,7 +90,8 @@ function DeskSwitcher({ me, roles, onRole }: { me?: StaffRole; roles: StaffRole[
   }, [open]);
   const name = (r: StaffRole) => (r.key === "merchant" ? "Merchant" : r.title.split(",")[0]);
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative z-[100]">
+
       <button onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open}
         className={`flex items-center gap-2 rounded-full border bg-white py-1 pl-1 pr-2.5 text-left shadow-sm transition-colors hover:bg-[#F2F7FC] ${open ? "border-[#00BAF2]/60 ring-2 ring-[#00BAF2]/15" : "border-[#E2EAF3]"}`}>
         {me && <RoleMark role={me.key} size={26} active />}
@@ -102,8 +103,8 @@ function DeskSwitcher({ me, roles, onRole }: { me?: StaffRole; roles: StaffRole[
       </button>
       <AnimatePresence>
         {open && (
-          <motion.div initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }} transition={{ duration: 0.18 }}
-            role="listbox" className="absolute left-0 top-[calc(100%+8px)] z-[100] w-[340px] rounded-2xl border border-[#E2EAF3] bg-white p-1.5 shadow-[0_24px_60px_-20px_rgba(0,46,110,.35)] backdrop-blur-xl">
+          <motion.div key="menu" initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }} transition={{ duration: 0.18 }}
+            role="listbox" className="absolute left-0 top-[calc(100%+8px)] z-[100] w-[360px] rounded-2xl border border-[#E2EAF3] bg-white p-1.5 shadow-[0_24px_60px_-20px_rgba(0,46,110,.35)] backdrop-blur-xl">
             <div className="px-2.5 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#6B7F99]">Switch desk</div>
             {roles.map((r) => {
               const on = r.key === me?.key;
@@ -538,36 +539,46 @@ function Stepper({ state, intent }: { state: OrbState; intent?: string }) {
 
 /* ------------------------------------------------------------------ the control row */
 function Controls(p: { state: OrbState; voiceLive: boolean; muted: boolean; lang: string; text: string; setText: (s: string) => void; submit: () => void;
-  onMic: () => void; onStop: () => void; onMute: () => void; onLang: (l: "en" | "kn") => void; showLang?: boolean }) {
+  onMic: () => void; onStop: () => void; onMute: () => void; onLang: (l: "en" | "kn") => void; showLang?: boolean;
+  speakerOff?: boolean; onSpeaker?: () => void }) {
   const speaking = p.state === "speaking" || p.state === "thinking";
+  const micOn = p.voiceLive && !p.muted;
   const round = "grid size-11 shrink-0 place-items-center rounded-full border shadow-sm transition-all duration-300";
+  const tag = "mt-1 block text-center text-[10px] font-semibold leading-none";
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2">
-        <button onClick={p.onMic} title={p.voiceLive ? "End voice (Esc)" : "Start talking"} aria-label="Microphone"
-          className={`${round} size-12 border-transparent text-white ${p.voiceLive ? "shadow-[0_0_0_6px_rgba(0,186,242,.18)]" : ""}`} style={{ background: p.voiceLive ? "linear-gradient(135deg,#00BAF2,#0A7FD6)" : "#002E6E" }}>
-          {p.voiceLive ? <Mic className="size-5" /> : <MicOff className="size-5" />}
-        </button>
-        <button onClick={p.onStop} disabled={!speaking} title="Stop Meera (S)" aria-label="Stop"
-          className={`${round} ${speaking ? "border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100" : "border-[#E2EAF3] bg-white/80 text-[#B4C2D3]"}`}><Square className="size-4 fill-current" /></button>
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[#D9E4EF] bg-white/90 p-1.5 pl-4 shadow-[0_10px_30px_-18px_rgba(0,46,110,.4)] backdrop-blur transition-shadow focus-within:border-[#00BAF2]/60 focus-within:shadow-[0_0_0_4px_rgba(0,186,242,.12)]">
-          <input value={p.text} onChange={(e) => p.setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") p.submit(); }} placeholder={p.lang === "kn" ? "ಮೀರಾಗೆ ಬರೆಯಿರಿ, ಅಥವಾ ಮಾತಾಡಿ…" : "…or type what you would say, then Enter"} className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-[#9AA9BB]" style={{ color: NAVY }} />
+      <div className="flex items-center gap-2.5">
+        {/* YOUR mic: mutes only you (noise in the room is not sent); Meera keeps talking */}
+        <div className="flex shrink-0 flex-col items-center">
+          <button onClick={p.onMic} title={!p.voiceLive ? "Start talking" : p.muted ? "Turn your mic on (M)" : "Mute your mic (M). Meera keeps talking"} aria-label="Your microphone" aria-pressed={micOn}
+            className={`${round} size-12 ${micOn ? "border-transparent text-white shadow-[0_0_0_6px_rgba(0,186,242,.18)]" : p.voiceLive ? "border-rose-200 bg-rose-50 text-rose-600" : "border-transparent text-white"}`}
+            style={micOn ? { background: "linear-gradient(135deg,#00BAF2,#0A7FD6)" } : !p.voiceLive ? { background: "#002E6E" } : undefined}>
+            {micOn ? <Mic className="size-5" /> : <MicOff className="size-5" />}
+          </button>
+          <span className={`${tag} ${micOn ? "text-[#0A7FC0]" : p.voiceLive ? "text-rose-600" : "text-[#6B7F99]"}`}>{!p.voiceLive ? "Start" : micOn ? "My mic on" : "My mic off"}</span>
+        </div>
+        <div className="flex shrink-0 flex-col items-center">
+          <button onClick={p.onStop} disabled={!speaking} title="Stop her current answer (S)" aria-label="Stop Meera's answer"
+            className={`${round} ${speaking ? "border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100" : "border-[#E2EAF3] bg-white/80 text-[#B4C2D3]"}`}><Square className="size-4 fill-current" /></button>
+          <span className={`${tag} ${speaking ? "text-rose-600" : "text-[#9AA9BB]"}`}>Stop answer</span>
+        </div>
+        <div className="flex min-w-0 flex-1 items-center gap-2 self-start rounded-full border border-[#D9E4EF] bg-white/90 p-1.5 pl-4 shadow-[0_10px_30px_-18px_rgba(0,46,110,.4)] backdrop-blur transition-shadow focus-within:border-[#00BAF2]/60 focus-within:shadow-[0_0_0_4px_rgba(0,186,242,.12)]">
+          <input value={p.text} onChange={(e) => p.setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") p.submit(); }} placeholder="…or type what you would say, then Enter" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-[#9AA9BB]" style={{ color: NAVY }} />
           <button onClick={p.submit} disabled={!p.text.trim()} className="grid size-9 place-items-center rounded-full text-white transition-opacity disabled:opacity-40" style={{ background: SKY }} title="Send"><ArrowUp className="size-4" /></button>
         </div>
-        <button onClick={p.onMute} title={p.muted ? "Unmute (M)" : "Mute (M)"} aria-label="Mute"
-          className={`${round} ${p.muted ? "border-rose-200 bg-rose-50 text-rose-600" : "border-[#E2EAF3] bg-white/90 text-[#002E6E] hover:bg-[#F2F7FC]"}`}>{p.muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}</button>
-        {p.showLang !== false && <div className="flex shrink-0 rounded-full border border-[#E2EAF3] bg-white/90 p-0.5 text-[12px] font-bold shadow-sm">
-          {(["en", "kn"] as const).map((l) => (
-            <button key={l} onClick={() => p.onLang(l)} className={`rounded-full px-2.5 py-1.5 transition-colors duration-300 ${p.lang === l ? "text-white" : "text-[#5B7090] hover:text-[#002E6E]"}`} style={{ background: p.lang === l ? NAVY : "transparent" }}>{l === "en" ? "EN" : "ಕನ್ನಡ"}</button>
-          ))}
-        </div>}
+        {/* MEERA's voice: silences only her audio here; she still answers on screen, your mic is untouched */}
+        <div className="flex shrink-0 flex-col items-center">
+          <button onClick={p.onSpeaker} title={p.speakerOff ? "Turn Meera's voice on (V)" : "Mute Meera's voice (V). Your mic stays as it is"} aria-label="Meera's voice" aria-pressed={!p.speakerOff}
+            className={`${round} ${p.speakerOff ? "border-rose-200 bg-rose-50 text-rose-600" : "border-[#E2EAF3] bg-white/90 text-[#002E6E] hover:bg-[#F2F7FC]"}`}>{p.speakerOff ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}</button>
+          <span className={`${tag} ${p.speakerOff ? "text-rose-600" : "text-[#6B7F99]"}`}>{p.speakerOff ? "Meera muted" : "Meera's voice"}</span>
+        </div>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-[#6B7F99]">
-        <span className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-semibold ${p.voiceLive && !p.muted ? "border-[#00BAF2]/40 bg-[#E6F6FD] text-[#004A80]" : "border-[#E2EAF3] bg-white/70"}`}>
-          <span className="size-1.5 rounded-full" style={{ background: p.voiceLive && !p.muted ? SKY : "#B4C2D3", animation: p.voiceLive && !p.muted ? "pbreathe 2.4s ease-in-out infinite" : undefined }} />
-          {p.muted ? "Mic muted" : p.voiceLive ? "Hands-free · just talk, interrupt any time" : "Tap the mic to talk"}
+        <span className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-semibold ${micOn ? "border-[#00BAF2]/40 bg-[#E6F6FD] text-[#004A80]" : p.voiceLive ? "border-rose-200 bg-rose-50 text-rose-700" : "border-[#E2EAF3] bg-white/70"}`}>
+          <span className="size-1.5 rounded-full" style={{ background: micOn ? SKY : p.voiceLive ? "#E11D48" : "#B4C2D3", animation: micOn ? "pbreathe 2.4s ease-in-out infinite" : undefined }} />
+          {!p.voiceLive ? "Tap Start to talk" : p.muted ? "Your mic is off: Meera can't hear the room. She keeps talking" : "Hands-free · just talk, interrupt any time"}
         </span>
-        <span><b className="text-[#3D5272]">Esc</b> close · <b className="text-[#3D5272]">M</b> mute · <b className="text-[#3D5272]">S</b> stop her</span>
+        <span><b className="text-[#3D5272]">M</b> my mic · <b className="text-[#3D5272]">V</b> Meera&apos;s voice · <b className="text-[#3D5272]">S</b> stop answer · <b className="text-[#3D5272]">Esc</b> close</span>
       </div>
     </div>
   );
@@ -584,6 +595,7 @@ export function VoiceStage(props: {
   lang: string; onLang: (l: "en" | "kn") => void; onStopSpeaking: () => void; onMic: () => void;
   showTrace?: boolean; showLang?: boolean;
   roles?: StaffRole[]; onRole?: (key: string) => void;
+  speakerOff?: boolean; onSpeaker?: () => void;
 }) {
   const { open, viz } = props;
   const state = useSteady(props.state);
@@ -591,6 +603,7 @@ export function VoiceStage(props: {
   const mic = useSaathiLive((s) => s.mic);
   const out = useSaathiLive((s) => s.out);
   const [text, setText] = React.useState("");
+  const [deskOpen, setDeskOpen] = React.useState(false);
   const capWords = (props.meeraText || "").split(/\s+/).filter(Boolean).length;
   // long answers: smaller orb so the whole answer fits without scrolling
   const orbBox = capWords > 85 ? "min(30vh,72vw,330px)" : capWords > 55 ? "min(33vh,78vw,360px)" : capWords > 30 ? "min(34vh,82vw,400px)" : "min(40vh,86vw,440px)";
@@ -616,13 +629,17 @@ export function VoiceStage(props: {
 
           <div className="relative z-20 h-[3px] w-full" style={{ background: `linear-gradient(90deg, ${NAVY}, ${SKY})` }} />
           {/* header */}
+          <AnimatePresence>{deskOpen && (
+            <motion.div key="desk-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
+              className="absolute inset-0 z-30 bg-[#0B1B33]/20 backdrop-blur-[3px]" aria-hidden />
+          )}</AnimatePresence>
           <div className="relative z-40 flex items-center justify-between gap-3 border-b border-[#E2EAF3] bg-white/80 px-4 py-2.5 backdrop-blur-md">
             <div className="flex items-center gap-3">
               <button onClick={props.onClose} className="flex items-center gap-1 rounded-full border border-[#E2EAF3] bg-white px-3 py-1.5 text-[13px] font-semibold shadow-sm transition-colors hover:bg-[#F2F7FC]"><ChevronLeft className="size-4" />Back to desk</button>
               <div className="hidden leading-tight sm:block">
                 <div className="text-[15px] font-extrabold tracking-tight">Meera <span className="font-semibold" style={{ color: SKY }}>· Paytm Satark</span></div>
               </div>
-              <DeskSwitcher me={props.me} roles={props.roles || []} onRole={props.onRole} />
+              <DeskSwitcher me={props.me} roles={props.roles || []} onRole={props.onRole} open={deskOpen} setOpen={setDeskOpen} />
             </div>
             <span className={`flex items-center gap-2 rounded-full border px-3 py-1 text-[12px] font-bold ${props.voiceLive ? "border-[#00BAF2]/40 bg-[#E6F6FD] text-[#004A80]" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
               <span className="size-2 rounded-full" style={{ background: props.voiceLive ? SKY : "#F2A93B", animation: props.voiceLive ? "pbreathe 2.4s ease-in-out infinite" : undefined }} />
@@ -699,7 +716,8 @@ export function VoiceStage(props: {
                 {!viz && <div className="flex justify-center"><Wave state={state} /></div>}
                 <div className="sticky bottom-2 z-10">
                   <Controls state={state} voiceLive={props.voiceLive} muted={props.muted} lang={props.lang} text={text} setText={setText} submit={submit}
-                    onMic={props.onMic} onStop={props.onStopSpeaking} onMute={props.onMute} onLang={props.onLang} showLang={props.showLang} />
+                    onMic={props.onMic} onStop={props.onStopSpeaking} onMute={props.onMute} onLang={props.onLang} showLang={props.showLang}
+                    speakerOff={props.speakerOff} onSpeaker={props.onSpeaker} />
                 </div>
                 {props.showTrace !== false && !viz && <Stepper state={state} intent={props.intent} />}
               </div>

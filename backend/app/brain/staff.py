@@ -87,10 +87,12 @@ def switch_reply(turn, key: str) -> BrainReply:
                  request_id=turn.request_id)
     ops = [RoleOp(role=key, user_id=r.user_id, person=r.person, title=r.title, level=r.level, color=r.color)]
     chips = list(r.asks) if r.asks else ["How much did I earn today?", "Check a message for scam", "Show my complaints"]
-    if key == "merchant":
-        say = r.greeting
+    if role_for_user(turn.user.id) == key:
+        say = r.greeting  # already on this desk ("which login am I in?"): say what it can do
     else:
-        say = r.greeting
+        # the page plays the switch and loads the new desk first; then it asks for the desk's greeting ("Hi Meera")
+        name = "Merchant" if key == "merchant" else r.title.split(",")[0]
+        say = f"Opening the {name} desk."
     return _r(st, turn.lang, "role.switch", say, ops=ops, chips=chips)
 
 

@@ -45,7 +45,7 @@ class FDXVoice {
       this.node = new AudioWorkletNode(this.ctx, 'fdx-mic');
       this.node.port.onmessage = (e) => this._onMic(e.data);
       this.mic.connect(this.node);                       // not connected to the speakers: the mic is never played back
-      this.gain = this.ctx.createGain(); this.gain.connect(this.ctx.destination);
+      this.gain = this.ctx.createGain(); this.gain.connect(this.ctx.destination); if (this.speakerOn === false) this.gain.gain.value = 0;
     } catch (err) {
       this._fail(err && err.name === 'NotAllowedError' ? 'The microphone was not allowed.' : 'The microphone could not be opened.');
       return;
@@ -117,6 +117,7 @@ class FDXVoice {
   _send(obj) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(obj)); }
   sendText(text) { if (text && text.trim()) this._send({ type: 'text', text: text.trim() }); }
   say(text) { if (text && text.trim()) this._send({ type: 'say', text: text.trim() }); }
+  speaker(on) { this.speakerOn = !!on; if (this.gain) this.gain.gain.value = this.speakerOn ? 1 : 0; }
   mute(on) { this.muted = !!on; this._send({ type: 'mute', on: this.muted }); if (this.state === 'listening' || this.state === 'muted') this._set(this.muted ? 'muted' : 'listening'); }
   stop() { this._flush(); this._send({ type: 'stop' }); }
 
