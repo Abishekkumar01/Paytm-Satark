@@ -109,7 +109,7 @@ export function DeskApp() {
   const me = roles.find((r) => r.key === role);
   const last = [...sa.messages].reverse().find((m) => m.role === "saathi" && !m.pending);
   const lastText = last ? (last.display || last.text) : "";
-  const chips = last?.suggestions?.length ? last.suggestions : me?.asks || [];
+  const chips = (last?.suggestions?.length ? last.suggestions : me?.asks || []).filter((c) => !/[\u0C80-\u0CFF]/.test(c)); // English only
   const history = React.useMemo(() => {
     const seen = new Set<string>(); const out: string[] = [];
     for (const m of [...sa.messages].reverse()) if (m.role === "user" && !seen.has(m.text) && m.text.split(" ").length > 2 && !/^(yes|no|ok|okay|haan)\b/i.test(m.text)) { seen.add(m.text); out.push(m.text); if (out.length >= 10) break; }
@@ -135,7 +135,7 @@ export function DeskApp() {
     (roleRef.current === "merchant" ? api.staffMe() : api.staffOverview(roleRef.current)).then((o) => { setOv(o); setErr(null); }).catch((e) => setErr(String(e?.message || e)));
   }, []);
   React.useEffect(() => { if (role) { setOv(null); load(); } }, [role, load]);
-  React.useEffect(() => { if (role && role !== "merchant" && lang !== "en") setLang("en"); }, [role, lang, setLang]);
+  React.useEffect(() => { if (lang !== "en") setLang("en"); }, [role, lang, setLang]); // English only: no language switch on the desks
   // the board speaks the chosen language: reload it when the language changes (after the reply has set it)
   React.useEffect(() => { const id = window.setTimeout(load, 1200); return () => window.clearTimeout(id); }, [lang, load]);
   // deep link for sharing and tests: /desk?role=risk&q=Show%20high-risk%20alerts
@@ -302,11 +302,6 @@ export function DeskApp() {
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0A5BB0]"><span className="size-1.5 rounded-full bg-[#00BAF2] shadow-[0_0_6px_rgba(0,186,242,.8)]" />Live · {me?.level || ""}</div>
             <h1 className="truncate text-[20px] font-extrabold tracking-tight text-[#002E6E]">{me ? (me.key === "merchant" ? "Merchant · Anjali Tiffin Centre" : me.title) : "Loading desks…"}</h1>
           </div>
-          {role === "merchant" && <div className="flex rounded-full border border-white/70 bg-white/70 p-0.5 text-[12px] font-semibold shadow-sm">
-            {(["en", "kn"] as const).map((l) => (
-              <button key={l} onClick={() => setLang(l)} className={`rounded-full px-3 py-1 ${lang === l ? "bg-slate-900 text-white" : "text-slate-600"}`}>{l === "en" ? "EN" : "ಕನ್ನಡ"}</button>
-            ))}
-          </div>}
           <select value={role} onChange={(e) => goRole(e.target.value)} className="rounded-full border border-white/70 bg-white/80 px-3 py-1.5 text-[12px] font-semibold lg:hidden">
             {roles.map((r) => <option key={r.key} value={r.key}>{r.key === "merchant" ? "Merchant" : r.title.split(",")[0]} · {r.level}</option>)}
           </select>
@@ -397,7 +392,7 @@ export function DeskApp() {
         state={stageState} voiceLive={sa.voiceLive} muted={sa.muted} onMute={() => sa.mute()} onOrb={() => { if (!sa.voiceLive) void sa.startVoice(); }}
         messages={sa.messages} ov={ov} me={me} viz={viz as unknown as VizSpec | null} spoken={spoken} vizDone={vizDone} onCloseViz={() => setViz(null)}
         caption={caption} heard={heard} meeraText={meeraText} upto={upto} chips={stageChips} intent={last?.intent} onAsk={ask}
-        lang={lang} onLang={(l) => setLang(l)} onStopSpeaking={() => sa.interrupt()} showTrace={role !== "merchant"} showLang={role === "merchant"} onMic={() => { if (sa.voiceLive) sa.stopVoice(); else void sa.startVoice(); }} />
+        lang={lang} onLang={(l) => setLang(l)} onStopSpeaking={() => sa.interrupt()} showTrace={role !== "merchant"} showLang={false} onMic={() => { if (sa.voiceLive) sa.stopVoice(); else void sa.startVoice(); }} />
 
       <NoticeStack notes={live.notes} onClose={live.close} onOpen={(n) => { live.close(n.id); if (n.case_id) ask(`Open ${n.case_id}`); }} />
       <Portal target={portal} />

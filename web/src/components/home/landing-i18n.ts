@@ -9,7 +9,7 @@ type K =
 export const landingDict: Dict<K> = {
   en: {
     eyebrow: "A trust-first money companion", h1a: "Pay aware.", h1b: "Pay safe.",
-    value: "Paytm Satark watches every QR payment for women who run small businesses. It knows your rights, catches scams, and tells you what you can safely spend, in your language and by voice.",
+    value: "Paytm Satark watches every QR payment for people who run small businesses. It knows your rights, catches scams, and tells you what you can safely spend, in your language and by voice.",
     p1t: "See your rights", p1d: "A live RBI clock on every failed payment, and the ₹100/day you are owed after it.",
     p2t: "Talk, don't tap", p2d: "Meera listens in Kannada, Hindi or English and finishes the job for you.",
     p3t: "Money that fits your week", p3d: "Safe-to-spend that never counts money that hasn't arrived.",

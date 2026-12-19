@@ -8,7 +8,8 @@
 // Everything moves slowly and crossfades: no blinking, no snapping, no fast spinners.
 import * as React from "react";
 import { AnimatePresence, motion, animate } from "motion/react";
-import { ArrowUp, AudioLines, Brain, Check, ChevronLeft, Ear, Mic, MicOff, Square, Volume2, VolumeX, X, Zap } from "lucide-react";
+import { Activity, ArrowUp, AudioLines, Brain, Check, ChevronLeft, ChevronRight, Clock3, Ear, Landmark, MessageSquareWarning, Mic, MicOff, ReceiptIndianRupee, ShieldAlert, Square, Store, Target, TrendingUp, Volume2, VolumeX, Wallet, X, Zap, type LucideIcon } from "lucide-react";
+import NumberFlow from "@number-flow/react";
 import type { StaffOverview, StaffRole } from "@/lib/api";
 import type { SaathiMessage } from "@/components/saathi/saathi-provider";
 import { useSaathiLive } from "@/components/saathi/saathi-provider";
@@ -70,6 +71,9 @@ function Backdrop({ state }: { state: OrbState }) {
 
 /* ------------------------------------------------------------------ waveform: a slim live strip of the voice */
 function Wave({ state }: { state: OrbState }) {
+  // A borderless, blended voice ribbon: three layered flowing curves (no box, edges fade into the page).
+  // Amplitude follows the live voice (yours while hearing, Meera's while speaking); thinking sends a soft
+  // light travelling along a calm line; idle breathes gently.
   const cv = React.useRef<HTMLCanvasElement>(null);
   const lvl = React.useRef({ mic: 0, out: 0 });
   const st = React.useRef(state);
@@ -81,60 +85,76 @@ function Wave({ state }: { state: OrbState }) {
     const c = cv.current; if (!c) return;
     const ctx = c.getContext("2d"); if (!ctx) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const W = 360, H = 40; c.width = W * dpr; c.height = H * dpr; ctx.scale(dpr, dpr);
-    const N = 56, hist = new Float32Array(N), who = new Uint8Array(N), shown = new Float32Array(N);
-    let raf = 0, t = 0, acc = 0;
-    const gradFor = (me: boolean) => {
-      const g = ctx.createLinearGradient(0, 0, 0, H);
-      if (me) { g.addColorStop(0, "#1E6FD9"); g.addColorStop(0.5, "#002E6E"); g.addColorStop(1, "#1E6FD9"); }
-      else { g.addColorStop(0, "#5ED6FA"); g.addColorStop(0.5, "#00BAF2"); g.addColorStop(1, "#5ED6FA"); }
-      return g;
+    const W = 560, H = 64; c.width = W * dpr; c.height = H * dpr; ctx.scale(dpr, dpr);
+    type C3 = [number, number, number];
+    const COL: Record<string, [C3, C3]> = {
+      hearing: [[0, 205, 200], [0, 186, 242]], speaking: [[0, 46, 110], [0, 140, 230]],
+      thinking: [[92, 88, 222], [0, 186, 242]], listening: [[0, 186, 242], [10, 91, 176]], other: [[150, 165, 185], [180, 192, 208]],
     };
-    const gMe = gradFor(true), gYou = gradFor(false);
+    let raf = 0, t = 0, e = 0;
+    let ca: C3 = COL.listening[0], cb: C3 = COL.listening[1];
+    const mixc = (x: C3, y: C3, k: number): C3 => [x[0] + (y[0] - x[0]) * k, x[1] + (y[1] - x[1]) * k, x[2] + (y[2] - x[2]) * k];
+    const rgba = (q: C3, a: number) => `rgba(${q[0] | 0},${q[1] | 0},${q[2] | 0},${a})`;
     const loop = () => {
       raf = requestAnimationFrame(loop);
-      t += 1 / 60; acc += 1;
+      t += 1 / 60;
       const s = st.current, { mic, out } = lvl.current;
-      const me = s === "speaking" ? 1 : 0;
-      let v = s === "speaking" ? out : mic;
-      if (s === "speaking" && v < 0.02) v = 0.14 + 0.16 * Math.abs(Math.sin(t * 7.1) * Math.cos(t * 2.3));
-      if (acc % 3 === 0) { hist.copyWithin(0, 1); who.copyWithin(0, 1); hist[N - 1] = Math.min(1, v * 4); who[N - 1] = me; }
+      const pal = COL[s] || COL.other;
+      ca = mixc(ca, pal[0], 0.06); cb = mixc(cb, pal[1], 0.06);
+      let raw = s === "speaking" ? Math.sqrt(Math.max(0, out - 0.005)) * 2.1 : s === "hearing" || s === "listening" ? Math.sqrt(Math.max(0, mic - 0.01)) * 2.3 : 0;
+      if (s === "speaking" && out < 0.02) raw = 0.35 + 0.25 * Math.abs(Math.sin(t * 6.1) * Math.cos(t * 2.2));
+      raw = Math.min(1, raw);
+      e += (raw - e) * (raw > e ? 0.3 : 0.06);
       ctx.clearRect(0, 0, W, H);
-      const bw = W / N, barW = Math.max(2, bw * 0.52);
-      for (let i = 0; i < N; i++) {
-        // a living idle ripple so the strip never looks dead, then the voice on top
-        const idle = 0.07 + 0.05 * (Math.sin(t * 2.2 + i * 0.32) * 0.5 + 0.5);
-        shown[i] += (Math.max(idle, hist[i]) - shown[i]) * 0.25;
-        const h = Math.max(3, shown[i] * (H - 6));
-        const fade = Math.pow((i + 1) / N, 0.7);
-        ctx.globalAlpha = 0.22 + fade * 0.78;
-        ctx.shadowColor = who[i] ? "rgba(0,46,110,.35)" : "rgba(0,186,242,.55)";
-        ctx.shadowBlur = i > N - 14 && hist[i] > 0.08 ? 8 : 0;
-        ctx.fillStyle = who[i] ? gMe : gYou;
+      const mid = H / 2, base = s === "thinking" ? 0.06 : 0.05;
+      const layers = [
+        { f: 1.6, sp: 2.2, a: 1, w: 2.2, al: 0.95 },
+        { f: 2.4, sp: -1.7, a: 0.7, w: 1.4, al: 0.55 },
+        { f: 3.3, sp: 2.9, a: 0.45, w: 1, al: 0.35 },
+      ];
+      for (const L of layers) {
+        const amp = (base + e * 0.85) * (H / 2 - 4) * L.a;
+        const g = ctx.createLinearGradient(0, 0, W, 0);
+        g.addColorStop(0, rgba(ca, 0)); g.addColorStop(0.25, rgba(ca, L.al)); g.addColorStop(0.5, rgba(cb, L.al));
+        g.addColorStop(0.75, rgba(ca, L.al)); g.addColorStop(1, rgba(ca, 0));
+        ctx.strokeStyle = g; ctx.lineWidth = L.w; ctx.lineCap = "round";
+        ctx.shadowColor = rgba(cb, 0.5); ctx.shadowBlur = e > 0.08 ? 10 * e : 0;
         ctx.beginPath();
-        ctx.roundRect(i * bw + (bw - barW) / 2, (H - h) / 2, barW, h, barW / 2);
-        ctx.fill();
+        for (let x = 0; x <= W; x += 3) {
+          const u = x / W, env = Math.pow(Math.sin(Math.PI * u), 2.2); // taper at both ends
+          const y = mid + Math.sin(u * Math.PI * 2 * L.f + t * L.sp) * amp * env * (0.75 + 0.25 * Math.sin(t * 1.3 + u * 7));
+          if (x) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+        }
+        ctx.stroke();
       }
-      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+      ctx.shadowBlur = 0;
+      if (s === "thinking") {
+        // a soft light gliding along the line
+        const px = ((t * 0.45) % 1) * W;
+        const gl = ctx.createRadialGradient(px, mid, 0, px, mid, 46);
+        gl.addColorStop(0, rgba(cb, 0.55)); gl.addColorStop(1, rgba(cb, 0));
+        ctx.fillStyle = gl; ctx.fillRect(px - 46, 0, 92, H);
+      }
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, []);
-  const who = state === "speaking" ? "Meera" : state === "hearing" ? "You" : state === "thinking" ? "Thinking" : state === "listening" ? "Listening" : "Idle";
+  const who = state === "speaking" ? "Meera is speaking" : state === "hearing" ? "Hearing you" : state === "thinking" ? "Thinking" : state === "listening" ? "Listening" : "Idle";
   const live = state === "hearing" || state === "speaking";
   return (
-    <div className="relative flex items-center gap-3 rounded-full border border-white/90 bg-white/60 py-1.5 pl-3 pr-4 shadow-[0_14px_36px_-20px_rgba(0,46,110,.45),inset_0_1px_0_#fff] backdrop-blur-xl">
-      <span className="flex w-[78px] items-center gap-1.5">
-        <span className="relative flex size-2">
+    <div className="relative flex flex-col items-center">
+      <canvas ref={cv} className="h-[64px] w-[min(560px,80vw)]" aria-hidden
+        style={{ maskImage: "linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent)", WebkitMaskImage: "linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent)" }} />
+      <span className="-mt-1 flex items-center gap-1.5">
+        <span className="relative flex size-1.5">
           {live && <span className="absolute inset-0 animate-ping rounded-full opacity-60" style={{ background: state === "speaking" ? NAVY : SKY }} />}
-          <span className="relative size-2 rounded-full transition-colors duration-500" style={{ background: state === "speaking" ? NAVY : live || state === "listening" ? SKY : "#B4C2D3" }} />
+          <span className="relative size-1.5 rounded-full transition-colors duration-500" style={{ background: state === "speaking" ? NAVY : live || state === "listening" ? SKY : "#B4C2D3" }} />
         </span>
         <AnimatePresence mode="wait" initial={false}>
-          <motion.span key={who} initial={{ opacity: 0, y: 4, filter: "blur(3px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: -4, filter: "blur(3px)" }} transition={{ duration: 0.3 }}
-            className="text-[10.5px] font-bold uppercase tracking-[0.14em]" style={{ color: state === "speaking" ? NAVY : "#0079B8" }}>{who}</motion.span>
+          <motion.span key={who} initial={{ opacity: 0, y: 3, filter: "blur(3px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: -3, filter: "blur(3px)" }} transition={{ duration: 0.3 }}
+            className="text-[10px] font-semibold uppercase tracking-[0.18em]" style={{ color: state === "speaking" ? NAVY : "#3C7DB5" }}>{who}</motion.span>
         </AnimatePresence>
       </span>
-      <canvas ref={cv} className="h-[40px] w-[min(360px,52vw)]" aria-hidden />
     </div>
   );
 }
@@ -187,23 +207,98 @@ function kpiFmt(unit: string): (n: number) => string {
   if (u === "₹" || u.toLowerCase() === "inr" || u.toLowerCase() === "rs") return inr;
   return (x) => Math.round(x).toLocaleString("en-IN") + (u ? (u === "%" ? "%" : " " + u) : "");
 }
-const card = "rounded-2xl border border-white/80 bg-white/75 backdrop-blur-xl shadow-[0_12px_34px_-20px_rgba(0,46,110,.38)]";
-const cap = "text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#5B7090]";
-function Bars({ title, items, unit }: { title: string; items: { label: string; value: number }[]; unit?: string }) {
-  const max = Math.max(1, ...items.map((i) => i.value));
+const card = "rounded-xl border border-slate-200/70 bg-white/80 backdrop-blur-md shadow-[0_1px_2px_rgba(16,24,40,.04),0_10px_28px_-18px_rgba(0,46,110,.28)]";
+const cap = "text-[11px] font-medium text-slate-500";
+/** A card with a soft spotlight that follows the pointer (subtle, light-theme). */
+function Spot({ className = "", children }: { className?: string; children: React.ReactNode }) {
+  const r = React.useRef<HTMLDivElement>(null);
+  const move = (ev: React.PointerEvent) => {
+    const el = r.current; if (!el) return;
+    const b = el.getBoundingClientRect();
+    el.style.setProperty("--sx", `${ev.clientX - b.left}px`); el.style.setProperty("--sy", `${ev.clientY - b.top}px`);
+  };
   return (
-    <div className={`${card} p-3`}>
-      <div className={`${cap} mb-2`}>{title}</div>
-      <div className="flex h-28 items-end gap-1.5">
-        {items.slice(-8).map((it, i) => (
-          <div key={it.label + i} className="flex flex-1 flex-col items-center gap-1" title={unit === "₹" ? inr(it.value) : String(it.value)}>
-            <motion.div className="w-full rounded-t-md" style={{ background: `linear-gradient(180deg, ${SKY}, #0A5BB0)` }}
-              initial={{ height: 0 }} animate={{ height: `${Math.max(4, (it.value / max) * 88)}px` }} transition={{ duration: 1, delay: 0.1 + i * 0.07, ease: [0.25, 0.8, 0.25, 1] }} />
-            <span className="w-full truncate text-center text-[9.5px] text-[#6B7F99]">{it.label}</span>
-          </div>
-        ))}
-      </div>
+    <div ref={r} onPointerMove={move} className={`group relative overflow-hidden ${card} transition-[border-color,box-shadow] duration-300 hover:border-sky-200 ${className}`}>
+      <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        style={{ background: "radial-gradient(220px circle at var(--sx,50%) var(--sy,50%), rgba(0,186,242,.10), transparent 70%)" }} />
+      <div className="relative">{children}</div>
     </div>
+  );
+}
+const KPI_ICON: [RegExp, LucideIcon][] = [
+  [/earn|sales|revenue|collect/i, TrendingUp], [/safe|spend|wallet|balance/i, Wallet], [/pending|due|clock|past|tat|turnaround/i, Clock3],
+  [/owed|refund|compensation/i, ReceiptIndianRupee], [/fraud|scam|alert|risk|freeze/i, ShieldAlert], [/complaint|grievance|case|ticket|open/i, MessageSquareWarning],
+  [/rbi|cms|ombudsman/i, Landmark], [/visit|beat|merchant|soundbox/i, Store],
+];
+const kpiIcon = (label: string) => KPI_ICON.find(([re]) => re.test(label))?.[1] ?? Activity;
+function KpiTile({ k, i }: { k: { label: string; value: number; unit: string; tone: string }; i: number }) {
+  const Icon = kpiIcon(k.label);
+  const u = (k.unit || "").trim();
+  const money = u === "₹" || /^(inr|rs)$/i.test(u);
+  const pct = u === "%";
+  const bad = k.tone === "bad" && Number(k.value) > 0;
+  return (
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 + i * 0.06, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
+      <Spot className="p-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-[11.5px] font-medium text-slate-500">{k.label}</span>
+          <span className={`grid size-6 shrink-0 place-items-center rounded-md border ${bad ? "border-rose-200 bg-rose-50 text-rose-600" : "border-sky-100 bg-sky-50 text-[#0A5BB0]"}`}>
+            <Icon className="size-3.5" strokeWidth={1.8} />
+          </span>
+        </div>
+        <div className="mt-1.5 text-[20px] font-semibold leading-none tracking-tight tabular-nums" style={{ color: bad ? "#B42335" : NAVY }}>
+          <NumberFlow value={Number(k.value) || 0} locales="en-IN"
+            format={money ? { style: "currency", currency: "INR", maximumFractionDigits: 0 } : pct ? { maximumFractionDigits: 1 } : { maximumFractionDigits: 0 }}
+            suffix={pct ? "%" : !money && u ? ` ${u}` : undefined} />
+        </div>
+      </Spot>
+    </motion.div>
+  );
+}
+function Bars({ title, items, unit }: { title: string; items: { label: string; value: number }[]; unit?: string }) {
+  // A fine area chart: smooth line, gradient fill, hover read-out. Replaces chunky bars.
+  const pts = items.slice(-8);
+  const [hv, setHv] = React.useState<number | null>(null);
+  const W = 300, H = 96, P = 6;
+  const max = Math.max(1, ...pts.map((p) => p.value));
+  const xy = pts.map((p, i) => [P + (i * (W - 2 * P)) / Math.max(1, pts.length - 1), H - 8 - (p.value / max) * (H - 22)] as [number, number]);
+  const path = xy.reduce((d, [x, y], i) => {
+    if (!i) return `M${x},${y}`;
+    const [px, py] = xy[i - 1], cx = (px + x) / 2;
+    return `${d} C${cx},${py} ${cx},${y} ${x},${y}`;
+  }, "");
+  const total = pts.reduce((a, b) => a + b.value, 0);
+  const fmt = (v: number) => (unit === "₹" ? inr(v) : v.toLocaleString("en-IN"));
+  const show = hv ?? pts.length - 1;
+  return (
+    <Spot className="p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className={cap}>{title}</span>
+        <span className="text-[11px] text-slate-400">{pts[show]?.label}</span>
+      </div>
+      <div className="mt-0.5 flex items-baseline gap-2">
+        <span className="text-[18px] font-semibold tracking-tight tabular-nums" style={{ color: NAVY }}>{fmt(pts[show]?.value ?? 0)}</span>
+        <span className="text-[11px] text-slate-400">total {fmt(total)}</span>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="mt-1 h-24 w-full overflow-visible" onPointerLeave={() => setHv(null)}
+        onPointerMove={(ev) => { const b = (ev.currentTarget as SVGSVGElement).getBoundingClientRect(); const u = (ev.clientX - b.left) / b.width; setHv(Math.max(0, Math.min(pts.length - 1, Math.round(u * (pts.length - 1))))); }}>
+        <defs>
+          <linearGradient id="vs-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor={SKY} stopOpacity=".28" /><stop offset="100%" stopColor={SKY} stopOpacity="0" /></linearGradient>
+          <linearGradient id="vs-line" x1="0" x2="1"><stop offset="0%" stopColor="#0A5BB0" /><stop offset="100%" stopColor={SKY} /></linearGradient>
+        </defs>
+        {[0.33, 0.66].map((f) => <line key={f} x1={0} x2={W} y1={H - 8 - f * (H - 22)} y2={H - 8 - f * (H - 22)} stroke="#E8EEF5" strokeDasharray="3 4" />)}
+        {xy.length > 1 && <motion.path d={`${path} L${xy[xy.length - 1][0]},${H - 8} L${xy[0][0]},${H - 8} Z`} fill="url(#vs-area)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.9, delay: 0.3 }} />}
+        <motion.path d={path} fill="none" stroke="url(#vs-line)" strokeWidth={2} strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.2, ease: "easeInOut" }} />
+        {xy[show] && <>
+          <line x1={xy[show][0]} x2={xy[show][0]} y1={6} y2={H - 8} stroke="#CFE6F5" />
+          <circle cx={xy[show][0]} cy={xy[show][1]} r={7} fill={SKY} opacity={0.18} />
+          <circle cx={xy[show][0]} cy={xy[show][1]} r={3.4} fill="#fff" stroke="#0A5BB0" strokeWidth={2} />
+        </>}
+      </svg>
+      <div className="mt-0.5 flex justify-between px-0.5">
+        {pts.map((p, i) => <span key={p.label + i} className={`text-[10px] ${i === show ? "font-semibold text-[#0A5BB0]" : "text-slate-400"}`}>{p.label}</span>)}
+      </div>
+    </Spot>
   );
 }
 function Ring({ title, items }: { title: string; items: { label: string; value: number }[] }) {
@@ -240,34 +335,46 @@ function LeftPanel({ ov, me }: { ov: StaffOverview | null; me?: StaffRole }) {
   const cases = (ov.cases || []).filter((c) => c.open).slice(0, 3);
   return (
     <div className="space-y-3">
-      <div className={cap}>{me?.title || "Live board"}</div>
+      <div className="px-0.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-slate-400">{me?.title || "Live board"}</div>
       <div className="grid grid-cols-2 gap-2">
-        {ov.kpis.slice(0, 4).map((k, i) => (
-          <motion.div key={k.label} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + i * 0.07, duration: 0.5 }} className={`${card} p-3`}>
-            <div className="truncate text-[10.5px] font-semibold text-[#6B7F99]">{k.label}</div>
-            <div className="mt-0.5 text-[19px] font-extrabold tracking-tight" style={{ color: NAVY }}><CountUp value={Number(k.value) || 0} fmt={kpiFmt(k.unit)} /></div>
-          </motion.div>
-        ))}
+        {ov.kpis.slice(0, 4).map((k, i) => <KpiTile key={k.label} k={k} i={i} />)}
       </div>
       {bars && <Bars title={bars.t} items={bars.i} unit={bars.u} />}
       {ring && <Ring title={ring.t} items={ring.i} />}
-      {ov.goal && (
-        <div className={`${card} p-3`}>
-          <div className={`${cap} flex justify-between`}><span className="truncate">{ov.goal.name}</span><span>{Math.round((ov.goal.saved / Math.max(1, ov.goal.target)) * 100)}%</span></div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#EEF3F8]"><motion.div className="h-full rounded-full" style={{ background: `linear-gradient(90deg, ${SKY}, #0A5BB0)` }} initial={{ width: 0 }} animate={{ width: `${Math.min(100, (ov.goal.saved / Math.max(1, ov.goal.target)) * 100)}%` }} transition={{ duration: 1.2, ease: "easeOut" }} /></div>
-          <div className="mt-1 text-[11px] text-[#5B7090]">{inr(ov.goal.saved)} of {inr(ov.goal.target)}</div>
-        </div>
-      )}
+      {ov.goal && (() => {
+        const pc = Math.min(100, (ov.goal.saved / Math.max(1, ov.goal.target)) * 100);
+        return (
+          <Spot className="p-3">
+            <div className="flex items-center gap-2">
+              <span className="grid size-6 place-items-center rounded-md border border-sky-100 bg-sky-50 text-[#0A5BB0]"><Target className="size-3.5" strokeWidth={1.8} /></span>
+              <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-slate-700">{ov.goal.name}</span>
+              <span className="rounded-md bg-sky-50 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-[#0A5BB0]">{Math.round(pc)}%</span>
+            </div>
+            <div className="relative mt-2.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
+              <motion.div className="relative h-full overflow-hidden rounded-full" style={{ background: `linear-gradient(90deg, #0A5BB0, ${SKY})` }} initial={{ width: 0 }} animate={{ width: `${pc}%` }} transition={{ duration: 1.2, ease: "easeOut" }}>
+                <span className="absolute inset-y-0 w-10 -skew-x-12 bg-white/50 blur-[2px]" style={{ animation: "vsshine 2.6s ease-in-out infinite" }} />
+              </motion.div>
+            </div>
+            <div className="mt-1.5 flex justify-between text-[11px] tabular-nums text-slate-500"><span>{inr(ov.goal.saved)} saved</span><span>of {inr(ov.goal.target)}</span></div>
+            <style>{`@keyframes vsshine{0%{left:-40px}60%,100%{left:110%}}`}</style>
+          </Spot>
+        );
+      })()}
       {cases.length > 0 && (
-        <div className={`${card} p-3`}>
-          <div className={`${cap} mb-1.5`}>Open complaints</div>
+        <Spot className="py-2">
+          <div className="flex items-center justify-between px-3 pb-1">
+            <span className={cap}>Open complaints</span>
+            <span className="rounded-md bg-slate-100 px-1.5 text-[10.5px] font-semibold tabular-nums text-slate-600">{cases.length}</span>
+          </div>
           {cases.map((c) => (
-            <div key={c.id} className="flex items-center gap-2 py-1 text-[12px] text-[#3D5272]">
-              <span className={`size-2 shrink-0 rounded-full ${c.clock === "breached" ? "bg-rose-500" : c.clock === "due" ? "bg-amber-400" : "bg-emerald-500"}`} />
-              <b className="shrink-0 whitespace-nowrap" style={{ color: NAVY }}>{c.id}</b><span className="truncate">{c.title}</span>
+            <div key={c.id} className="flex items-center gap-2.5 border-t border-slate-100 px-3 py-1.5 text-[12px] first-of-type:border-t-0">
+              <span className={`size-1.5 shrink-0 rounded-full ring-4 ${c.clock === "breached" ? "bg-rose-500 ring-rose-100" : c.clock === "due" ? "bg-amber-400 ring-amber-100" : "bg-emerald-500 ring-emerald-100"}`} />
+              <span className="shrink-0 rounded border border-slate-200 bg-slate-50 px-1 font-mono text-[10.5px] font-semibold text-slate-700">{c.id}</span>
+              <span className="truncate text-slate-600">{c.title}</span>
+              <ChevronRight className="ml-auto size-3.5 shrink-0 text-slate-300" />
             </div>
           ))}
-        </div>
+        </Spot>
       )}
     </div>
   );
@@ -393,6 +500,8 @@ export function VoiceStage(props: {
   const { open, viz } = props;
   const state = useSteady(props.state);
   const level = useSaathiLive((s) => s.level);
+  const mic = useSaathiLive((s) => s.mic);
+  const out = useSaathiLive((s) => s.out);
   const [text, setText] = React.useState("");
   const last = [...props.messages].reverse().find((m) => m.role === "saathi" && !m.pending);
   const cards = last?.cards?.length ? last.cards : null;
@@ -457,7 +566,7 @@ export function VoiceStage(props: {
                 <div className="flex min-h-[calc(100vh-250px)] w-full max-w-[1500px] flex-1 flex-col">
                   <div className="mb-2 flex items-center gap-4 px-2">
                     <div className="relative size-[92px] shrink-0 cursor-pointer" onClick={props.onOrb}>
-                      <div className="pointer-events-none absolute -inset-[40%]"><VoiceOrb state={state} level={level} size={170} calm className="!h-full !w-full" /></div>
+                      <div className="pointer-events-none absolute -inset-[40%]"><VoiceOrb state={state} level={Math.max(level, mic * 2.2, out * 2)} size={170} calm className="!h-full !w-full" /></div>
                     </div>
                     <div className="min-w-0 flex-1"><div className="text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: "#0079B8" }}>{LABEL[state]}</div><Caption key={capKey} text={props.meeraText} upto={props.upto} small /></div>
                   </div>
@@ -470,9 +579,8 @@ export function VoiceStage(props: {
                 <>
                   <div className="relative mt-[4vh] grid place-items-center" style={{ width: "min(46vh,86vw,460px)", height: "min(46vh,86vw,460px)" }}>
                     {/* the canvas is far larger than this box and transparent, so the crown, rings and glow spread freely into the page */}
-                    <div className="pointer-events-none absolute -inset-[34%]"><VoiceOrb state={state} level={level} size={840} calm className="!h-full !w-full" /></div>
+                    <div className="pointer-events-none absolute -inset-[34%]"><VoiceOrb state={state} level={Math.max(level, mic * 2.2, out * 2)} size={840} calm className="!h-full !w-full" /></div>
                     <button aria-label="Meera" className="absolute inset-[18%] cursor-pointer rounded-full" onClick={props.onOrb} />
-                    {props.voiceLive && <Meters />}
                   </div>
                   <div className="-mt-3 flex h-7 items-center gap-2 rounded-full border border-[#E2EAF3] bg-white/90 px-3 text-[11px] font-bold uppercase tracking-[0.16em] shadow-sm" style={{ color: "#0079B8" }}>
                     <AnimatePresence mode="wait" initial={false}>
