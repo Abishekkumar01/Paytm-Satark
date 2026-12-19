@@ -134,6 +134,8 @@ export function DeskApp() {
     (roleRef.current === "merchant" ? api.staffMe() : api.staffOverview(roleRef.current)).then((o) => { setOv(o); setErr(null); }).catch((e) => setErr(String(e?.message || e)));
   }, []);
   React.useEffect(() => { if (role) { setOv(null); load(); } }, [role, load]);
+  // the board speaks the chosen language: reload it when the language changes (after the reply has set it)
+  React.useEffect(() => { const id = window.setTimeout(load, 1200); return () => window.clearTimeout(id); }, [lang, load]);
   // deep link for sharing and tests: /desk?role=risk&q=Show%20high-risk%20alerts
   const askedRef = React.useRef(false);
   React.useEffect(() => {
@@ -216,12 +218,20 @@ export function DeskApp() {
   const meeraText = sa.voiceLive ? (caption || liveSay || lastText) : lastText;
   const upto = sa.voiceLive ? meeraText.split(/\s+/).filter(Boolean).length : cascade.split(/\s+/).filter(Boolean).length;
 
+  // follow-ups on the stage: Meera's own suggestions first, then this desk's questions, then its dashboards
+  const stageChips = React.useMemo(() => {
+    const seen = new Set<string>(), out: string[] = [];
+    for (const c of [...chips, ...(ov?.asks || []), ...(lang === "kn" ? [] : (DASH[role] || []).map((d) => d.say))]) { const k = c.trim().toLowerCase(); if (c && !seen.has(k)) { seen.add(k); out.push(c); } }
+    return out.slice(0, 8);
+  }, [chips, ov, role, lang]);
+
   // keyboard: Esc closes the stage / chart
   React.useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (e.key === "Escape") { if (stage) setStage(false); else setViz(null); }
       const typing = (e.target as HTMLElement)?.tagName === "INPUT" || (e.target as HTMLElement)?.tagName === "TEXTAREA";
       if (stage && !typing && (e.key === "m" || e.key === "M")) sa.mute();
+      if (stage && !typing && (e.key === "s" || e.key === "S")) sa.interrupt();
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
@@ -386,7 +396,8 @@ export function DeskApp() {
       <VoiceStage open={stage} onClose={() => setStage(false)} onEnd={() => { sa.stopVoice(); setStage(false); }}
         state={stageState} voiceLive={sa.voiceLive} muted={sa.muted} onMute={() => sa.mute()} onOrb={() => { if (!sa.voiceLive) void sa.startVoice(); }}
         messages={sa.messages} ov={ov} me={me} viz={viz as unknown as VizSpec | null} spoken={spoken} vizDone={vizDone} onCloseViz={() => setViz(null)}
-        caption={caption} heard={heard} meeraText={meeraText} upto={upto} chips={chips.length ? chips : ov?.asks || []} intent={last?.intent} onAsk={ask} />
+        caption={caption} heard={heard} meeraText={meeraText} upto={upto} chips={stageChips} intent={last?.intent} onAsk={ask}
+        lang={lang} onLang={(l) => setLang(l)} onStopSpeaking={() => sa.interrupt()} onMic={() => { if (sa.voiceLive) sa.stopVoice(); else void sa.startVoice(); }} />
 
       <NoticeStack notes={live.notes} onClose={live.close} onOpen={(n) => { live.close(n.id); if (n.case_id) ask(`Open ${n.case_id}`); }} />
       <Portal target={portal} />

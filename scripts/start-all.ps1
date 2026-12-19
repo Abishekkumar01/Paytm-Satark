@@ -80,7 +80,9 @@ if (-not $NoVoice) {
     $env:FDX_PRONOUNCE = (Join-Path $Root 'voice\pronounce.json')
     $env:FDX_ALLOWED_ORIGINS = 'http://localhost:3100,http://127.0.0.1:3100,http://localhost:8200' + $(if ($WebPublic) { ',' + $WebPublic } else { '' })
     # Meera's voice: warm Bengaluru woman, Indian English, Indian pronunciation of Indian words
-    $env:FDX_TTS_STYLE = 'A warm, friendly Indian woman from Bengaluru speaking Indian English with a natural Indian accent. Calm, respectful and caring, like a helpful elder sister at the bank counter. Medium pitch, unhurried pace, clear on rupee amounts and numbers. Says Indian words the Indian way: Namaste with a soft dental t, ji, Anjali, Balaji.'
+    $env:FDX_TTS_STYLE = 'A warm, confident Indian woman from Bengaluru speaking natural Indian English, the way a friendly Paytm executive talks to a shopkeeper. A lively, slightly quick conversational pace, never slow or drawn out; light and crisp, smiling in the voice. Clear on rupee amounts and numbers. Says Indian words the Indian way: Namaste with a soft dental t, ji, Anjali, Balaji, Bengaluru.'
+    $env:FDX_SV_GAP_MS = '150'        # shorter pauses between her phrases (stock 240)
+    $env:FDX_SV_SENT_GAP_MS = '200'   # and between sentences (stock 320)
     # our engine launcher: the framework engine, unchanged, with patient turn-taking (voice\engine_run.py)
     $fpy = Join-Path $Fdx '.venv\Scripts\python.exe'
     $ep = 8270

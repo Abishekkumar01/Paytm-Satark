@@ -98,7 +98,7 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
       const dk = glow || calm ? (c: RGB): RGB => c : deep;
       // ambient glow (swells with the voice, flashes on a change of state)
       const gl = ctx!.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * (2.1 + smooth * 0.9 + hov * 0.2 + wake * 0.6));
-      gl.addColorStop(0, rgba(col[0], (glow ? 0.34 : 0.22) + smooth * 0.3 + hov * 0.05 + wake * 0.25));
+      gl.addColorStop(0, rgba(col[0], (glow ? 0.34 : 0.22) + smooth * (calm ? 0.45 : 0.3) + hov * 0.05 + wake * 0.25 + (calm && state === "hearing" ? 0.1 : 0)));
       gl.addColorStop(0.5, rgba(col[1], 0.07 + smooth * 0.1));
       gl.addColorStop(1, glow ? "rgba(0,0,0,0)" : "rgba(255,255,255,0)");
       ctx!.fillStyle = gl; ctx!.fillRect(0, 0, W, H);
@@ -141,13 +141,14 @@ export function VoiceOrb({ state, level = 0, size = 120, className, label, glow 
       core.addColorStop(1, glow ? "rgba(0,0,0,0)" : "rgba(255,255,255,0)");
       ctx!.fillStyle = core; ctx!.beginPath(); ctx!.arc(cx, cy, R * 1.25, 0, 6.29); ctx!.fill();
       // frequency halo
-      const r0 = R * 1.42;
+      const r0 = R * (calm ? 1.34 : 1.42);
       for (let i = 0; i < NB; i++) {
         const ang = (i / NB) * 6.283 - 1.5708 + rotY * 0.15;
-        let v = bands[3 + ((((i < NB / 2 ? i : NB - i) * 1.2) | 0) % 60)];
-        v = Math.max(v, state === "listening" || state === "muted" || state === "off" ? 0.03 + (Math.sin(t * 2 + i * 0.3) + 1) * 0.015 : state === "thinking" || state === "connecting" ? (Math.sin(t * 8 - i * 0.4) + 1) * 0.06 : 0.02);
-        const len = R * (0.04 + v * 0.55);
-        ctx!.strokeStyle = rgba(dk(i % 2 ? col[0] : col[1]), 0.25 + v * 0.7); ctx!.lineWidth = (small ? 1.1 : 1.6) * dpr;
+        let v = bands[3 + ((((i < NB / 2 ? i : NB - i) * 1.2) | 0) % 60)] * (calm ? 1.5 : 1);
+        v = Math.max(v, state === "listening" || state === "muted" || state === "off" ? 0.03 + (Math.sin(t * 2 + i * 0.3) + 1) * 0.015 : state === "thinking" || state === "connecting" ? (Math.sin(t * (calm ? 3 : 8) - i * 0.4) + 1) * 0.06 : 0.02);
+        v = Math.min(1, v);
+        const len = R * (calm ? 0.05 + v * 1.05 : 0.04 + v * 0.55);
+        ctx!.strokeStyle = rgba(dk(i % 2 ? col[0] : col[1]), (calm ? 0.3 : 0.25) + v * 0.7); ctx!.lineWidth = (small ? 1.1 : calm ? 2.1 : 1.6) * dpr; ctx!.lineCap = "round";
         ctx!.beginPath(); ctx!.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
         ctx!.lineTo(cx + Math.cos(ang) * (r0 + len), cy + Math.sin(ang) * (r0 + len)); ctx!.stroke();
       }

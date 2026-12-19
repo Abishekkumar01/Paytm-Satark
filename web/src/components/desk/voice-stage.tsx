@@ -8,7 +8,7 @@
 // Everything moves slowly and crossfades: no blinking, no snapping, no fast spinners.
 import * as React from "react";
 import { AnimatePresence, motion, animate } from "motion/react";
-import { ArrowUp, ChevronLeft, Mic, MicOff, X } from "lucide-react";
+import { ArrowUp, ChevronLeft, Mic, MicOff, Square, Volume2, VolumeX, X } from "lucide-react";
 import type { StaffOverview, StaffRole } from "@/lib/api";
 import type { SaathiMessage } from "@/components/saathi/saathi-provider";
 import { useSaathiLive } from "@/components/saathi/saathi-provider";
@@ -67,46 +67,63 @@ function Backdrop({ state }: { state: OrbState }) {
   );
 }
 
-/* ------------------------------------------------------------------ waveform */
+/* ------------------------------------------------------------------ waveform: a slim live strip of the voice */
 function Wave({ state }: { state: OrbState }) {
   const cv = React.useRef<HTMLCanvasElement>(null);
-  const lvl = React.useRef(0);
+  const lvl = React.useRef({ mic: 0, out: 0 });
   const st = React.useRef(state);
   st.current = state;
-  const level = useSaathiLive((s) => s.level);
-  lvl.current = level;
+  const mic = useSaathiLive((s) => s.mic);
+  const out = useSaathiLive((s) => s.out);
+  lvl.current = { mic, out };
   React.useEffect(() => {
     const c = cv.current; if (!c) return;
     const ctx = c.getContext("2d"); if (!ctx) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const W = 640, H = 40; c.width = W * dpr; c.height = H * dpr; ctx.scale(dpr, dpr);
-    const N = 72, hist = new Float32Array(N), show = new Float32Array(N);
-    let raf = 0, t = 0, acc = 0, sm = 0;
+    const W = 420, H = 26; c.width = W * dpr; c.height = H * dpr; ctx.scale(dpr, dpr);
+    const N = 84, hist = new Float32Array(N), who = new Uint8Array(N);
+    let raf = 0, t = 0, acc = 0;
     const loop = () => {
       raf = requestAnimationFrame(loop);
       t += 1 / 60; acc += 1;
-      const s = st.current;
-      let v = lvl.current;
-      if (s === "speaking" && v < 0.03) v = 0.22 + 0.16 * (Math.sin(t * 3.1) * 0.5 + 0.5) * (Math.sin(t * 1.3 + 1) * 0.5 + 0.5);
-      if (s === "thinking" || s === "connecting") v = 0.05 + 0.03 * Math.sin(t * 1.8);
-      if (s === "listening" || s === "off") v = Math.max(v, 0.03 + 0.015 * Math.sin(t * 1.2));
-      sm += (v - sm) * 0.18;
-      if (acc % 3 === 0) { hist.copyWithin(0, 1); hist[N - 1] = Math.min(1, sm * 1.5 * (0.55 + 0.45 * Math.abs(Math.sin(t * 7.3) * Math.cos(t * 2.9 + 0.7)))); }
+      const s = st.current, { mic, out } = lvl.current;
+      let v = s === "speaking" ? out : mic, me = s === "speaking" ? 1 : 0;
+      if (s === "speaking" && v < 0.02) v = 0.12 + 0.12 * Math.abs(Math.sin(t * 7.1) * Math.cos(t * 2.3));
+      if (acc % 2 === 0) { hist.copyWithin(0, 1); who.copyWithin(0, 1); hist[N - 1] = Math.min(1, v * 4); who[N - 1] = me; }
       ctx.clearRect(0, 0, W, H);
       const bw = W / N;
+      ctx.fillStyle = "rgba(0,46,110,.10)"; ctx.fillRect(0, H / 2 - 0.5, W, 1);
       for (let i = 0; i < N; i++) {
-        show[i] += (hist[i] - show[i]) * 0.25;
-        const h = Math.max(2, show[i] * (H - 4)), x = i * bw, fade = 0.2 + 0.8 * Math.sin((i / (N - 1)) * Math.PI);
-        const g = ctx.createLinearGradient(0, H / 2 - h / 2, 0, H / 2 + h / 2);
-        g.addColorStop(0, `rgba(0,186,242,${fade})`); g.addColorStop(1, `rgba(0,46,110,${fade * 0.85})`);
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.roundRect(x + 1.2, H / 2 - h / 2, bw - 3, h, 2); ctx.fill();
+        const h = Math.max(1.5, hist[i] * (H - 2)), a = 0.25 + (i / N) * 0.75;
+        ctx.fillStyle = who[i] ? `rgba(0,46,110,${a})` : `rgba(0,186,242,${a})`;
+        ctx.fillRect(i * bw + 1, (H - h) / 2, Math.max(1.5, bw - 2.5), h);
       }
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, []);
-  return <canvas ref={cv} className="h-[40px]" style={{ width: "min(640px,100%)" }} aria-hidden />;
+  const on = state === "hearing" || state === "speaking" || state === "listening";
+  return <canvas ref={cv} className="h-[26px] transition-opacity duration-500" style={{ width: "min(420px,80%)", opacity: on ? 1 : 0.35 }} aria-hidden />;
+}
+
+/* ------------------------------------------------------------------ duplex meters: you and Meera, both at once */
+function Meters() {
+  const mic = useSaathiLive((s) => s.mic);
+  const out = useSaathiLive((s) => s.out);
+  const bar = (v: number, label: string, grad: string) => (
+    <div className="flex flex-col items-center gap-1.5">
+      <div className="relative h-36 w-1.5 overflow-hidden rounded-full bg-[#002E6E]/10">
+        <div className="absolute inset-x-0 bottom-0 rounded-full transition-[height] duration-100 ease-out" style={{ height: `${Math.min(100, v * 500)}%`, background: grad }} />
+      </div>
+      <span className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#5B7090]">{label}</span>
+    </div>
+  );
+  return (
+    <div className="pointer-events-none absolute inset-y-0 left-[3%] right-[3%] flex items-center justify-between">
+      {bar(mic, "You", "linear-gradient(0deg,#00BAF2,#7FDBFA)")}
+      {bar(out, "Meera", "linear-gradient(0deg,#002E6E,#1E6FD9)")}
+    </div>
+  );
 }
 
 /* ------------------------------------------------------------------ captions: spoken words in navy, the current one marked */
@@ -117,7 +134,7 @@ function Caption({ text, upto, small }: { text: string; upto: number; small?: bo
       {words.map((w, i) => (
         <motion.span key={i + w} className="mr-[.26em] inline-block rounded px-0.5 transition-colors duration-500"
           style={{ color: i < upto ? NAVY : "#9AA9BB", background: i === upto - 1 ? "rgba(0,186,242,.14)" : "transparent" }}
-          initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: "easeOut", delay: Math.min(i, 30) * 0.015 }}>
+          initial={{ opacity: 0, y: 6, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1], delay: Math.min(i, 30) * 0.018 }}>
           {w}
         </motion.span>
       ))}
@@ -137,7 +154,7 @@ function kpiFmt(unit: string): (n: number) => string {
   if (u === "₹" || u.toLowerCase() === "inr" || u.toLowerCase() === "rs") return inr;
   return (x) => Math.round(x).toLocaleString("en-IN") + (u ? (u === "%" ? "%" : " " + u) : "");
 }
-const card = "rounded-2xl border border-[#E2EAF3] bg-white shadow-[0_10px_30px_-18px_rgba(0,46,110,.35)]";
+const card = "rounded-2xl border border-white/80 bg-white/75 backdrop-blur-xl shadow-[0_12px_34px_-20px_rgba(0,46,110,.38)]";
 const cap = "text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#5B7090]";
 function Bars({ title, items, unit }: { title: string; items: { label: string; value: number }[]; unit?: string }) {
   const max = Math.max(1, ...items.map((i) => i.value));
@@ -237,7 +254,7 @@ function Conversation({ messages, onAsk }: { messages: SaathiMessage[]; onAsk: (
         if (m.role === "user") turn += 1;
         const t = turn;
         return (
-          <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: "easeOut" }} className={m.role === "user" ? "ml-8" : "mr-4"}>
+          <motion.div key={m.id} initial={{ opacity: 0, y: 10, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className={m.role === "user" ? "ml-8" : "mr-4"}>
             <div className={`mb-0.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] ${m.role === "user" ? "justify-end text-[#5B7090]" : "text-[#0079B8]"}`}>
               {m.role === "user" ? <><span>You · {m.via}</span><span className="rounded bg-[#E8EEF5] px-1 text-[#3D5272]">T{t}</span></> : <><span className="size-1.5 rounded-full" style={{ background: SKY }} /><span>Meera</span>{m.intent && <span className="truncate font-medium normal-case tracking-normal text-[#94A3B8]">· {m.intent.replace(/[._]/g, " ")}</span>}</>}
             </div>
@@ -282,6 +299,43 @@ function Stepper({ state, intent }: { state: OrbState; intent?: string }) {
   );
 }
 
+/* ------------------------------------------------------------------ the control row */
+function Controls(p: { state: OrbState; voiceLive: boolean; muted: boolean; lang: string; text: string; setText: (s: string) => void; submit: () => void;
+  onMic: () => void; onStop: () => void; onMute: () => void; onLang: (l: "en" | "kn") => void }) {
+  const speaking = p.state === "speaking" || p.state === "thinking";
+  const round = "grid size-11 shrink-0 place-items-center rounded-full border shadow-sm transition-all duration-300";
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <button onClick={p.onMic} title={p.voiceLive ? "End voice (Esc)" : "Start talking"} aria-label="Microphone"
+          className={`${round} size-12 border-transparent text-white ${p.voiceLive ? "shadow-[0_0_0_6px_rgba(0,186,242,.18)]" : ""}`} style={{ background: p.voiceLive ? "linear-gradient(135deg,#00BAF2,#0A7FD6)" : "#002E6E" }}>
+          {p.voiceLive ? <Mic className="size-5" /> : <MicOff className="size-5" />}
+        </button>
+        <button onClick={p.onStop} disabled={!speaking} title="Stop Meera (S)" aria-label="Stop"
+          className={`${round} ${speaking ? "border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100" : "border-[#E2EAF3] bg-white/80 text-[#B4C2D3]"}`}><Square className="size-4 fill-current" /></button>
+        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[#D9E4EF] bg-white/90 p-1.5 pl-4 shadow-[0_10px_30px_-18px_rgba(0,46,110,.4)] backdrop-blur transition-shadow focus-within:border-[#00BAF2]/60 focus-within:shadow-[0_0_0_4px_rgba(0,186,242,.12)]">
+          <input value={p.text} onChange={(e) => p.setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") p.submit(); }} placeholder={p.lang === "kn" ? "ಮೀರಾಗೆ ಬರೆಯಿರಿ, ಅಥವಾ ಮಾತಾಡಿ…" : "…or type what you would say, then Enter"} className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-[#9AA9BB]" style={{ color: NAVY }} />
+          <button onClick={p.submit} disabled={!p.text.trim()} className="grid size-9 place-items-center rounded-full text-white transition-opacity disabled:opacity-40" style={{ background: SKY }} title="Send"><ArrowUp className="size-4" /></button>
+        </div>
+        <button onClick={p.onMute} title={p.muted ? "Unmute (M)" : "Mute (M)"} aria-label="Mute"
+          className={`${round} ${p.muted ? "border-rose-200 bg-rose-50 text-rose-600" : "border-[#E2EAF3] bg-white/90 text-[#002E6E] hover:bg-[#F2F7FC]"}`}>{p.muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}</button>
+        <div className="flex shrink-0 rounded-full border border-[#E2EAF3] bg-white/90 p-0.5 text-[12px] font-bold shadow-sm">
+          {(["en", "kn"] as const).map((l) => (
+            <button key={l} onClick={() => p.onLang(l)} className={`rounded-full px-2.5 py-1.5 transition-colors duration-300 ${p.lang === l ? "text-white" : "text-[#5B7090] hover:text-[#002E6E]"}`} style={{ background: p.lang === l ? NAVY : "transparent" }}>{l === "en" ? "EN" : "ಕನ್ನಡ"}</button>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-[#6B7F99]">
+        <span className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-semibold ${p.voiceLive && !p.muted ? "border-[#00BAF2]/40 bg-[#E6F6FD] text-[#004A80]" : "border-[#E2EAF3] bg-white/70"}`}>
+          <span className="size-1.5 rounded-full" style={{ background: p.voiceLive && !p.muted ? SKY : "#B4C2D3", animation: p.voiceLive && !p.muted ? "pbreathe 2.4s ease-in-out infinite" : undefined }} />
+          {p.muted ? "Mic muted" : p.voiceLive ? "Hands-free · just talk, interrupt any time" : "Tap the mic to talk"}
+        </span>
+        <span><b className="text-[#3D5272]">Esc</b> close · <b className="text-[#3D5272]">M</b> mute · <b className="text-[#3D5272]">S</b> stop her</span>
+      </div>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ the stage */
 export function VoiceStage(props: {
   open: boolean; onClose: () => void; onEnd: () => void;
@@ -290,6 +344,7 @@ export function VoiceStage(props: {
   viz: VizSpec | null; spoken: string; vizDone: boolean; onCloseViz: () => void;
   caption: string; heard: string; meeraText: string; upto: number;
   chips: string[]; intent?: string; onAsk: (q: string) => void;
+  lang: string; onLang: (l: "en" | "kn") => void; onStopSpeaking: () => void; onMic: () => void;
 }) {
   const { open, viz } = props;
   const state = useSteady(props.state);
@@ -315,6 +370,7 @@ export function VoiceStage(props: {
         <motion.div className="fixed inset-0 z-[70] flex flex-col" style={{ color: NAVY }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: "easeOut" }}>
           <Backdrop state={state} />
 
+          <div className="relative z-20 h-[3px] w-full" style={{ background: `linear-gradient(90deg, ${NAVY}, ${SKY})` }} />
           {/* header */}
           <div className="relative z-10 flex items-center justify-between gap-3 border-b border-[#E2EAF3] bg-white/80 px-4 py-2.5 backdrop-blur-md">
             <div className="flex items-center gap-3">
@@ -370,6 +426,7 @@ export function VoiceStage(props: {
                     {/* the pearl disc the orb sits on */}
                     <div className="pointer-events-none absolute inset-[14%] rounded-full" style={{ background: "radial-gradient(circle at 38% 32%, #ffffff 0%, #F3F9FE 55%, #E6F2FB 100%)", boxShadow: "0 30px 70px -30px rgba(0,46,110,.35), inset 0 1px 0 #fff" }} />
                     <div className="absolute inset-0 cursor-pointer" onClick={props.onOrb}><VoiceOrb state={state} level={level} size={460} calm className="!h-full !w-full" /></div>
+                    {props.voiceLive && <Meters />}
                   </div>
                   <div className="-mt-3 flex h-7 items-center gap-2 rounded-full border border-[#E2EAF3] bg-white/90 px-3 text-[11px] font-bold uppercase tracking-[0.16em] shadow-sm" style={{ color: "#0079B8" }}>
                     <AnimatePresence mode="wait" initial={false}>
@@ -386,10 +443,8 @@ export function VoiceStage(props: {
               <div className="mt-2 w-full max-w-[720px] space-y-3">
                 <div className="flex justify-center"><Wave state={state} /></div>
                 <Stepper state={state} intent={props.intent} />
-                <div className="flex items-center gap-2 rounded-full border border-[#D9E4EF] bg-white p-1.5 pl-4 shadow-[0_10px_30px_-18px_rgba(0,46,110,.4)] transition-shadow focus-within:border-[#00BAF2]/60 focus-within:shadow-[0_0_0_4px_rgba(0,186,242,.12)]">
-                  <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submit(); }} placeholder="Type to Meera, or just talk…" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-[#9AA9BB]" style={{ color: NAVY }} />
-                  <button onClick={submit} disabled={!text.trim()} className="grid size-9 place-items-center rounded-full text-white transition-opacity disabled:opacity-40" style={{ background: SKY }}><ArrowUp className="size-4" /></button>
-                </div>
+                <Controls state={state} voiceLive={props.voiceLive} muted={props.muted} lang={props.lang} text={text} setText={setText} submit={submit}
+                  onMic={props.onMic} onStop={props.onStopSpeaking} onMute={props.onMute} onLang={props.onLang} />
               </div>
             </section>
 
@@ -400,8 +455,8 @@ export function VoiceStage(props: {
               <div className="mt-2 border-t border-[#E2EAF3] pt-2">
                 <div className={`${cap} mb-1.5`}>Ask next</div>
                 <div className="flex flex-wrap gap-1.5">
-                  {props.chips.slice(0, 5).map((c) => (
-                    <button key={c} onClick={() => props.onAsk(c)} className="rounded-full border border-[#D9E4EF] bg-white px-3 py-1.5 text-left text-[12px] font-medium text-[#24364F] transition-colors hover:border-[#00BAF2]/60 hover:bg-[#E6F6FD]">{c}</button>
+                  {props.chips.slice(0, 8).map((c, i) => (
+                    <motion.button key={c} onClick={() => props.onAsk(c)} initial={{ opacity: 0, y: 6, filter: "blur(4px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.45, delay: i * 0.05 }} className="rounded-full border border-[#D9E4EF] bg-white/90 px-3 py-1.5 text-left text-[12px] font-medium text-[#24364F] transition-colors hover:border-[#00BAF2]/60 hover:bg-[#E6F6FD]">{c}</motion.button>
                   ))}
                 </div>
               </div>
