@@ -1,0 +1,118 @@
+"""Payment screenshot check: genuine / not sure (ticket + scrutiny desk) / likely fake, and the officer's review."""
+from __future__ import annotations
+
+import base64
+
+from app import screens
+
+M = {"X-User-Id": "u_lakshmi"}
+RISK = {"X-User-Id": "s_arjun"}
+PNG = "data:image/png;base64," + base64.b64encode(
+    bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+                  "1f15c4890000000d49444154789c6300010000050001a5f645400000000049454e44ae426082")).decode()
+
+
+def _samples(c):
+    return {s["key"]: s for s in c.get("/api/screens/samples", headers=M).json()}
+
+
+def test_a_payment_in_her_account_is_genuine(fresh):
+    s = _samples(fresh)["real"]
+    r = fresh.post("/api/screens/check", json={"utr": s["utr"], "amount": s["amount"]}, headers=M).json()
+    assert r["band"] == "genuine" and r["score"] >= 80 and r["txn_id"]
+    assert "hand over" in r["say"] and r["case_id"] is None
+
+
+def test_edited_amount_on_a_real_reference_is_fake(fresh):
+    s = _samples(fresh)["real"]
+    r = fresh.post("/api/screens/check", json={"utr": s["utr"], "amount": s["amount"] + 900}, headers=M).json()
+    assert r["band"] == "fake" and any("edited" in b for b in r["bad"])
+
+
+def test_not_sure_raises_a_ticket_for_the_scrutiny_desk_and_the_officer_answers(fresh):
+    s = _samples(fresh)["unsure"]
+    r = fresh.post("/api/screens/check", json={"utr": s["utr"], "amount": s["amount"]}, headers=M).json()
+    # typed only: no time read, so it lands in the middle
+    assert r["band"] == "review", r
+    assert r["case_id"] and "2 working days" in r["say"] and "do not hand over" in r["say"]
+    case = fresh.get(f"/api/cases/{r['case_id']}", headers=M).json()
+    assert case["category"] == "screenshot" and case["status"] == "in_review"
+    assert any("scrutiny desk" in e["title"] for e in case["events"])
+    q = fresh.get("/api/screens/queue", headers=RISK).json()
+    assert q[0]["id"] == r["id"] and q[0]["status"] == "in_review"
+    ov = fresh.get("/api/staff/overview?role=risk", headers=RISK).json()
+    assert any(x["id"] == r["id"] for x in ov["screens"])
+    v = fresh.post(f"/api/screens/{r['id']}/review", json={"verdict": "fake"}, headers=RISK).json()
+    assert v["verdict"] == "fake" and v["status"] == "reviewed"
+    case = fresh.get(f"/api/cases/{r['case_id']}", headers=M).json()
+    assert case["status"] == "resolved"
+    assert any("freeze" in e["title"] for e in case["events"])
+
+
+def test_scoring_rules_future_time_short_utr_and_edits(fresh):
+    from app.db import SessionLocal
+    from app.models import UserRow
+    with SessionLocal() as db:
+        u = db.get(UserRow, "u_lakshmi")
+        fake = screens.score(db, u, {"amount": 4500, "utr": "4182366612", "when": "31 Dec 2099, 10:00 AM",
+                                     "status": "Payment successful", "oddities": ["amount in a different font"]})
+        assert fake["band"] == "fake" and fake["score"] < 40
+        assert any("future" in b for b in fake["bad"]) and any("12" in b for b in fake["bad"])
+        notpay = screens.score(db, u, {"is_payment_screenshot": False})
+        assert notpay["band"] == "fake"
+
+
+def test_image_upload_without_the_reader_asks_for_the_utr(fresh):
+    r = fresh.post("/api/screens/check", json={"image": PNG}, headers=M).json()
+    assert r.get("need_typed") is True and "UTR" in r["say"]
+    bad = fresh.post("/api/screens/check", json={"image": "data:text/html;base64,PGI+"}, headers=M)
+    assert bad.status_code == 422
+
+
+def _chat(c, text, sid):
+    from app import guard
+    guard.limiter.reset()
+    r = c.post("/api/chat", json={"message": text, "session_id": sid}, headers=M)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _cards(r):
+    return [o["card"] for o in ((r.get("ui") or {}).get("ops") or []) if o.get("op") == "card"]
+
+
+def test_xray_in_one_go_asks_for_screenshot_then_link_then_answers(fresh, monkeypatch):
+    from app.brain import xray
+    monkeypatch.setattr(xray, "expand", lambda u: {"url": u, "final": "http://paytm-kyc-verify.top/login", "hops": 2, "blocked": False})
+    s = _samples(fresh)["unsure"]
+    # no image reader offline: pretend the reader read the "unsure" receipt
+    monkeypatch.setattr(screens, "read_image", lambda d: {"amount": s["amount"], "utr": s["utr"], "when": s["when"],
+                                                          "payer": s["payer"], "status": s["status"], "oddities": []})
+    sid = "xr-1"
+    r = _chat(fresh, "A payment looks suspicious, it could be a fraud. Can you check it? I'm uploading the screenshot", sid)
+    assert r["data"]["intent"] == "xray.ask_image" and "upload" in r["say"].lower()
+    assert fresh.post("/api/screens/stage", json={"image": PNG}, headers=M).json()["ok"]
+    r = _chat(fresh, "I've uploaded the screenshot.", sid)
+    assert r["data"]["intent"] == "xray.ask_text" and "link or a message" in r["say"]
+    r = _chat(fresh, "He sent: You received extra Rs 4000 by mistake, refund now or account blocked. Share OTP "
+                     "and pay at https://bit.ly/rf-pay", sid)
+    assert r["data"]["intent"] == "xray.result"
+    card = _cards(r)[0]
+    assert card["type"] == "xray" and {p["kind"] for p in card["parts"]} == {"screenshot", "message", "link"}
+    assert "paytm-kyc-verify.top" in r["say"] and "percent" in r["say"]
+    assert card["band"] == "fake"  # unsure screenshot + a scam message
+    r = _chat(fresh, "yes", sid)
+    assert "Fraud Prevention Officer" in r["say"] and "1930" in r["say"]
+
+
+def test_xray_no_link_runs_on_the_screenshot_alone(fresh, monkeypatch):
+    s = _samples(fresh)["real"]
+    monkeypatch.setattr(screens, "read_image", lambda d: {"amount": s["amount"], "utr": s["utr"], "when": s["when"],
+                                                          "payer": s["payer"], "status": s["status"], "oddities": []})
+    sid = "xr-2"
+    fresh.post("/api/screens/stage", json={"image": PNG}, headers=M)
+    r = _chat(fresh, "I have uploaded the screenshot", sid)
+    assert r["data"]["intent"] == "xray.ask_text"
+    r = _chat(fresh, "no", sid)
+    card = _cards(r)[0]
+    assert card["band"] == "genuine" and "hand over the goods" in r["say"]

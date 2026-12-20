@@ -40,7 +40,7 @@ export interface StaffOverview {
   cases?: StaffCase[]; all_cases?: StaffCase[]; live_cases?: StaffCase[]; fraud_cases?: StaffCase[]; alerts?: StaffAlert[]; beat?: StaffMerchant[];
   ladder?: { label: string; value: number }[]; scam_types?: { label: string; value: number }[]; activations?: { label: string; value: number }[];
   comp_paid_month?: number;
-  week?: { label: string; value: number }[]; goal?: { name: string; saved: number; target: number } | null; failed_count?: number;
+  week?: { label: string; value: number }[]; goal?: { name: string; saved: number; target: number } | null; failed_count?: number; screens?: ScreenView[];
   duplicates?: { direction: "in" | "out"; amount: number; counterparty: string; gap_min: number; first_id: string; second_id: string;
     first_at: string; second_at: string; first_utr: string; second_utr: string }[];
   region?: { open: number; tat_today: number; csat: number; fcr: number; reopen: number; rbi_cms: number; by_desk: Record<string, number>;
@@ -86,6 +86,18 @@ async function req<T>(path: string, init: RequestInit & { user?: string } = {}):
 const post = <T>(path: string, body: unknown, user?: string) => req<T>(path, { method: "POST", body: JSON.stringify(body), user });
 const patch = <T>(path: string, body: unknown, user?: string) => req<T>(path, { method: "PATCH", body: JSON.stringify(body), user });
 
+export interface ScreenCheck {
+  id: string | null; need_typed?: boolean; score: number; band: "genuine" | "review" | "fake"; say: string; read_by?: string;
+  fields?: { amount?: number | string | null; utr?: string | null; when?: string | null; payer?: string | null; payee?: string | null; status?: string | null; app?: string | null };
+  good: string[]; bad: string[]; case_id: string | null; txn_id?: string | null; status: string; image: string | null;
+}
+export interface ScreenView {
+  id: string; user_id: string; merchant?: string | null; at: string; score: number; band: "genuine" | "review" | "fake"; status: string; verdict: string | null;
+  case_id: string | null; amount: number | null; utr: string | null; payer: string | null; when: string | null; reasons: { good?: string[]; bad?: string[] };
+  reviewer: string | null; note: string | null; image: string | null;
+}
+export interface ScreenSample { key: string; label: string; amount: number; payer: string; utr: string; when: string; status: string; edited?: boolean }
+
 export const api = {
   health: () => req<{ ok: boolean; db: boolean; llm: "up" | "down" | "off"; version: string }>("/health"),
   me: () => req<User>("/me"),
@@ -96,6 +108,11 @@ export const api = {
   },
   transaction: (id: string) => req<Txn>("/transactions/" + id),
   summary: () => req<FinanceSummary>("/finance/summary"),
+  screenCheck: (b: { image?: string; utr?: string; amount?: number }) => post<ScreenCheck>("/screens/check", b),
+  screenStage: (image: string) => post<{ ok: boolean }>("/screens/stage", { image }),
+  screenSamples: () => req<ScreenSample[]>("/screens/samples"),
+  screenQueue: () => req<ScreenView[]>("/screens/queue"),
+  screenReview: (id: string, verdict: "genuine" | "fake", note?: string) => post<ScreenView>(`/screens/${id}/review`, { verdict, note }),
   afford: (b: { amount: number; purpose?: string; by_date?: string }) => post<AffordResult>("/finance/afford", b),
   goals: () => req<Goal[]>("/savings/goals"),
   createGoal: (b: { name: string; target: number; mode: "percent" | "fixed"; value: number; emoji?: string }) => post<Goal>("/savings/goals", b),

@@ -108,7 +108,7 @@ class Txn(_Model):
 
 # ---------------------------------------------------------------- cases
 CaseStatus = Literal["submitted", "verified", "in_review", "action_required", "resolved", "rejected", "escalated"]
-CaseCategory = Literal["failed_debit", "pending_receipt", "fraud", "wrong_transfer", "duplicate", "refund", "other"]
+CaseCategory = Literal["failed_debit", "pending_receipt", "fraud", "wrong_transfer", "duplicate", "screenshot", "refund", "other"]
 
 
 class CaseEvent(_Model):
@@ -556,6 +556,25 @@ class ConfirmCard(_Model):
     cancel_text: str
 
 
+class XrayPart(_Model):
+    kind: Literal["screenshot", "message", "link"]
+    verdict: Literal["ok", "warn", "bad", "unknown"]
+    title: str
+    lines: list[str]
+    score: Optional[int] = None
+
+
+class XrayCard(_Model):
+    """Scam X-Ray in one go: the screenshot, the customer's message and any link, judged together."""
+    type: Literal["xray"] = "xray"
+    score: int
+    band: Literal["genuine", "review", "fake"]
+    title: str
+    parts: list[XrayPart]
+    case_id: Optional[str] = None
+    image: Optional[str] = None
+
+
 class ReceiptCard(_Model):
     type: Literal["receipt"] = "receipt"
     receipt: TrustReceipt
@@ -563,7 +582,7 @@ class ReceiptCard(_Model):
 
 SaathiCard = Annotated[
     Union[TxnCard, CaseCard, RightsCard, AffordCard, ScanCard, GoalCard, CreditCard, PolicyCard,
-          GoldenHourCard, SummaryCard, ConfirmCard, ReceiptCard],
+          GoldenHourCard, SummaryCard, ConfirmCard, ReceiptCard, XrayCard],
     Field(discriminator="type"),
 ]
 CardOp.model_rebuild()

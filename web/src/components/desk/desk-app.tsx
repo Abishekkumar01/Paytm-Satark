@@ -8,7 +8,7 @@ import * as React from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUp, BarChart3, BookOpen, ChevronLeft, Copy, LayoutDashboard, Map as MapIcon, MessageSquarePlus, Mic, MicOff, Scale, Store, X } from "lucide-react";
+import { ArrowUp, BarChart3, BookOpen, ChevronLeft, Copy, ScanLine, LayoutDashboard, Map as MapIcon, MessageSquarePlus, Mic, MicOff, Scale, Store, X } from "lucide-react";
 import { api, subscribeEvents, type StaffOverview, type StaffRole } from "@/lib/api";
 import type { UiOp } from "@/lib/types";
 import { useApp } from "@/components/providers";
@@ -22,18 +22,20 @@ import { Portal, chime, goLive, micTick, whoosh, type PortalTarget } from "./por
 import { RoleMark } from "@/components/ui/role-mark";
 import { LiveStrip, NoticeStack, useLive } from "./live";
 import { GuidePanel, GuideSheet, merchantGuideFor } from "./guide";
+import { ScreenCheckSheet, UploadShotButton } from "./screen-check";
 import { SatarkLockup, SatarkOutline } from "@/components/brand/logo";
 
 type VizOp = Extract<UiOp, { op: "viz" }>;
-const DASH: Record<string, { label: string; say: string; icon: typeof LayoutDashboard }[]> = {
+const DASH: Record<string, { label: string; say: string; icon: typeof LayoutDashboard; open?: "screen" | "scrutiny" }[]> = {
   merchant: [{ label: "Today's money", say: "How much did I earn today?", icon: BarChart3 }, { label: "Failed payments", say: "Any failed payments?", icon: Scale },
     { label: "Paid twice?", say: "Did I pay anyone twice by mistake?", icon: Copy },
+    { label: "Scam X-Ray", say: "A payment looks suspicious, can you check the screenshot?", icon: ScanLine, open: "screen" },
     { label: "My complaints", say: "What is the status of my complaint?", icon: LayoutDashboard }, { label: "Scam check", say: "Is this message a scam? Your KYC expires today, click the link", icon: MapIcon },
     { label: "Savings goal", say: "How is my savings goal?", icon: BarChart3 }],
   l1: [{ label: "My queue", say: "Read my queue, most urgent first", icon: LayoutDashboard }, { label: "Promise clock", say: "Which tickets will miss the two-day promise today?", icon: Scale }],
   l2: [{ label: "Escalations", say: "Show my escalations", icon: LayoutDashboard }, { label: "Past promise", say: "Show tickets past the promise and how much compensation they are costing", icon: Scale }],
   nodal: [{ label: "RBI clock", say: "How many cases are past day 20 and at risk of going to the RBI Ombudsman?", icon: Scale }, { label: "Open cases", say: "Show my queue", icon: LayoutDashboard }],
-  risk: [{ label: "Fraud alerts", say: "Show high-risk alerts", icon: LayoutDashboard }, { label: "Scam trends", say: "Which scam types are rising this week, and where?", icon: BarChart3 }, { label: "Fraud map", say: "Show fraud across Karnataka on the map", icon: MapIcon }],
+  risk: [{ label: "Fraud alerts", say: "Show high-risk alerts", icon: LayoutDashboard }, { label: "Screenshot scrutiny", say: "", icon: ScanLine, open: "scrutiny" }, { label: "Scam trends", say: "Which scam types are rising this week, and where?", icon: BarChart3 }, { label: "Fraud map", say: "Show fraud across Karnataka on the map", icon: MapIcon }],
   field: [{ label: "My beat", say: "Plan today's visits, longest gap first", icon: LayoutDashboard }, { label: "Soundbox health", say: "Which Soundboxes on my beat are offline?", icon: BarChart3 }],
   ops: [{ label: "Karnataka map", say: "Show me fraud and grievances across Bengaluru and the whole of Karnataka", icon: MapIcon }, { label: "Bengaluru vs Mysuru", say: "Compare Bengaluru Urban with Mysuru on complaints, fraud and turnaround", icon: BarChart3 }, { label: "TAT trend", say: "Show the TAT adherence trend", icon: Scale }, { label: "Top reasons", say: "Top complaint reasons", icon: BarChart3 }],
 };
@@ -111,6 +113,7 @@ export function DeskApp() {
   const live = useLive();
   const [hideCards, setHideCards] = React.useState<string | null>(null);
   const [guideOpen, setGuideOpen] = React.useState(false);
+  const [shotOpen, setShotOpen] = React.useState(false);
 
   const me = roles.find((r) => r.key === role);
   const last = [...sa.messages].reverse().find((m) => m.role === "saathi" && !m.pending);
@@ -297,7 +300,7 @@ export function DeskApp() {
               <div className="px-2 pb-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-400">Dashboards</div>
               <button onClick={() => { setViz(null); setFocus(null); setConfirmQ(null); if (last) setHideCards(last.id); load(); }} className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-[13px] hover:bg-white/60"><LayoutDashboard className="size-4 text-slate-500" />Overview</button>
               {DASH[role].map((d) => (
-                <button key={d.label} onClick={() => ask(d.say)} className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-[13px] hover:bg-white/60"><d.icon className="size-4 text-slate-500" />{d.label}</button>
+                <button key={d.label} onClick={() => { if (d.open === "screen") setShotOpen(true); else if (d.open === "scrutiny") { setViz(null); setFocus(null); setConfirmQ(null); if (last) setHideCards(last.id); load(); setTimeout(() => document.getElementById("scrutiny")?.scrollIntoView({ behavior: "smooth", block: "center" }), 350); } else ask(d.say); }} className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-[13px] hover:bg-white/60"><d.icon className="size-4 text-slate-500" />{d.label}</button>
               ))}
             </div>
           )}
@@ -375,7 +378,7 @@ export function DeskApp() {
               </motion.div>
             ) : ov && role ? (
               <motion.div key={"board-" + role} className="absolute inset-0 px-2" initial={{ opacity: 0, y: 34, scale: 0.97, filter: "blur(10px)" }} animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}>
-                <DeskBoard ov={ov} role={role} focus={focus} setFocus={setFocus} onAsk={ask} />
+                <DeskBoard ov={ov} role={role} focus={focus} setFocus={setFocus} onAsk={ask} onReload={load} onScreen={role === "merchant" ? () => setShotOpen(true) : undefined} />
               </motion.div>
             ) : null}
           </AnimatePresence>
@@ -393,6 +396,7 @@ export function DeskApp() {
               <VoiceOrb state={sa.voiceLive ? os : "listening"} level={sa.voiceLive ? level : 0.08} size={46} />
               {sa.voiceLive && <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-white bg-emerald-500" />}
             </button>
+            {role === "merchant" && <UploadShotButton onAsk={ask} nudge={last?.intent === "xray.ask_image"} />}
             <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
               placeholder={lang === "kn" ? "ಮೀರಾಗೆ ಕೇಳಿ… ಅಥವಾ ಓರ್ಬ್ ಒತ್ತಿ ಮಾತನಾಡಿ" : `Ask Meera anything… or tap the orb and just talk`}
@@ -423,10 +427,11 @@ export function DeskApp() {
         state={stageState} voiceLive={sa.voiceLive} muted={sa.muted} onMute={() => sa.mute()} onOrb={() => { if (!sa.voiceLive) void sa.startVoice(); }}
         messages={sa.messages} ov={ov} me={me} viz={viz as unknown as VizSpec | null} spoken={spoken} vizDone={vizDone} onCloseViz={() => setViz(null)}
         caption={caption} heard={heard} meeraText={meeraText} upto={upto} chips={stageChips} intent={last?.intent} onAsk={ask}
-        lang={lang} onLang={(l) => setLang(l)} onStopSpeaking={() => sa.interrupt()} showTrace={role !== "merchant"} showLang={false} roles={roles} onRole={(k) => goRole(k)} onMic={() => { if (sa.voiceLive) sa.mute(); else void sa.startVoice(); }} speakerOff={sa.speakerOff} onSpeaker={() => sa.toggleSpeaker()} />
+        lang={lang} onLang={(l) => setLang(l)} onStopSpeaking={() => sa.interrupt()} showTrace={role !== "merchant"} showLang={false} roles={roles} onRole={(k) => goRole(k)} onMic={() => { if (sa.voiceLive) sa.mute(); else void sa.startVoice(); }} speakerOff={sa.speakerOff} onSpeaker={() => sa.toggleSpeaker()} onShot={role === "merchant" ? ask : undefined} />
 
       <NoticeStack notes={live.notes} onClose={live.close} onOpen={(n) => { live.close(n.id); if (n.case_id) ask(`Open ${n.case_id}`); }} />
       <Portal target={portal} />
+      <ScreenCheckSheet open={shotOpen} onClose={() => setShotOpen(false)} onDone={() => load()} />
       <GuideSheet open={guideOpen} role={role} start={merchantGuideFor(last?.intent)?.key} onClose={() => setGuideOpen(false)} onAsk={ask} />
     </div>
   );

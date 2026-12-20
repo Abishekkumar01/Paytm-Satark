@@ -40,7 +40,7 @@ TRANSITIONS: dict[str, set[str]] = {
     "rejected": set(),
 }
 CATEGORY_LABEL = {"failed_debit": "Failed payment", "pending_receipt": "Pending payment", "fraud": "Fraud",
-                  "wrong_transfer": "Wrong transfer", "duplicate": "Paid twice", "refund": "Refund", "other": "Other"}
+                  "wrong_transfer": "Wrong transfer", "duplicate": "Paid twice", "screenshot": "Screenshot check", "refund": "Refund", "other": "Other"}
 
 
 # ------------------------------------------------------------------ users
@@ -308,7 +308,7 @@ def create_case(db: Session, user: UserRow, *, txn_id: Optional[str], category: 
         title = f"{CATEGORY_LABEL[category]}" + (f" {inr(amount)}" if amount else "") + \
                 f": {' '.join(description.split()[:8])}"
     rights = _rights_for_txn(txn, None, now) if txn else None
-    priority = "p1" if category == "fraud" or (rights and rights.state == "breached") else \
+    priority = "p1" if category in {"fraud", "screenshot"} or (rights and rights.state == "breached") else \
         "p2" if category in {"failed_debit", "pending_receipt", "wrong_transfer", "duplicate"} else "p3"
     c = CaseRow(id=cid, user_id=user.id, txn_id=txn.id if txn else None, category=category, title=title[:200],
                 description=description, channel=channel, status="submitted", priority=priority, created_at=now,

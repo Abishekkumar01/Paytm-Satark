@@ -162,6 +162,37 @@ class LLMClient:
             self._record(False)
             return None
 
+    def vision_json(self, system: str, prompt: str, data_url: str, *, max_tokens: int = 400,
+                    timeout: float = 30.0) -> Optional[dict[str, Any]]:
+        """Read an image (data: URL) and answer in JSON. None when the gateway is down or the answer is not JSON."""
+        if self.disabled or self._breaker_open():
+            return None
+        headers = {"Content-Type": "application/json"}
+        if self._cfg.key:
+            headers["Authorization"] = f"Bearer {self._cfg.key}"
+        body = {"model": self._cfg.model, "temperature": 0, "max_tokens": max_tokens,
+                "chat_template_kwargs": {"enable_thinking": False},
+                "messages": [{"role": "system", "content": system},
+                             {"role": "user", "content": [{"type": "text", "text": prompt},
+                                                          {"type": "image_url", "image_url": {"url": data_url}}]}]}
+        try:
+            with httpx.Client(timeout=httpx.Timeout(timeout, connect=self.CONNECT_S), verify=not self._cfg.insecure) as c:
+                r = c.post(f"{self._cfg.url}/chat/completions", json=body, headers=headers)
+            r.raise_for_status()
+            out = r.json()["choices"][0]["message"]["content"] or ""
+            self._record(True)
+        except Exception as exc:
+            log.info("llm vision unavailable: %s", type(exc).__name__)
+            self._record(False)
+            return None
+        out = re.sub(r"<think>.*?</think>", "", out, flags=re.S)
+        m = re.search(r"\{.*\}", out, flags=re.S)
+        try:
+            val = json.loads(m.group(0)) if m else None
+        except ValueError:
+            return None
+        return val if isinstance(val, dict) else None
+
     def json(self, system: str, user: str, *, max_tokens: int = 200) -> Optional[dict[str, Any]]:
         out = self.chat([{"role": "system", "content": system}, {"role": "user", "content": user}],
                         max_tokens=max_tokens)

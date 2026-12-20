@@ -26,7 +26,7 @@ export type CaseStatus = "submitted" | "verified" | "in_review" | "action_requir
 export interface CaseEvent { id: string; at: string; actor: "customer" | "agent" | "system" | "saathi"; status?: CaseStatus; title: string; detail?: string }
 export interface Case {
   id: string; user_id: string; txn_id?: string | null;
-  category: "failed_debit" | "pending_receipt" | "fraud" | "wrong_transfer" | "duplicate" | "refund" | "other";
+  category: "failed_debit" | "pending_receipt" | "fraud" | "wrong_transfer" | "duplicate" | "screenshot" | "refund" | "other";
   title: string; description: string; channel: "voice" | "chat" | "app"; status: CaseStatus; priority: "p1" | "p2" | "p3";
   created_at: string; updated_at: string; assigned_to?: string | null; amount?: Money | null; rights?: RightsClock | null;
   events: CaseEvent[]; ai_summary?: string | null; resolution?: string | null; breach_risk: "low" | "medium" | "high"; receipt?: TrustReceipt | null;
@@ -103,7 +103,9 @@ export type SaathiCard =
   | { type: "credit"; result: CreditCheck } | { type: "policy"; answer: PolicyAnswer } | { type: "golden_hour"; gh: GoldenHour }
   | { type: "summary"; summary: Pick<FinanceSummary, "today" | "week" | "month" | "safe_to_spend" | "pending_in"> }
   | { type: "confirm"; title: string; lines: string[]; confirm_text: string; cancel_text: string }
-  | { type: "receipt"; receipt: TrustReceipt };
+  | { type: "receipt"; receipt: TrustReceipt }
+  | { type: "xray"; score: number; band: "genuine" | "review" | "fake"; title: string; case_id?: string | null; image?: string | null;
+      parts: { kind: "screenshot" | "message" | "link"; verdict: "ok" | "warn" | "bad" | "unknown"; title: string; lines: string[]; score?: number | null }[] };
 
 export interface BrainReply {
   say: string; display: string; kind: "data" | "clarification" | "refusal" | "smalltalk"; options: string[];

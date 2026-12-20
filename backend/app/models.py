@@ -104,6 +104,26 @@ class CaseEventRow(Base):
     case: Mapped[CaseRow] = relationship(back_populates="events")
 
 
+class ScreenCheckRow(Base):
+    """A payment screenshot a merchant asked us to check: what we read, the match score and the review."""
+    __tablename__ = "screen_checks"
+    id: Mapped[str] = mapped_column(String(16), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    image_path: Mapped[str] = mapped_column(String(200))
+    fields: Mapped[Optional[dict[str, Any]]] = mapped_column(JSON, nullable=True)
+    score: Mapped[int] = mapped_column(Integer)
+    band: Mapped[str] = mapped_column(String(12))          # genuine | review | fake
+    reasons: Mapped[Optional[list[Any]]] = mapped_column(JSON, nullable=True)
+    txn_id: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    case_id: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), index=True)  # answered | in_review | reviewed
+    verdict: Mapped[Optional[str]] = mapped_column(String(12), nullable=True)  # genuine | fake (after review)
+    reviewer: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+
 class GoalRow(Base):
     __tablename__ = "goals"
     id: Mapped[str] = mapped_column(String(24), primary_key=True)

@@ -13,6 +13,7 @@ export const CATEGORY_LABEL: Record<Case["category"], string> = {
   fraud: "Fraud",
   wrong_transfer: "Wrong transfer",
   duplicate: "Paid twice",
+  screenshot: "Screenshot check",
   refund: "Refund",
   other: "Other",
 };
@@ -22,6 +23,7 @@ export const CATEGORY_COLOR: Record<Case["category"], string> = {
   fraud: "#D64545",
   wrong_transfer: "#D98E04",
   duplicate: "#7C3AED",
+  screenshot: "#DB2777",
   refund: "#1F9D6B",
   other: "#8A93A3",
 };

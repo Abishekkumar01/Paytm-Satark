@@ -3,6 +3,8 @@
 // the same path (and the same read-back + "yes" before any change).
 import * as React from "react";
 import { motion } from "motion/react";
+import { ScanLine } from "lucide-react";
+import { ScrutinyQueue } from "./screen-check";
 import { AlertTriangle, BadgeIndianRupee, CheckCircle2, Clock3, MapPin, Radio, ShieldAlert, Store, Wifi, WifiOff } from "lucide-react";
 import type { StaffAlert, StaffCase, StaffKpi, StaffMerchant, StaffOverview } from "@/lib/api";
 
@@ -267,7 +269,7 @@ export function AskCard({ asks, onAsk, person }: { asks: string[]; onAsk: (q: st
   );
 }
 
-export function DeskBoard({ ov, role, focus, setFocus, onAsk }: { ov: StaffOverview; role: string; focus: string | null; setFocus: (id: string) => void; onAsk: (q: string) => void }) {
+export function DeskBoard({ ov, role, focus, setFocus, onAsk, onReload, onScreen }: { ov: StaffOverview; role: string; focus: string | null; setFocus: (id: string) => void; onAsk: (q: string) => void; onReload?: () => void; onScreen?: () => void }) {
   const cases = ov.cases || ov.live_cases || [];
   const sel = cases.find((c) => c.id === focus) || (ov.all_cases || []).find((c) => c.id === focus) || null;
   const pick = (c: StaffCase) => { setFocus(c.id); onAsk(`Open ${c.id}`); };
@@ -286,6 +288,14 @@ export function DeskBoard({ ov, role, focus, setFocus, onAsk }: { ov: StaffOverv
           <CaseList cases={cases} focus={focus} onPick={pick} title="My complaints · promise clock" />
           <div className="flex min-h-0 flex-col gap-3 [&>*:last-child]:shrink-0">
             {!!ov.duplicates?.length && <PaidTwice items={ov.duplicates} onAsk={onAsk} />}
+            {onScreen && (
+              <button onClick={onScreen} className="group flex shrink-0 items-center gap-3 rounded-2xl border border-[#BFE6F7] bg-gradient-to-r from-[#EAF6FD] to-white p-3 text-left shadow-[0_10px_28px_-18px_rgba(0,120,200,.5)] transition hover:border-[#7CCBEE]">
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#012B72] text-white"><ScanLine className="size-[18px]" /></span>
+                <span className="min-w-0 flex-1"><span className="block text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#0A7FC0]">Scam X-Ray</span>
+                  <span className="block truncate text-[13.5px] font-semibold text-slate-900">Customer showed a screenshot? Check it</span></span>
+                <span className="shrink-0 rounded-full bg-[#012B72] px-3 py-1.5 text-[12px] font-semibold text-white group-hover:bg-[#0A3E95]">Upload</span>
+              </button>
+            )}
             <MiniBars title="My sales · last 7 days" unit="₹" items={ov.week || []} tone="bg-gradient-to-r from-[#00BAF2] to-[#0A5BB0]" onAsk={() => onAsk("How much did I earn this week?")} />
             {ov.goal && <GoalCard goal={ov.goal} onAsk={onAsk} />}
           </div>
@@ -293,7 +303,10 @@ export function DeskBoard({ ov, role, focus, setFocus, onAsk }: { ov: StaffOverv
         </>}
         {role === "risk" && <>
           <AlertList alerts={ov.alerts || []} onAsk={onAsk} />
-          <MiniBars title="Scams stopped · this week" items={ov.scam_types || []} tone="bg-gradient-to-r from-rose-400 to-rose-600" onAsk={onAsk} />
+          <div className="flex min-h-0 flex-col gap-3">
+            <ScrutinyQueue items={ov.screens || []} onChanged={() => onReload?.()} />
+            <div className="min-h-0 flex-1"><MiniBars title="Scams stopped · this week" items={ov.scam_types || []} tone="bg-gradient-to-r from-rose-400 to-rose-600" onAsk={onAsk} /></div>
+          </div>
           <AskCard asks={ov.asks} onAsk={onAsk} person={ov.person} />
         </>}
         {role === "field" && <>

@@ -16,6 +16,7 @@ import type { SaathiMessage } from "@/components/saathi/saathi-provider";
 import { useSaathiLive } from "@/components/saathi/saathi-provider";
 import { VoiceOrb, type OrbState } from "@/components/saathi/voice-orb";
 import { SaathiCardView } from "@/components/saathi/saathi-cards";
+import { UploadShotButton } from "./screen-check";
 import { VizStage, type VizSpec } from "./viz-stage";
 import { RoleMark } from "@/components/ui/role-mark";
 
@@ -541,7 +542,7 @@ function Stepper({ state, intent }: { state: OrbState; intent?: string }) {
 /* ------------------------------------------------------------------ the control row */
 function Controls(p: { state: OrbState; voiceLive: boolean; muted: boolean; lang: string; text: string; setText: (s: string) => void; submit: () => void;
   onMic: () => void; onStop: () => void; onMute: () => void; onLang: (l: "en" | "kn") => void; showLang?: boolean;
-  speakerOff?: boolean; onSpeaker?: () => void }) {
+  speakerOff?: boolean; onSpeaker?: () => void; onShot?: (t: string) => void; nudgeShot?: boolean }) {
   const speaking = p.state === "speaking" || p.state === "thinking";
   const micOn = p.voiceLive && !p.muted;
   const round = "grid size-11 shrink-0 place-items-center rounded-full border shadow-sm transition-all duration-300";
@@ -569,6 +570,7 @@ function Controls(p: { state: OrbState; voiceLive: boolean; muted: boolean; lang
             className={`${round} ${speaking ? "border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100" : "border-[#E2EAF3] bg-white/80 text-[#B4C2D3]"}`}><Square className="size-4 fill-current" /></button>
           <span className={`${tag} ${speaking ? "text-rose-600" : "text-[#9AA9BB]"}`}>Stop answer</span>
         </div>
+        {p.onShot && <UploadShotButton onAsk={p.onShot} nudge={p.nudgeShot} size={48} label />}
         <div className="flex min-w-0 flex-1 items-center gap-2 self-start rounded-full border border-[#D9E4EF] bg-white/90 p-1.5 pl-4 shadow-[0_10px_30px_-18px_rgba(0,46,110,.4)] backdrop-blur transition-shadow focus-within:border-[#00BAF2]/60 focus-within:shadow-[0_0_0_4px_rgba(0,186,242,.12)]">
           <input value={p.text} onChange={(e) => p.setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") p.submit(); }} placeholder="…or type what you would say, then Enter" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-[#9AA9BB]" style={{ color: NAVY }} />
           <button onClick={p.submit} disabled={!p.text.trim()} className="grid size-9 place-items-center rounded-full text-white transition-opacity disabled:opacity-40" style={{ background: SKY }} title="Send"><ArrowUp className="size-4" /></button>
@@ -596,7 +598,7 @@ export function VoiceStage(props: {
   lang: string; onLang: (l: "en" | "kn") => void; onStopSpeaking: () => void; onMic: () => void;
   showTrace?: boolean; showLang?: boolean;
   roles?: StaffRole[]; onRole?: (key: string) => void;
-  speakerOff?: boolean; onSpeaker?: () => void;
+  speakerOff?: boolean; onSpeaker?: () => void; onShot?: (t: string) => void;
 }) {
   const { open, viz } = props;
   const state = useSteady(props.state);
@@ -718,7 +720,7 @@ export function VoiceStage(props: {
                 <div className="sticky bottom-2 z-10">
                   <Controls state={state} voiceLive={props.voiceLive} muted={props.muted} lang={props.lang} text={text} setText={setText} submit={submit}
                     onMic={props.onMic} onStop={props.onStopSpeaking} onMute={props.onMute} onLang={props.onLang} showLang={props.showLang}
-                    speakerOff={props.speakerOff} onSpeaker={props.onSpeaker} />
+                    speakerOff={props.speakerOff} onSpeaker={props.onSpeaker} onShot={props.onShot} nudgeShot={props.intent === "xray.ask_image"} />
                 </div>
                 {props.showTrace !== false && !viz && <Stepper state={state} intent={props.intent} />}
               </div>

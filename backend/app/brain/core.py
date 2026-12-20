@@ -1051,6 +1051,20 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
     st.lang = turn_lang
     turn = Turn(db=db, user=user, st=st, text=text, lang=turn_lang, channel=channel, request_id=request_id)
 
+    # Scam X-Ray in one go (screenshot + message + link). Before the guard: a pasted scam message asking for an OTP
+    # is something to check, not her sharing one.
+    if role_for_user(user.id) == "merchant":
+        from . import xray
+        xr = xray.hook(turn)
+        if xr is not None:
+            st.last_say, st.last_display = xr.say or "", xr.display or ""
+            st.turns += 1
+            audit.record(db, actor=user.id, action="voice.turn" if channel == "voice" else "chat.turn", entity="session",
+                         entity_id=sid, details={"q": mask_text(text)[:300], "intent": xr.data.intent, "lang": turn.lang,
+                                                 "kind": xr.kind, "ai_used": False}, request_id=request_id)
+            db.commit()
+            return xr
+
     early = _guard_turn(turn)
     if early is not None:
         st.last_say, st.last_display = early.say or "", early.display or ""

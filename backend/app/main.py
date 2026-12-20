@@ -201,6 +201,7 @@ from .routers import cases as cases_router  # noqa: E402
 from .routers import core as core_router  # noqa: E402
 from .routers import ops as ops_router  # noqa: E402
 from .routers import staff as staff_router  # noqa: E402
+from .routers import screens as screens_router  # noqa: E402
 from .routers import trust as trust_router  # noqa: E402
 
 app.include_router(core_router.router)
@@ -208,6 +209,7 @@ app.include_router(trust_router.router)
 app.include_router(cases_router.router)
 app.include_router(ops_router.router)
 app.include_router(staff_router.router)
+app.include_router(screens_router.router)
 
 
 @app.get("/")

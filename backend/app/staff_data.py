@@ -252,6 +252,8 @@ def overview(db: Session, role: str) -> dict[str, Any]:
                        _kpi("scams", "Scam messages stopped", 1284, "info", say="Scam trends by type")]
         out["alerts"] = al
         out["fraud_cases"] = [c for c in open_ if c["category"] == "fraud"]
+        from .screens import queue as _sc_queue
+        out["screens"] = _sc_queue(db)[:8]  # payment screenshots waiting for a person
         out["scam_types"] = [{"label": l, "value": v} for l, v in
                              (("Fake KYC update", 412), ("Refund collect request", 318), ("Lottery / prize", 207),
                               ("Screen-share app", 166), ("QR swap", 98), ("Job / task scam", 83))]

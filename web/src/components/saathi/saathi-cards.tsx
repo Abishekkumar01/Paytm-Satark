@@ -18,6 +18,7 @@ import { TrustReceiptView } from "@/components/ui/trust-receipt";
 import { CaseCard } from "@/components/trust/case-card";
 import { RightsClockCard } from "@/components/trust/rights-clock";
 import { saathiDict } from "./i18n";
+import { XrayView } from "@/components/desk/screen-check";
 
 const shell = "overflow-hidden rounded-[18px] border border-line bg-surface shadow-card";
 
@@ -44,6 +45,7 @@ export function SaathiCardView({ card, onAnswer, answered, onNavigate, scanText 
     case "summary": return <SummaryMini s={card.summary} />;
     case "confirm": return <ConfirmMini title={card.title} lines={card.lines} yes={card.confirm_text} no={card.cancel_text} onAnswer={onAnswer} answered={answered} />;
     case "receipt": return <TrustReceiptView receipt={card.receipt} />;
+    case "xray": return <XrayView card={card} />;
     default: return null;
   }
 }
