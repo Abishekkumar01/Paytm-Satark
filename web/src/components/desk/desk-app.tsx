@@ -22,7 +22,7 @@ import { Portal, chime, goLive, micTick, whoosh, type PortalTarget } from "./por
 import { RoleMark } from "@/components/ui/role-mark";
 import { LiveStrip, NoticeStack, useLive } from "./live";
 import { GuidePanel, GuideSheet, merchantGuideFor } from "./guide";
-import { LogoMark } from "@/components/brand/logo";
+import { PaytmOutline, SatarkLockup } from "@/components/brand/logo";
 
 type VizOp = Extract<UiOp, { op: "viz" }>;
 const DASH: Record<string, { label: string; say: string; icon: typeof LayoutDashboard }[]> = {
@@ -270,8 +270,7 @@ export function DeskApp() {
       {/* ---------------- sidebar ---------------- */}
       <aside className="relative hidden w-[272px] shrink-0 flex-col gap-3 p-3 lg:flex">
         <div className="flex items-center gap-2.5 px-2 pt-1">
-          <LogoMark size={38} />
-          <div><div className="text-[15px] font-extrabold leading-tight text-[#002E6E]">Paytm <span className="text-[#00BAF2]">Satark</span></div><div className="text-[11px] text-slate-500">{role === "merchant" ? "Aware. Assured. Always." : "Operations · Karnataka"}</div></div>
+          <SatarkLockup tagline={role === "merchant" ? "Aware. Assured. Always." : "Operations · Karnataka"} />
         </div>
         <button onClick={() => { sa.reset(); setViz(null); setFocus(null); setConfirmQ(null); setHideCards(null); load(); toast.success("New conversation", { description: "Meera has cleared the chat. Your desk is as it was." }); }} className="flex items-center gap-2 rounded-xl border border-white/70 bg-white/70 px-3 py-2 text-[13px] font-semibold shadow-sm hover:bg-white">
           <MessageSquarePlus className="size-4 text-[#00BAF2]" /> New conversation
@@ -320,6 +319,11 @@ export function DeskApp() {
 
       {/* ---------------- main ---------------- */}
       <main className="relative flex min-w-0 flex-1 flex-col p-3 pl-0 max-lg:pl-3">
+        {/* light outlined "paytm satark" watermark behind the header: this desk is part of the Paytm app */}
+        <div aria-hidden className="pointer-events-none absolute right-[250px] top-2 z-0 hidden select-none items-baseline gap-2.5 xl:flex">
+          <PaytmOutline size={50} weight={1.1} opacity={0.16} />
+          <span className="text-[34px] font-black tracking-[0.08em] text-transparent opacity-[0.16]" style={{ WebkitTextStroke: "1px #00BAF2" }}>SATARK</span>
+        </div>
         <header className="flex items-center gap-3 px-2 pb-2">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0A5BB0]"><span className="size-1.5 rounded-full bg-[#00BAF2] shadow-[0_0_6px_rgba(0,186,242,.8)]" />Live · {me?.level || ""}</div>
