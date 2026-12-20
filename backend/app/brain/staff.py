@@ -108,6 +108,7 @@ STAFF_INTENTS = {
     "district": "explain one district in depth (e.g. tell me more about Belagavi)",
     "compare": "compare two districts or cities (e.g. Bengaluru vs Mysuru)",
     "ladder": "RBI clock, day 20 / day 30, internal ombudsman, RBI CMS, aging",
+    "auto_esc": "auto-escalated cases: how many complaints moved up by themselves because a deadline was missed",
     "alerts": "fraud / risk alerts, high-risk, suspicious VPAs",
     "beat": "field visits, merchants on my beat, soundbox offline, loan eligible, overdue EMI",
     "assign": "assign a case to a person or desk",
@@ -178,9 +179,14 @@ _HOME = re.compile(r"\b(main (screen|page|dashboard|view)|home( screen| page)?|g
                    r"|close (the |this )?(chart|map|graph)|hide (the |this )?(chart|map|graph)|exit (the )?(chart|map)|clear the screen)\b", re.I)
 
 
+_AUTO_ESC = re.compile(r"\bauto[\s-]*escalat\w*|escalated (automatically|by itself|on (its|their) own)|automatic(ally)? escalat", re.I)
+
+
 def _rule_intent(text: str) -> Optional[str]:
     if _HOME.search(text):
         return "home"
+    if _AUTO_ESC.search(text):
+        return "auto_esc"
     # one district named with "tell me more / explain / zoom": its own deep-dive (a tap on the map says exactly this)
     if _DRILL.search(text) and not re.search(r"\b(compare|versus|vs|across|whole|all districts|map)\b|bh-?\d", text, re.I) \
             and len(_district(text, region())) == 1:
@@ -538,6 +544,32 @@ def h_ladder(turn, role: str) -> BrainReply:
               chips=["Yes, open the oldest", "Compensation owed this month", "Show on the map"])
 
 
+def h_auto_esc(turn, role: str) -> BrainReply:
+    from ..escalation import live, state_view
+    v = state_view(turn.db)
+    lv = {x["label"]: x["value"] for x in v["by_level"]}
+    mine = live(turn.db, 3)
+    say = (f"In the last 14 days, {v['total']} complaints were auto-escalated because a deadline was missed: "
+           f"{lv['To Grievance Redressal Officer']} to the Grievance Redressal Officer, {lv['To Nodal Officer']} to the "
+           f"Nodal Officer, and {lv['To RBI Ombudsman']} reached the RBI Ombudsman stage. "
+           f"The most come from {v['by_desk'][0]['label']}.")
+    if mine:
+        say += f" On our desks right now, {_spoken(mine[0]['case_id'])} moved to the {mine[0]['to']}."
+    say += " Shall I show the teams breaching the turnaround?"
+    turn.st.followup = {"yes": "Which team is breaching the RBI turnaround, and by how much?"}
+    cards = [{"type": "tiles", "title": "Auto-escalation · last 14 days", "items": [
+                 {"label": "Auto-escalated", "value": v["total"], "tone": "bad"},
+                 {"label": "To Nodal Officer", "value": lv["To Nodal Officer"], "tone": "warn"},
+                 {"label": "Reached RBI Ombudsman", "value": lv["To RBI Ombudsman"], "tone": "bad"}]},
+             {"type": "bars", "title": "Auto-escalated · by level", "items": [
+                 {"label": x["label"], "value": x["value"], "tone": t} for x, t in zip(v["by_level"], ("info", "warn", "bad"))]},
+             {"type": "line", "title": "Auto-escalations per day · 14 days", "items": v["trend"]},
+             {"type": "bars", "title": "Where deadlines are missed · by desk", "items": [
+                 {"label": x["label"], "value": x["value"], "tone": "warn"} for x in v["by_desk"]]}]
+    return _r(turn.st, turn.lang, "auto_esc", say, ops=[VizOp(title="Auto-escalation", cards=cards)],
+              chips=["Yes, show the teams", "Show the RBI clock", "Top complaint reasons"])
+
+
 def h_alerts(turn, role: str) -> BrainReply:
     al = [a for a in alerts() if not a["frozen"]]
     if not al:
@@ -797,7 +829,7 @@ def h_chat(turn, role: str, context: str = "") -> BrainReply:
 
 
 READ: dict[str, Callable] = {"home": h_home, "district": h_district, "compare": h_compare, "queue": h_queue, "case_open": h_case_open, "breached": h_breached, "summary": h_summary,
-                             "chart": h_chart, "map": h_map, "ladder": h_ladder, "alerts": h_alerts, "beat": h_beat}
+                             "chart": h_chart, "map": h_map, "ladder": h_ladder, "auto_esc": h_auto_esc, "alerts": h_alerts, "beat": h_beat}
 
 
 def _kannada(reply: BrainReply) -> BrainReply:

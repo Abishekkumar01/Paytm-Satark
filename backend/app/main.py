@@ -95,6 +95,8 @@ async def lifespan(_: FastAPI):
     ensure_seeded()
     _top_up(force=True)
     get_llm().watch()  # keeps the model's up/down state fresh off the request path
+    from .escalation import start as _auto_escalate
+    _auto_escalate()  # complaints that miss a deadline move up the ladder by themselves
     yield
 
 

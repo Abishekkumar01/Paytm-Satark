@@ -273,6 +273,8 @@ def overview(db: Session, role: str) -> dict[str, Any]:
                        _kpi("rbi", "RBI CMS", reg["rbi_cms"], "warn", say="RBI CMS complaints this month")]
         out["region"] = reg
         out["live_cases"] = open_[:6]
+        from .escalation import state_view
+        out["auto_esc"] = state_view(db)
     return out
 
 

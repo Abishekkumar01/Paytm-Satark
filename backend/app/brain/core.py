@@ -151,14 +151,17 @@ def _match_name(text: str, txns: list[TxnRow]) -> Optional[str]:
     names = {t.counterparty for t in txns if t.counterparty != "Walk-in customer"}
     words = [w for w in re.findall(r"[a-z]{3,}", text.lower()) if w not in {"the", "payment", "money", "from", "failed",
                                                                              "rupees", "paid", "sent", "did", "pay"}]
+    # score = how many of the name's words she said (fuzzy); "Kaveri Gas Agency" beats "HP Gas" for "Kaveri Gas".
     best, best_score = None, 0.0
-    for n in names:
+    for n in sorted(names):
         toks = re.findall(r"[a-z]{3,}", n.lower())
-        for w in words:
-            for tk in toks:
-                s = difflib.SequenceMatcher(None, w, tk).ratio()
-                if s > best_score and s >= 0.8:
-                    best, best_score = n, s
+        score = 0.0
+        for tk in toks:
+            r = max((difflib.SequenceMatcher(None, w, tk).ratio() for w in words), default=0.0)
+            if r >= 0.8:
+                score += r
+        if score > best_score:
+            best, best_score = n, score
     return best
 
 

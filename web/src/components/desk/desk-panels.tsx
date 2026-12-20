@@ -316,7 +316,10 @@ export function DeskBoard({ ov, role, focus, setFocus, onAsk, onReload, onScreen
         </>}
         {role === "ops" && ov.region && <>
           <MiniBars title="Districts · open grievances" items={ov.region.states.slice(0, 10).map((s) => ({ label: s.name, value: s.open }))} onAsk={(q) => onAsk(q.replace("Tell me more about", "Show grievances and fraud in"))} />
-          <MiniBars title="Teams · TAT adherence" unit="%" items={ov.region.teams.map((t) => ({ label: t.team, value: t.tat }))} tone="bg-gradient-to-r from-[#0A5BB0] to-[#002E6E]" onAsk={() => onAsk("Which team is breaching the RBI turnaround, and by how much?")} />
+          <div className="flex min-h-0 flex-col gap-3">
+            {ov.auto_esc && <div className="min-h-0 shrink-0"><MiniBars title={`Auto-escalated · 14 days · ${ov.auto_esc.total}`} items={ov.auto_esc.by_level.map((x) => ({ label: x.label.replace("To ", "→ "), value: x.value }))} tone="bg-gradient-to-r from-amber-400 to-rose-600" onAsk={() => onAsk("How many cases have been auto-escalated?")} /></div>}
+            <div className="min-h-0 flex-1"><MiniBars title="Teams · TAT adherence" unit="%" items={ov.region.teams.map((t) => ({ label: t.team, value: t.tat }))} tone="bg-gradient-to-r from-[#0A5BB0] to-[#002E6E]" onAsk={() => onAsk("Which team is breaching the RBI turnaround, and by how much?")} /></div>
+          </div>
           <AskCard asks={ov.asks} onAsk={onAsk} person={ov.person} />
         </>}
       </div>

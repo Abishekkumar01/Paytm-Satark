@@ -9,6 +9,7 @@ _TMP = Path(tempfile.mkdtemp(prefix="sajag_test_"))
 os.environ["DATABASE_URL"] = f"sqlite:///{(_TMP / 'test.db').as_posix()}"
 os.environ["BHAROSA_LOG_DIR"] = str(_TMP / "logs")
 os.environ["BHAROSA_LLM"] = "off"
+os.environ["BHAROSA_AUTO_ESCALATE"] = "0"  # tests call escalation.sweep() themselves
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

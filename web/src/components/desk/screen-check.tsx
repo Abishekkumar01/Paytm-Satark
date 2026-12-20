@@ -57,7 +57,17 @@ function drawSample(s: ScreenSample): string {
   return cv.toDataURL("image/png");
 }
 
-const readFile = (f: File) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = no; r.readAsDataURL(f); });
+const readRaw = (f: File) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = no; r.readAsDataURL(f); });
+/** Phone screenshots can be several MB: keep the longest side at 1800 px (JPEG) so the upload and the reading stay fast. */
+const readFile = async (f: File) => {
+  const raw = await readRaw(f);
+  if (f.size < 900_000) return raw;
+  const img = await new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = raw; });
+  const k = Math.min(1, 1800 / Math.max(img.width, img.height));
+  const cv = document.createElement("canvas"); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+  cv.getContext("2d")!.drawImage(img, 0, 0, cv.width, cv.height);
+  return cv.toDataURL("image/jpeg", 0.88);
+};
 
 export function ScreenCheckSheet({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone?: (r: ScreenCheck) => void }) {
   const [img, setImg] = React.useState<string | null>(null);

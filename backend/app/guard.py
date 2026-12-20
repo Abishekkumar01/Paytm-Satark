@@ -29,6 +29,11 @@ from .util import iso, make_id, mask_pii, mask_text, now_ist
 RATE_WINDOW_S = 60.0
 RATE_LIMITS: dict[str, int] = {"chat": 120, "action": 60, "reset": 6, "default": 600}
 MAX_BODY_BYTES = 1_000_000
+MAX_UPLOAD_BYTES = 9_000_000  # payment screenshots (base64) for Scam X-Ray: /api/screens/check and /stage only
+
+
+def _cap(path: str) -> int:
+    return MAX_UPLOAD_BYTES if path in ("/api/screens/check", "/api/screens/stage") else MAX_BODY_BYTES
 MAX_LLM_USER_CHARS = 800
 MAX_PROMPT_CHARS = 4000
 MAX_REPLY_WORDS = 60
@@ -196,7 +201,7 @@ class GuardMiddleware:
 
         # body cap: declared length first, then (for chunked uploads) by reading at most the cap
         declared = _header(scope, b"content-length")
-        if declared and declared.isdigit() and int(declared) > MAX_BODY_BYTES:
+        if declared and declared.isdigit() and int(declared) > _cap(path):
             _file_event("guard.body", {"path": path, "bytes": int(declared)})
             return await _send_json(send, 413, "payload_too_large",
                                     "That request is too large. Please send less than 1 MB.", scope)
@@ -209,7 +214,7 @@ class GuardMiddleware:
                 chunks.append(msg.get("body", b""))
                 size += len(chunks[-1])
                 more = msg.get("more_body", False)
-                if size > MAX_BODY_BYTES:
+                if size > _cap(path):
                     _file_event("guard.body", {"path": path, "bytes": size})
                     return await _send_json(send, 413, "payload_too_large",
                                             "That request is too large. Please send less than 1 MB.", scope)

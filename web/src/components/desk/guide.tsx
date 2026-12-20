@@ -70,7 +70,7 @@ export const STAFF_GUIDES: Record<string, Guide> = {
     what: "The whole state: open complaints, turnaround against the RBI rule, satisfaction, fraud by district, and which team is slipping.",
     helps: "See a problem before it becomes an RBI complaint, and send one alert to every team in seconds.",
     steps: ["Ask how we are doing today.", "Open the map, or compare two districts.", "Find the slow team, then send a broadcast if needed."],
-    asks: ["How are we doing today?", "Show me fraud and grievances across Bengaluru and the whole of Karnataka", "Which team is breaching the RBI turnaround, and by how much?", "Send a broadcast to all teams about the KYC scam"] },
+    asks: ["How are we doing today?", "Show me fraud and grievances across Bengaluru and the whole of Karnataka", "Which team is breaching the RBI turnaround, and by how much?", "How many cases have been auto-escalated?", "Send a broadcast to all teams about the KYC scam"] },
 };
 
 /** which merchant guide fits Meera's last answer */
