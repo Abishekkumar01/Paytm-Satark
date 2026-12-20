@@ -50,7 +50,7 @@ if ($Share) {
   foreach ($t in @(@{n = 'web'; p = 3100 }, @{n = 'api'; p = 8020 }, @{n = 'voice'; p = 8200 })) {
     $log = Join-Path $Logs ("cf-" + $t.n + ".log")
     if (Test-Path $log) { Remove-Item $log -Force }
-    $proc = Start-Process -FilePath $cf -ArgumentList @('tunnel', '--no-autoupdate', '--url', ('http://localhost:' + $t.p)) `
+    $proc = Start-Process -FilePath $cf -ArgumentList @('tunnel', '--no-autoupdate', '--protocol', 'http2', '--url', ('http://localhost:' + $t.p)) `
       -WindowStyle Hidden -PassThru -RedirectStandardError $log -RedirectStandardOutput (Join-Path $Logs ("cf-" + $t.n + ".out.log"))
     Add-Content $pidFile $proc.Id
     $end = (Get-Date).AddSeconds(45); $u = ''
