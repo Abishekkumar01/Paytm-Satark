@@ -99,3 +99,25 @@ export function SatarkLockup({ tagline = "Aware. Assured. Always." }: { tagline?
     </div>
   );
 }
+
+
+/** Outlined "paytm SATARK" lockup used as a watermark. */
+export function SatarkOutline({ size = 50, weight = 1.3, opacity = 0.3, className }: { size?: number; weight?: number; opacity?: number; className?: string }) {
+  return (
+    <div aria-hidden className={cn("pointer-events-none flex select-none items-baseline", className)} style={{ gap: size * 0.2, opacity }}>
+      <PaytmOutline size={size} weight={weight} />
+      <span className="font-black leading-none tracking-[0.08em] text-transparent"
+        style={{ fontSize: size * 0.68, WebkitTextStroke: `${weight}px #0A8FD0` }}>SATARK</span>
+    </div>
+  );
+}
+
+/** Page-wide watermark: a large outlined lockup fixed to the lower right, behind every screen. */
+export function SatarkWatermark() {
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-0 z-[40] overflow-hidden print:hidden">
+      <SatarkOutline size={170} weight={1.5} opacity={0.075} className="absolute bottom-[38%] left-1/2 -translate-x-1/2 -rotate-[8deg] max-md:hidden" />
+      <SatarkOutline size={70} weight={1.1} opacity={0.08} className="absolute bottom-[40%] left-1/2 -translate-x-1/2 -rotate-[8deg] md:hidden" />
+    </div>
+  );
+}

@@ -277,6 +277,7 @@ def overview(db: Session, role: str) -> dict[str, Any]:
 # ------------------------------------------------------------------ the merchant's own board (Rekha's home)
 MERCHANT_ASKS = [
     "Did my 2,000 to Balaji come back?",
+    "Did I pay anyone twice by mistake?",
     "Did 500 from Ramesh really come? He showed a screenshot",
     "Is this message a scam? Your KYC expires today, click the link",
     "How much can I safely spend today?",
@@ -286,7 +287,7 @@ MERCHANT_ASKS_KN = ["ಬಾಲಾಜಿಗೆ ಕಳಿಸಿದ ₹2,000 ವಾ
 
 def merchant_board(db: Session, user: UserRow) -> dict[str, Any]:
     from .models import GoalRow
-    from .services import finance_summary, user_txns
+    from .services import duplicate_schema, find_duplicates, finance_summary, user_txns
     from sqlalchemy import select
     now = now_ist()
     fs = finance_summary(db, user)
@@ -313,6 +314,7 @@ def merchant_board(db: Session, user: UserRow) -> dict[str, Any]:
         "cases": open_ or mine[:6],
         "week": week,
         "failed_count": len(failed),
+        "duplicates": [duplicate_schema(d) for d in find_duplicates(db, user.id)][:3],  # paid twice by mistake
         "goal": {"name": g.name, "saved": g.saved, "target": g.target} if g else None,
         "asks": MERCHANT_ASKS,  # desks are English only
     }

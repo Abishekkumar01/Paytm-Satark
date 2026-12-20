@@ -26,7 +26,7 @@ export type CaseStatus = "submitted" | "verified" | "in_review" | "action_requir
 export interface CaseEvent { id: string; at: string; actor: "customer" | "agent" | "system" | "saathi"; status?: CaseStatus; title: string; detail?: string }
 export interface Case {
   id: string; user_id: string; txn_id?: string | null;
-  category: "failed_debit" | "pending_receipt" | "fraud" | "wrong_transfer" | "refund" | "other";
+  category: "failed_debit" | "pending_receipt" | "fraud" | "wrong_transfer" | "duplicate" | "refund" | "other";
   title: string; description: string; channel: "voice" | "chat" | "app"; status: CaseStatus; priority: "p1" | "p2" | "p3";
   created_at: string; updated_at: string; assigned_to?: string | null; amount?: Money | null; rights?: RightsClock | null;
   events: CaseEvent[]; ai_summary?: string | null; resolution?: string | null; breach_risk: "low" | "medium" | "high"; receipt?: TrustReceipt | null;

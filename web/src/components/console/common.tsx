@@ -12,6 +12,7 @@ export const CATEGORY_LABEL: Record<Case["category"], string> = {
   pending_receipt: "Pending receipt",
   fraud: "Fraud",
   wrong_transfer: "Wrong transfer",
+  duplicate: "Paid twice",
   refund: "Refund",
   other: "Other",
 };
@@ -20,6 +21,7 @@ export const CATEGORY_COLOR: Record<Case["category"], string> = {
   pending_receipt: "#0A2A66",
   fraud: "#D64545",
   wrong_transfer: "#D98E04",
+  duplicate: "#7C3AED",
   refund: "#1F9D6B",
   other: "#8A93A3",
 };

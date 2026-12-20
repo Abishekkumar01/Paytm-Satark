@@ -40,7 +40,7 @@ TRANSITIONS: dict[str, set[str]] = {
     "rejected": set(),
 }
 CATEGORY_LABEL = {"failed_debit": "Failed payment", "pending_receipt": "Pending payment", "fraud": "Fraud",
-                  "wrong_transfer": "Wrong transfer", "refund": "Refund", "other": "Other"}
+                  "wrong_transfer": "Wrong transfer", "duplicate": "Paid twice", "refund": "Refund", "other": "Other"}
 
 
 # ------------------------------------------------------------------ users
@@ -225,6 +225,62 @@ def add_event(db: Session, c: CaseRow, *, actor: str, title: str, status: Option
     c.updated_at = at
 
 
+# ------------------------------------------------------------------ paid twice
+DUP_WINDOW_MIN = 15  # same amount to/from the same person within this many minutes, both went through
+
+
+def find_duplicates(db: Session, user_id: str, days: int = 7) -> list[dict[str, Any]]:
+    """Payments made (or received) twice by mistake: same person, same amount, minutes apart, both successful.
+    Already-handled pairs (a return request raised, or the extra money already sent back) are left out."""
+    since = now_ist() - timedelta(days=days)
+    rows = [t for t in user_txns(db, user_id) if aware(t.created_at) >= since and t.status == "success"
+            and t.category not in ("Refund", "Compensation")]
+    rows.sort(key=lambda t: aware(t.created_at))
+    handled_cases = {c.txn_id for c in db.scalars(select(CaseRow).where(CaseRow.user_id == user_id,
+                                                                       CaseRow.category == "duplicate"))}
+    returned = {(t.note or "").split("duplicate of ")[-1].strip() for t in rows if (t.note or "").startswith("Returned: duplicate of")}
+    out, used = [], set()
+    for i, a in enumerate(rows):
+        if a.id in used:
+            continue
+        for b in rows[i + 1:]:
+            gap = (aware(b.created_at) - aware(a.created_at)).total_seconds() / 60
+            if gap > DUP_WINDOW_MIN:
+                break
+            if b.id not in used and b.direction == a.direction and b.counterparty == a.counterparty \
+                    and abs(b.amount - a.amount) < 0.5:
+                used |= {a.id, b.id}
+                if b.id in handled_cases or b.id in returned:
+                    break
+                out.append({"first": a, "second": b, "amount": b.amount, "counterparty": b.counterparty,
+                            "direction": b.direction, "gap_min": max(1, round(gap))})
+                break
+    out.sort(key=lambda d: aware(d["second"].created_at), reverse=True)
+    return out
+
+
+def duplicate_schema(d: dict[str, Any]) -> dict[str, Any]:
+    a, b = d["first"], d["second"]
+    return {"direction": d["direction"], "amount": d["amount"], "counterparty": d["counterparty"], "gap_min": d["gap_min"],
+            "first_id": a.id, "second_id": b.id, "first_at": iso(aware(a.created_at)), "second_at": iso(aware(b.created_at)),
+            "first_utr": a.utr, "second_utr": b.utr}
+
+
+def return_duplicate(db: Session, user: UserRow, txn: TxnRow, request_id: Optional[str]) -> TxnRow:
+    """The merchant sends back the extra payment a customer made by mistake, to the same UPI id."""
+    now = now_ist()
+    n = db.scalar(select(func.count()).select_from(TxnRow)) or 0
+    back = TxnRow(id=f"TXN-{60001 + n}", user_id=user.id, direction="out", amount=txn.amount, counterparty=txn.counterparty,
+                  counterparty_vpa_masked=txn.counterparty_vpa_masked, status="success", debited=True, rail="UPI",
+                  category="Refund", created_at=now, utr=str(400000000000 + n), note=f"Returned: duplicate of {txn.id}")
+    db.add(back)
+    audit.record(db, actor=user.id, action="payment.duplicate_returned", entity="txn", entity_id=txn.id,
+                 details={"amount": txn.amount, "to": txn.counterparty, "return_txn": back.id}, request_id=request_id)
+    db.commit()
+    hub.publish("metrics.changed", {"reason": "duplicate.returned"})
+    return back
+
+
 def find_open_case_for_txn(db: Session, user_id: str, txn_id: str) -> Optional[CaseRow]:
     return db.scalars(select(CaseRow).where(CaseRow.user_id == user_id, CaseRow.txn_id == txn_id,
                                             CaseRow.status.in_(OPEN_STATUSES))).first()
@@ -253,7 +309,7 @@ def create_case(db: Session, user: UserRow, *, txn_id: Optional[str], category: 
                 f": {' '.join(description.split()[:8])}"
     rights = _rights_for_txn(txn, None, now) if txn else None
     priority = "p1" if category == "fraud" or (rights and rights.state == "breached") else \
-        "p2" if category in {"failed_debit", "pending_receipt", "wrong_transfer"} else "p3"
+        "p2" if category in {"failed_debit", "pending_receipt", "wrong_transfer", "duplicate"} else "p3"
     c = CaseRow(id=cid, user_id=user.id, txn_id=txn.id if txn else None, category=category, title=title[:200],
                 description=description, channel=channel, status="submitted", priority=priority, created_at=now,
                 updated_at=now, amount=amount, golden_hour_id=golden_hour_id)

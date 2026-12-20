@@ -8,7 +8,7 @@ import * as React from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUp, BarChart3, BookOpen, ChevronLeft, LayoutDashboard, Map as MapIcon, MessageSquarePlus, Mic, MicOff, Scale, Store, X } from "lucide-react";
+import { ArrowUp, BarChart3, BookOpen, ChevronLeft, Copy, LayoutDashboard, Map as MapIcon, MessageSquarePlus, Mic, MicOff, Scale, Store, X } from "lucide-react";
 import { api, subscribeEvents, type StaffOverview, type StaffRole } from "@/lib/api";
 import type { UiOp } from "@/lib/types";
 import { useApp } from "@/components/providers";
@@ -22,11 +22,12 @@ import { Portal, chime, goLive, micTick, whoosh, type PortalTarget } from "./por
 import { RoleMark } from "@/components/ui/role-mark";
 import { LiveStrip, NoticeStack, useLive } from "./live";
 import { GuidePanel, GuideSheet, merchantGuideFor } from "./guide";
-import { PaytmOutline, SatarkLockup } from "@/components/brand/logo";
+import { SatarkLockup, SatarkOutline } from "@/components/brand/logo";
 
 type VizOp = Extract<UiOp, { op: "viz" }>;
 const DASH: Record<string, { label: string; say: string; icon: typeof LayoutDashboard }[]> = {
   merchant: [{ label: "Today's money", say: "How much did I earn today?", icon: BarChart3 }, { label: "Failed payments", say: "Any failed payments?", icon: Scale },
+    { label: "Paid twice?", say: "Did I pay anyone twice by mistake?", icon: Copy },
     { label: "My complaints", say: "What is the status of my complaint?", icon: LayoutDashboard }, { label: "Scam check", say: "Is this message a scam? Your KYC expires today, click the link", icon: MapIcon },
     { label: "Savings goal", say: "How is my savings goal?", icon: BarChart3 }],
   l1: [{ label: "My queue", say: "Read my queue, most urgent first", icon: LayoutDashboard }, { label: "Promise clock", say: "Which tickets will miss the two-day promise today?", icon: Scale }],
@@ -320,10 +321,7 @@ export function DeskApp() {
       {/* ---------------- main ---------------- */}
       <main className="relative flex min-w-0 flex-1 flex-col p-3 pl-0 max-lg:pl-3">
         {/* light outlined "paytm satark" watermark behind the header: this desk is part of the Paytm app */}
-        <div aria-hidden className="pointer-events-none absolute right-[250px] top-2 z-0 hidden select-none items-baseline gap-2.5 xl:flex">
-          <PaytmOutline size={50} weight={1.1} opacity={0.16} />
-          <span className="text-[34px] font-black tracking-[0.08em] text-transparent opacity-[0.16]" style={{ WebkitTextStroke: "1px #00BAF2" }}>SATARK</span>
-        </div>
+        <SatarkOutline size={50} weight={1.3} opacity={0.3} className="absolute right-[250px] top-2 z-0 hidden xl:flex" />
         <header className="flex items-center gap-3 px-2 pb-2">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0A5BB0]"><span className="size-1.5 rounded-full bg-[#00BAF2] shadow-[0_0_6px_rgba(0,186,242,.8)]" />Live · {me?.level || ""}</div>

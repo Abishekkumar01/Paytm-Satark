@@ -108,7 +108,7 @@ class Txn(_Model):
 
 # ---------------------------------------------------------------- cases
 CaseStatus = Literal["submitted", "verified", "in_review", "action_required", "resolved", "rejected", "escalated"]
-CaseCategory = Literal["failed_debit", "pending_receipt", "fraud", "wrong_transfer", "refund", "other"]
+CaseCategory = Literal["failed_debit", "pending_receipt", "fraud", "wrong_transfer", "duplicate", "refund", "other"]
 
 
 class CaseEvent(_Model):

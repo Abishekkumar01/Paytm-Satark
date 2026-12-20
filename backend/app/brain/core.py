@@ -345,6 +345,8 @@ def h_confirm(turn: Turn, yes: bool) -> BrainReply:
                               f"but the money was debited.")
     if pa["type"] == "case.create":
         return _do_create_case(turn, pa)
+    if pa["type"] in ("dup.request", "dup.return"):
+        return _do_duplicate(turn, pa)
     if pa["type"] == "gh.start":
         return _do_golden_hour(turn, pa.get("narrative") or "")
     if pa["type"] == "savings.change":
@@ -359,6 +361,132 @@ def h_confirm(turn: Turn, yes: bool) -> BrainReply:
         return _reply(turn, "savings_changed", sugg="savings", **_rule_words(g.mode, g.value))
     turn.st.pending_action = None
     return _reply(turn, "nothing_pending", kind="smalltalk")
+
+
+# ------------------------------------------------------------------ paid twice
+def _plain(turn: Turn, intent: str, say: str, chips: list[str], *, kind: str = "data",
+           options: Optional[list[str]] = None) -> BrainReply:
+    return BrainReply(say=say, display=say, kind=kind, options=options or [], ui=UiOps(ops=turn.ops) if turn.ops else None,
+                      data=BrainData(intent=intent, lang=turn.lang, session_id=turn.st.session_id, ai_used=False,
+                                     turn_id=make_id("TRN"), suggestions=chips, display=say,
+                                     focus_txn_id=turn.st.focus_txn, focus_case_id=turn.st.focus_case))
+
+
+def _r_amt(v: float) -> str:
+    return f"{v:,.0f} rupees"
+
+
+def _clock(t: TxnRow) -> str:
+    return f"{aware(t.created_at):%d %b, %I:%M %p}".replace(" 0", " ")
+
+
+def h_duplicate(turn: Turn) -> BrainReply:
+    from ..services import find_duplicates
+
+    dups = find_duplicates(turn.db, turn.user.id)
+    wants_in = re.search(r"\b(customer|paid me|to me|received|got)\b", turn.text, re.I)
+    named = _match_name(turn.text, [d["second"] for d in dups])
+    if named:
+        dups = [d for d in dups if d["counterparty"] == named] or dups
+    dups.sort(key=lambda d: (d["direction"] != ("in" if wants_in else "out")))
+    if not dups:
+        return _plain(turn, "payments.duplicate",
+                      "I checked your payments for the last 7 days. Nothing was paid twice: every payment went through once. "
+                      "Tip: if a payment shows no confirmation, ask me before you pay again. I will check its real status first.",
+                      ["Show today's payments", "Any failed payments?"])
+    d = dups[0]
+    a, b, cp, amt, gap = d["first"], d["second"], d["counterparty"], d["amount"], d["gap_min"]
+    turn.st.focus_txn = b.id
+    mins = f"{gap} minute{'s' if gap != 1 else ''}"
+    if d["direction"] == "out":
+        turn.st.pending_action = {"type": "dup.request", "txn_id": b.id, "first_id": a.id}
+        turn.ops.append(CardOp(card=ConfirmCard(title="Paid twice? Ask for one back", lines=[
+            f"1st: {inr(amt)} to {cp}, {_clock(a)} · UTR {a.utr}",
+            f"2nd: {inr(amt)} to {cp}, {_clock(b)} · {mins} later · UTR {b.utr}",
+            "Both went through, so the money reached them twice.",
+            f"{cp} gets a one-tap request in their Paytm app to return {inr(amt)}. No phone number or visit needed.",
+            "No reply in 48 hours: it becomes a complaint with both payments as proof, and the bank dispute is raised for you."],
+            confirm_text="Yes, ask for it back", cancel_text="No")))
+        say = (f"You paid {cp} {_r_amt(amt)} twice, {mins} apart, and both went through. Shall I ask them to return the "
+               f"second payment? They get a one-tap request in their Paytm app, so you do not need their phone number. "
+               f"If they do not reply in 48 hours, I will make it a complaint with both payments as proof.")
+        return _plain(turn, "payments.duplicate", say, ["Yes, ask for it back", "No"], kind="clarification", options=["yes", "no"])
+    turn.st.pending_action = {"type": "dup.return", "txn_id": b.id}
+    turn.ops.append(CardOp(card=ConfirmCard(title="A customer paid you twice", lines=[
+        f"1st: {inr(amt)} from {cp}, {_clock(a)} · UTR {a.utr}",
+        f"2nd: {inr(amt)} from {cp}, {_clock(b)} · {mins} later · UTR {b.utr}",
+        f"Send the extra {inr(amt)} back to the same UPI id, {b.counterparty_vpa_masked}."],
+        confirm_text=f"Yes, return {inr(amt)}", cancel_text="No")))
+    say = (f"{cp} paid you {_r_amt(amt)} twice, {mins} apart. Shall I send the extra {_r_amt(amt)} back to the same UPI id? "
+           f"Returning it quickly keeps your customer's trust.")
+    return _plain(turn, "payments.duplicate", say, [f"Yes, return it", "No"], kind="clarification", options=["yes", "no"])
+
+
+def _do_duplicate(turn: Turn, pa: dict[str, Any]) -> BrainReply:
+    from ..services import add_event, return_duplicate
+
+    turn.st.pending_action = None
+    t = turn.db.get(TxnRow, pa["txn_id"])
+    if pa["type"] == "dup.return":
+        back = return_duplicate(turn.db, turn.user, t, turn.request_id)
+        say = (f"Done. I sent {_r_amt(t.amount)} back to {t.counterparty}, to the same UPI id. Reference ending "
+               f"{back.utr[-4:]}. She will see it in her account in a few seconds.")
+        return _plain(turn, "payments.duplicate", say, ["Show today's payments", "How much did I earn today?"])
+    first = turn.db.get(TxnRow, pa.get("first_id") or "")
+    gap = max(1, round((aware(t.created_at) - aware(first.created_at)).total_seconds() / 60)) if first else 0
+    desc = (f"Paid {t.counterparty} {inr(t.amount)} twice, {gap} min apart ({first.id if first else ''} and {t.id}), "
+            f"both successful. The first showed no confirmation. Asked {t.counterparty} to return the second payment.")
+    c, dedup = create_case(turn.db, turn.user, txn_id=t.id, category="duplicate", description=desc,
+                           channel=turn.channel, request_id=turn.request_id)
+    if not dedup:
+        add_event(turn.db, c, actor="system", title=f"Return request sent to {t.counterparty}",
+                  detail=f"One-tap request in their Paytm app to return {inr(t.amount)} (UTR {t.utr}). If there is no "
+                         f"reply in 48 hours this becomes a dispute with their bank, with both payments as proof.")
+        turn.db.commit()
+    turn.st.focus_case = c.id
+    turn.ops.append(CardOp(card=CaseCard(case=case_schema(turn.db, c))))
+    say = (f"Done. I have asked {t.counterparty} to return {_r_amt(t.amount)}. Complaint {_spoken_id(c.id)} tracks it. "
+           f"They can return it with one tap in their app. If they do not reply in 48 hours, our grievance team takes it "
+           f"up as a dispute with their bank, with both payments as proof. I will tell you when the money is back.")
+    return _plain(turn, "payments.duplicate", say, ["What is the status of my complaint?", "Show today's payments"])
+
+
+def h_pay_again(turn: Turn) -> BrainReply:
+    from ..services import find_duplicates
+
+    outs = [t for t in user_txns(turn.db, turn.user.id) if t.direction == "out" and t.category not in ("Refund",)]
+    outs.sort(key=lambda t: aware(t.created_at), reverse=True)
+    named = _match_name(turn.text, outs)
+    amt = parse_amount(turn.text)
+    cand = [t for t in outs if (not named or t.counterparty == named) and (not amt or abs(t.amount - amt) < 0.5)]
+    t = cand[0] if cand else None
+    if not t or (not named and not amt and now_ist() - aware(t.created_at) > timedelta(hours=1)):
+        return _plain(turn, "payments.pay_again",
+                      "Please do not pay again yet. Tell me who you paid, or the amount, and I will check whether the "
+                      "first payment went through. A missing screen does not mean the payment failed.",
+                      ["My payment to Kaveri Gas Agency didn't show any confirmation. Should I pay again?"])
+    turn.st.focus_txn = t.id
+    cp, when = t.counterparty, _clock(t)
+    dup = next((d for d in find_duplicates(turn.db, turn.user.id) if d["second"].id == t.id or d["first"].id == t.id), None)
+    if t.status == "success":
+        say = (f"Do not pay again. Your {_r_amt(t.amount)} to {cp} went through on {when}, UTR ending {t.utr[-4:]}. "
+               f"The screen may not have shown it, but the money reached them.")
+        if dup:
+            say += f" In fact you already paid them twice. Shall I ask {cp} to return one?"
+            turn.st.pending_action = {"type": "dup.request", "txn_id": dup["second"].id, "first_id": dup["first"].id}
+            return _plain(turn, "payments.pay_again", say, ["Yes, ask for it back", "No"], kind="clarification", options=["yes", "no"])
+    elif t.status == "pending":
+        say = (f"Do not pay again yet. Your {_r_amt(t.amount)} to {cp} is still processing. Most finish in a few minutes. "
+               f"If it fails, the money comes back to you. I will tell you when it is done.")
+    elif t.status == "failed" and t.debited:
+        say = (f"Do not pay again. The {_r_amt(t.amount)} to {cp} failed, but the money was taken from your account. "
+               f"By RBI rules your bank must return it. Shall I raise a complaint so it comes back on time?")
+        turn.st.pending_action = {"type": "offer_case", "txn_id": t.id}
+        return _plain(turn, "payments.pay_again", say, ["Yes, raise it", "No"], kind="clarification", options=["yes", "no"])
+    else:
+        say = f"It is safe to pay again. The {_r_amt(t.amount)} to {cp} on {when} failed and no money left your account."
+    turn.ops.append(CardOp(card=TxnCard(txn=txn_schema(t, None))))
+    return _plain(turn, "payments.pay_again", say, ["Did I pay anyone twice by mistake?", "Show today's payments"])
 
 
 def h_case_status(turn: Turn) -> BrainReply:
@@ -696,6 +824,7 @@ HANDLERS = {
     "money.safe_to_spend": h_safe, "money.afford": h_afford, "savings.status": h_savings_status,
     "savings.change": h_savings_change, "credit.check": h_credit, "insurance.ask": h_insurance,
     "lang.switch": h_lang, "nav.open": h_nav, "payments.status": h_payments_status, "payments.verify": h_verify,
+    "payments.duplicate": h_duplicate, "payments.pay_again": h_pay_again,
 }
 
 
@@ -713,6 +842,8 @@ def _llm_intent(text: str, ctx: str = "") -> Optional[tuple[str, Optional[float]
         "case.status=see/track existing complaints; case.create=raise a NEW complaint about a problem or fraud; "
         "payments.failed_rights=a specific failed/stuck payment; payments.status=list of payments; "
         "payments.verify=did a specific incoming payment really arrive / is a payment screenshot real; "
+        "payments.duplicate=a payment was made or received twice by mistake, wants one back; "
+        "payments.pay_again=a payment showed no confirmation, should she pay again; "
         "trust.scan=check a suspicious SMS/message/link/call (KYC, lottery, refund, OTP requests); "
         "trust.golden_hour=money just stolen by fraud, needs urgent help; money.today/week=ONLY when asking about her own earnings/sales/income numbers (weather, news, general questions are chat); "
         "money.safe_to_spend=how much can I spend; money.afford=can I afford X; savings.status/change=savings goal; "

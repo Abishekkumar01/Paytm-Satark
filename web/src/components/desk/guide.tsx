@@ -3,7 +3,7 @@
    (each one was checked against Meera's answers). Tap a question, type it, or say it. */
 import * as React from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { ArrowUpRight, BadgeCheck, BookOpen, Building2, Headset, IndianRupee, Landmark, MapPin, PiggyBank, ShieldAlert, ShieldCheck, Scale, ClipboardList, X } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Copy, BookOpen, Building2, Headset, IndianRupee, Landmark, MapPin, PiggyBank, ShieldAlert, ShieldCheck, Scale, ClipboardList, X } from "lucide-react";
 
 export type Guide = { key: string; title: string; icon: typeof BookOpen; what: string; helps: string; steps: string[]; asks: string[] };
 
@@ -18,6 +18,11 @@ export const MERCHANT_GUIDES: Guide[] = [
     helps: "By RBI rules the bank must return failed money within a fixed time, or pay you ₹100 for every day it is late. Meera tracks that clock and raises the complaint for you.",
     steps: ["See which payment failed and whether money was debited.", "Check the RBI deadline and the compensation already owed.", "Say \"raise a complaint\". Meera reads it back and files it only after your yes."],
     asks: ["How much compensation am I owed?", "Raise a complaint for the 2,000 to Sri Balaji", "When will my money come back?", "Explain my RBI rights in simple words"] },
+  { key: "twice", title: "Paid twice", icon: Copy,
+    what: "Catches the same amount paid to the same person minutes apart, when the first payment showed no confirmation and you paid again. It also catches a customer who paid you twice.",
+    helps: "Get the extra money back even if the shop is in another state and you have no phone number: they get a one-tap return request in their Paytm app. No reply in 48 hours, and it becomes a complaint with both payments as proof.",
+    steps: ["No confirmation on screen? Ask Meera before you pay again.", "Paid twice already? Meera shows both payments and their UTRs.", "Say yes: the return request goes out and a complaint tracks it."],
+    asks: ["My payment to Kaveri Gas Agency didn't show any confirmation. Should I pay again?", "I paid Kaveri Gas Agency twice by mistake. Get one back.", "Did I pay anyone twice by mistake?", "Priya Hegde paid me twice, return the extra"] },
   { key: "case", title: "My complaints", icon: ClipboardList,
     what: "Each complaint you raised, its stage, the last update and the deadline the bank must meet.",
     helps: "No calling customer care to chase it. You see the progress and the deadline, and if the bank is late you see the compensation you are owed.",
@@ -72,6 +77,7 @@ export const STAFF_GUIDES: Record<string, Guide> = {
 export function merchantGuideFor(intent?: string): Guide | null {
   if (!intent) return null;
   const k = intent.startsWith("money.") ? "money"
+    : intent === "payments.duplicate" || intent === "payments.pay_again" ? "twice"
     : intent === "payments.failed_rights" || intent === "payments.status" || intent === "payments.verify" ? "failed"
     : intent.startsWith("case.") ? "case"
     : intent.startsWith("trust.") ? "scam"

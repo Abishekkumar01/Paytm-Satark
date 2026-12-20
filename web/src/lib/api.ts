@@ -41,6 +41,8 @@ export interface StaffOverview {
   ladder?: { label: string; value: number }[]; scam_types?: { label: string; value: number }[]; activations?: { label: string; value: number }[];
   comp_paid_month?: number;
   week?: { label: string; value: number }[]; goal?: { name: string; saved: number; target: number } | null; failed_count?: number;
+  duplicates?: { direction: "in" | "out"; amount: number; counterparty: string; gap_min: number; first_id: string; second_id: string;
+    first_at: string; second_at: string; first_utr: string; second_utr: string }[];
   region?: { open: number; tat_today: number; csat: number; fcr: number; reopen: number; rbi_cms: number; by_desk: Record<string, number>;
     by_category: { label: string; value: number }[]; trend: { label: string; tat: number; opened: number; resolved: number }[];
     teams: { team: string; tat: number; backlog: number }[];

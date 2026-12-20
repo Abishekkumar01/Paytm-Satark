@@ -2,7 +2,7 @@
 
 /* Paytm Satark design tokens: matte, calm, premium (docs/SPEC.md section 9). */
 :root {
-  --bg: #EEF3F9;
+  --bg: #E3EBF5;
   --surface: #ffffff;
   --surface-2: #F5F8FC;
   --ink: #0B1F3A;
@@ -56,10 +56,10 @@ body::before {
   z-index: -2;
   pointer-events: none;
   background:
-    linear-gradient(rgba(0, 46, 110, .03) 1px, transparent 1px) 0 0 / 64px 64px,
-    linear-gradient(90deg, rgba(0, 46, 110, .03) 1px, transparent 1px) 0 0 / 64px 64px,
-    radial-gradient(1200px 700px at 50% 120%, #DCEFFB 0%, transparent 60%),
-    linear-gradient(160deg, #E6EFF9 0%, #F1F5FB 50%, #E9F3FB 100%);
+    linear-gradient(rgba(0, 46, 110, .045) 1px, transparent 1px) 0 0 / 64px 64px,
+    linear-gradient(90deg, rgba(0, 46, 110, .045) 1px, transparent 1px) 0 0 / 64px 64px,
+    radial-gradient(1200px 700px at 50% 120%, #CFE6F7 0%, transparent 60%),
+    linear-gradient(160deg, #D8E4F2 0%, #E6EDF7 50%, #DAE8F6 100%);
   -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 35%, rgba(0,0,0,.75) 90%);
   mask-image: radial-gradient(ellipse at 50% 40%, #000 35%, rgba(0,0,0,.75) 90%);
 }
@@ -71,10 +71,10 @@ body::after {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(38vmax 34vmax at 18% 16%, rgba(0, 186, 242, .26), transparent 64%),
-    radial-gradient(34vmax 32vmax at 84% 14%, rgba(0, 46, 110, .16), transparent 64%),
-    radial-gradient(34vmax 32vmax at 16% 86%, rgba(0, 46, 110, .13), transparent 64%),
-    radial-gradient(38vmax 34vmax at 84% 86%, rgba(0, 186, 242, .24), transparent 64%);
+    radial-gradient(38vmax 34vmax at 18% 16%, rgba(0, 186, 242, .28), transparent 64%),
+    radial-gradient(34vmax 32vmax at 84% 14%, rgba(0, 46, 110, .2), transparent 64%),
+    radial-gradient(34vmax 32vmax at 16% 86%, rgba(0, 46, 110, .17), transparent 64%),
+    radial-gradient(38vmax 34vmax at 84% 86%, rgba(0, 186, 242, .26), transparent 64%);
   animation: satark-drift 40s ease-in-out infinite alternate;
 }
 @keyframes satark-drift {

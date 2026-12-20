@@ -285,6 +285,7 @@ export function DeskBoard({ ov, role, focus, setFocus, onAsk }: { ov: StaffOverv
         {role === "merchant" && <>
           <CaseList cases={cases} focus={focus} onPick={pick} title="My complaints · promise clock" />
           <div className="flex min-h-0 flex-col gap-3 [&>*:last-child]:shrink-0">
+            {!!ov.duplicates?.length && <PaidTwice items={ov.duplicates} onAsk={onAsk} />}
             <MiniBars title="My sales · last 7 days" unit="₹" items={ov.week || []} tone="bg-gradient-to-r from-[#00BAF2] to-[#0A5BB0]" onAsk={() => onAsk("How much did I earn this week?")} />
             {ov.goal && <GoalCard goal={ov.goal} onAsk={onAsk} />}
           </div>
@@ -323,5 +324,36 @@ export function GoalCard({ goal, onAsk }: { goal: { name: string; saved: number;
         </div>
       </button>
     </Card>
+  );
+}
+
+
+/** Paid twice by mistake: the same amount to (or from) the same person minutes apart, both went through. */
+function PaidTwice({ items, onAsk }: { items: NonNullable<StaffOverview["duplicates"]>; onAsk: (q: string) => void }) {
+  const t = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  return (
+    <div className="shrink-0 space-y-2">
+      {items.slice(0, 2).map((d) => {
+        const out = d.direction === "out";
+        return (
+          <motion.div key={d.second_id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+            className="relative overflow-hidden rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50 via-white to-white p-3 shadow-[0_10px_28px_-18px_rgba(124,58,237,.5)]">
+            <span className="absolute inset-y-0 left-0 w-1 bg-violet-500" />
+            <div className="flex items-start gap-2.5 pl-1.5">
+              <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-violet-100 text-[13px] font-black text-violet-700">×2</span>
+              <div className="min-w-0 flex-1">
+                <div className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-violet-700">{out ? "Paid twice?" : "A customer paid you twice"}</div>
+                <div className="truncate text-[13.5px] font-semibold text-slate-900">₹{d.amount.toLocaleString("en-IN")} {out ? "to" : "from"} {d.counterparty}, {d.gap_min} min apart</div>
+                <div className="truncate text-[11.5px] text-slate-500">{t(d.first_at)} and {t(d.second_at)} · both went through</div>
+              </div>
+              <button onClick={() => onAsk(out ? `I paid ${d.counterparty} twice by mistake. Get one back.` : `${d.counterparty} paid me twice, return the extra`)}
+                className="shrink-0 self-center rounded-full bg-violet-600 px-3 py-1.5 text-[12px] font-semibold text-white shadow-sm transition hover:bg-violet-700">
+                {out ? "Get it back" : `Return ₹${d.amount.toLocaleString("en-IN")}`}
+              </button>
+            </div>
+          </motion.div>
+        );
+      })}
+    </div>
   );
 }

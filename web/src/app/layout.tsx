@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Noto_Sans_Devanagari, Noto_Sans_Kannada } from "next/font/google";
 import { Toaster } from "sonner";
 import { Providers } from "@/components/providers";
+import { SatarkWatermark } from "@/components/brand/logo";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={`${jakarta.variable} ${deva.variable} ${kannada.variable}`}>
       <body className="min-h-dvh antialiased">
+        <SatarkWatermark />
         <Providers>{children}</Providers>
         <Toaster position="top-center" closeButton duration={4200} gap={10} toastOptions={{ classNames: { toast: "satark-toast", title: "satark-toast-title", description: "satark-toast-desc", icon: "satark-toast-icon", closeButton: "satark-toast-close" } }} />
       </body>

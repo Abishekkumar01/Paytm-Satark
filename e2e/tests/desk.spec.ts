@@ -130,3 +130,20 @@ test("voice screen: controls in order, desk menu lists every desk", async ({ pag
   await page.locator('button[aria-haspopup="listbox"]').click();
   for (const d of Object.values(DESKS)) await expect(page.getByRole("option").filter({ hasText: d.name }).first()).toBeVisible();
 });
+
+test("paid twice: board alert, sidebar button and guide; nothing is raised without a yes", async ({ page }) => {
+  await page.goto("/desk?role=merchant");
+  await expect(page.locator("main h1")).toContainText("Rekha");
+  await expect(page.getByText("Paid twice?").first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/Kaveri Gas Agency, \d+ min apart/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Return ₹180/ })).toBeVisible();
+  await askAndWait(page, () => page.getByRole("button", { name: "Get it back" }).click());
+  expect(await capText(page)).toMatch(/twice/);
+  await expect(page.getByText("Paid twice? Ask for one back")).toBeVisible();
+  await expect(page.getByText(/UTR \d+/).first()).toBeVisible();
+  await expect(page.getByText("How this helps you").first()).toBeVisible();
+  await askAndWait(page, () => page.getByRole("button", { name: "No", exact: true }).first().click());
+  // sidebar entry finds it again: the "no" raised nothing
+  await askAndWait(page, () => page.getByRole("button", { name: "Paid twice?" }).click());
+  expect(await capText(page)).toMatch(/Kaveri Gas Agency|twice/);
+});

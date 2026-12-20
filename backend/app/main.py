@@ -56,6 +56,9 @@ def ensure_seeded() -> None:
     if empty:
         reseed()
     ensure_staff()
+    from .seed import ensure_duplicates
+    with _seed_lock, SessionLocal() as db:
+        ensure_duplicates(db)  # paid-twice examples, added once to an existing database
 
 
 def ensure_staff() -> None:

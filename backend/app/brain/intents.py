@@ -12,7 +12,7 @@ from typing import Optional
 INTENTS = [
     "greet", "help", "identity", "payments.status", "payments.failed_rights", "case.create", "case.status",
     "trust.scan", "trust.golden_hour", "money.today", "money.week", "money.safe_to_spend", "money.afford",
-    "payments.verify", "repeat", "savings.status", "savings.change", "credit.check", "insurance.ask", "lang.switch", "nav.open",
+    "payments.verify", "payments.duplicate", "payments.pay_again", "repeat", "savings.status", "savings.change", "credit.check", "insurance.ask", "lang.switch", "nav.open",
     "confirm.yes", "confirm.no", "smalltalk", "unknown",
 ]
 
@@ -164,6 +164,18 @@ SCREEN_WORDS = {
 _NAV_FIRST = re.compile(r"^\s*(please\s+)?(open|go to|take me to|show me the|show the|kholo|tegi|torisi)\b", re.I)
 
 
+DUPLICATE = re.compile(
+    r"\b(paid|pay|sent|send|deducted|debited|charged|cut|went)\b.{0,40}\b(twice|two times|2 times|double)\b"
+    r"|\b(twice|two times|double)\b.{0,25}\b(paid|payment|deducted|debited|charged)\b"
+    r"|\b(double|duplicate)\s+(payment|debit|deduction|charge|transaction)s?\b"
+    r"|\bpaid (it |him |her |them )?again by mistake\b|\bpaid .{0,30}\bagain by mistake\b"
+    r"|\banyone twice\b|\bpaid me twice\b", re.I)
+PAY_AGAIN = re.compile(
+    r"\b(should|can|shall|do|must) i (pay|send|try|make)( (it|the payment|that|money))? again\b"
+    r"|\b(didn'?t|did not|does not|doesn'?t|not) (get |see |show |showing )?(me )?(any |the |a )?(payment )?(confirmation|screenshot|success( screen| message)?)\b"
+    r"|\bno (payment )?(confirmation|screenshot|success message)\b", re.I)
+
+
 def classify(text: str, has_pending: bool) -> str:
     t = text.strip()
     if has_pending:
@@ -173,6 +185,12 @@ def classify(text: str, has_pending: bool) -> str:
             return "confirm.no"
     if _NAV_FIRST.search(t) and screen_for(t) and len(t.split()) <= 6:
         return "nav.open"
+    # Paid twice by mistake (before the "money back" shortcut below: "I paid twice, get my money back")
+    if DUPLICATE.search(t):
+        return "payments.duplicate"
+    # "It didn't show a confirmation, should I pay again?": check the first payment before she pays twice
+    if PAY_AGAIN.search(t):
+        return "payments.pay_again"
     # She says up front that this is a message to check: always a scan, even with amounts or "refund" inside it.
     if re.match(r"^\s*(please\s+)?(check (this|the|my) (message|sms|msg|link|request|whatsapp)|is (this|that|it|the) "
                 r"((link|message|sms|msg|website|site|number|request|call|offer) )?(a )?(scam|fraud|safe|real|fake|genuine))\b", t, re.I) \

@@ -227,6 +227,7 @@ function suggestions(c: AgentCase): string[] {
     pending_receipt: ["Payer bank confirms credit is pending; settles by T+1", "Asked the payer bank to push the credit status", `Credit of ${amt} confirmed by beneficiary bank`],
     fraud: ["1930 complaint reference recorded; beneficiary flagged for freeze", "Asked the customer to keep screenshots and SMS", "Lien request raised on the beneficiary account"],
     wrong_transfer: ["Return request sent to beneficiary bank with customer consent", "Beneficiary contacted via their bank; awaiting response"],
+    duplicate: [`Payee returned the second payment of ${amt} with one tap`, "No reply in 48 hours: dispute raised with the payee's bank, both UTRs attached"],
     refund: [`Merchant refund of ${amt} traced; credited to source account`, "Refund pending at merchant; follow-up raised"],
     other: ["Called the customer and explained next steps"],
   };

@@ -289,6 +289,7 @@ def seed(db: Session, now: Optional[datetime] = None) -> None:
     _seed_cases(db, now, rng)
     _seed_audit(db, now, rng)
     db.commit()
+    ensure_duplicates(db, now)
 
 
 def _case(db: Session, *, id, user, txn, category, title, description, channel, status, priority, created,
@@ -440,3 +441,39 @@ def top_up_sales(db: Session, now: Optional[datetime] = None, user: str = "u_lak
     if added:
         db.commit()
     return added
+
+
+
+def ensure_duplicates(db: Session, now: Optional[datetime] = None) -> bool:
+    """Paid-twice examples for the merchant (idempotent, never resets anything):
+    she paid Kaveri Gas Agency the same 3,200 twice two minutes apart (no confirmation showed the first time), and a
+    customer, Priya Hegde, paid her 180 twice. Her balance is kept as it was by moving the opening balance."""
+    if db.get(TxnRow, "TXN-24111"):
+        return False
+    now = (now or now_ist()).astimezone(IST)
+    lak = "u_lakshmi"
+    user = db.get(UserRow, lak)
+    if not user:
+        return False
+    y = (now - timedelta(days=1)).date()
+    first = _at(y, 16, 5)
+    sale = now - timedelta(hours=2, minutes=40) if now.hour >= 9 else _at(y, 13, 10)
+    rows = [
+        TxnRow(id="TXN-24110", user_id=lak, direction="out", amount=3200, counterparty="Kaveri Gas Agency",
+               counterparty_vpa_masked="ka••••••@okicici", status="success", debited=True, rail="UPI", category="Supplies",
+               created_at=first, utr="418236551902", note="Commercial LPG cylinders. No confirmation showed on screen"),
+        TxnRow(id="TXN-24111", user_id=lak, direction="out", amount=3200, counterparty="Kaveri Gas Agency",
+               counterparty_vpa_masked="ka••••••@okicici", status="success", debited=True, rail="UPI", category="Supplies",
+               created_at=first + timedelta(minutes=2), utr="418236574410", note="Paid again"),
+        TxnRow(id="TXN-24112", user_id=lak, direction="in", amount=180, counterparty="Priya Hegde",
+               counterparty_vpa_masked="pr••••••@ybl", status="success", debited=False, rail="UPI", category="Sales",
+               created_at=sale, utr="418240019233", note="Lunch tiffin"),
+        TxnRow(id="TXN-24113", user_id=lak, direction="in", amount=180, counterparty="Priya Hegde",
+               counterparty_vpa_masked="pr••••••@ybl", status="success", debited=False, rail="UPI", category="Sales",
+               created_at=sale + timedelta(minutes=1), utr="418240021870", note="Lunch tiffin"),
+    ]
+    for r in rows:
+        db.add(r)
+    user.opening_balance = round((user.opening_balance or 0) + 3200 * 2 - 180 * 2, 2)  # balance today unchanged
+    db.commit()
+    return True
