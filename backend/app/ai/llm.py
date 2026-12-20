@@ -55,8 +55,9 @@ def _read_env_file() -> _Cfg:
 
 
 class LLMClient:
-    FAIL_THRESHOLD = 2
-    COOLDOWN_S = 60.0
+    FAIL_THRESHOLD = 1
+    COOLDOWN_S = 90.0
+    CONNECT_S = 1.5   # an unreachable gateway (no VPN) fails in 1.5 s, not the full answer timeout
 
     def __init__(self) -> None:
         self._cfg = _read_env_file()
@@ -82,6 +83,34 @@ class LLMClient:
     def _breaker_open(self) -> bool:
         with self._lock:
             return time.monotonic() < self._open_until
+
+    def watch(self, every_s: float = 30.0) -> None:
+        """Background check so no user request ever waits on a down gateway: while it is unreachable the
+        breaker stays open and replies come straight from the rules; once it answers again it is used again."""
+        if self.disabled:
+            return
+
+        def loop() -> None:
+            while True:
+                ok = False
+                try:
+                    headers = {"Content-Type": "application/json"}
+                    if self._cfg.key:
+                        headers["Authorization"] = f"Bearer {self._cfg.key}"
+                    with httpx.Client(timeout=httpx.Timeout(4.0, connect=self.CONNECT_S), verify=not self._cfg.insecure) as c:
+                        r = c.post(f"{self._cfg.url}/chat/completions", headers=headers, json={
+                            "model": self._cfg.model, "messages": [{"role": "user", "content": "ping"}], "max_tokens": 1,
+                            "chat_template_kwargs": {"enable_thinking": False}})
+                    ok = r.status_code < 500
+                except Exception:  # noqa: BLE001 - any failure means "down"
+                    ok = False
+                with self._lock:
+                    self._last_ok = ok
+                    self._open_until = 0.0 if ok else time.monotonic() + every_s + 5
+                    self._fails = 0
+                time.sleep(every_s)
+
+        threading.Thread(target=loop, name="llm-watch", daemon=True).start()
 
     def _record(self, ok: bool) -> None:
         with self._lock:
@@ -121,7 +150,7 @@ class LLMClient:
             "chat_template_kwargs": {"enable_thinking": False},
         }
         try:
-            with httpx.Client(timeout=timeout, verify=not self._cfg.insecure) as c:
+            with httpx.Client(timeout=httpx.Timeout(timeout, connect=self.CONNECT_S), verify=not self._cfg.insecure) as c:
                 r = c.post(f"{self._cfg.url}/chat/completions", json=body, headers=headers)
             r.raise_for_status()
             content = r.json()["choices"][0]["message"]["content"] or ""

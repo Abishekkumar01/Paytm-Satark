@@ -178,8 +178,8 @@ export function DeskApp() {
     try { localStorage.setItem("satark.role", k); } catch { /* nothing */ }
     const done = sa.bindUser(r.user_id);
     greetAfterLoad.current = true; // Meera greets once the new desk is on screen, not during the switch
-    window.setTimeout(() => { void done.then(() => setRole(k)); }, 700);
-    window.setTimeout(() => setPortal(null), 1500);
+    window.setTimeout(() => { void done.then(() => setRole(k)); }, 450);
+    window.setTimeout(() => setPortal(null), 1000);
     const label = r.key === "merchant" ? "Merchant" : r.title.split(",")[0];
     window.setTimeout(() => toast.success(`Switched to ${label}`, { description: byVoice ? "Switched by voice. Meera is telling you what this desk can do." : "Meera will tell you what this desk can do." }), 900);
 
@@ -189,7 +189,7 @@ export function DeskApp() {
   React.useEffect(() => {
     if (!greetAfterLoad.current || !ov || portal) return;
     greetAfterLoad.current = false;
-    const id = window.setTimeout(() => sa.greetDesk(), 350);
+    const id = window.setTimeout(() => sa.greetDesk(), 200);
     return () => window.clearTimeout(id);
   }, [ov, portal, sa]);
 
@@ -216,7 +216,7 @@ export function DeskApp() {
     const words = lastText.split(/\s+/);
     let i = 0;
     setCascade("");
-    const id = window.setInterval(() => { i += 1; setCascade(words.slice(0, i).join(" ")); if (i >= words.length) window.clearInterval(id); }, 230);
+    const id = window.setInterval(() => { i += 1; setCascade(words.slice(0, i).join(" ")); if (i >= words.length) window.clearInterval(id); }, 80);
     return () => window.clearInterval(id);
   }, [lastText, sa.voiceLive]);
 
@@ -269,7 +269,7 @@ export function DeskApp() {
           <span className="grid size-9 place-items-center rounded-full bg-[conic-gradient(from_0deg,#002E6E,#00BAF2,#0A5BB0,#002E6E)] p-[2px]"><span className="grid size-full place-items-center rounded-full bg-white text-[13px] font-extrabold text-[#002E6E]">S</span></span>
           <div><div className="text-[15px] font-extrabold leading-tight text-[#002E6E]">Paytm <span className="text-[#00BAF2]">Satark</span></div><div className="text-[11px] text-slate-500">{role === "merchant" ? "Aware. Assured. Always." : "Operations · Karnataka"}</div></div>
         </div>
-        <button onClick={() => { sa.reset(); setViz(null); }} className="flex items-center gap-2 rounded-xl border border-white/70 bg-white/70 px-3 py-2 text-[13px] font-semibold shadow-sm hover:bg-white">
+        <button onClick={() => { sa.reset(); setViz(null); setFocus(null); setConfirmQ(null); setHideCards(null); load(); toast.success("New conversation", { description: "Meera has cleared the chat. Your desk is as it was." }); }} className="flex items-center gap-2 rounded-xl border border-white/70 bg-white/70 px-3 py-2 text-[13px] font-semibold shadow-sm hover:bg-white">
           <MessageSquarePlus className="size-4 text-[#00BAF2]" /> New conversation
         </button>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
@@ -291,7 +291,7 @@ export function DeskApp() {
           {role && DASH[role] && (
             <div>
               <div className="px-2 pb-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-400">Dashboards</div>
-              <button onClick={() => { setViz(null); load(); }} className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-[13px] hover:bg-white/60"><LayoutDashboard className="size-4 text-slate-500" />Overview</button>
+              <button onClick={() => { setViz(null); setFocus(null); setConfirmQ(null); if (last) setHideCards(last.id); load(); }} className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-[13px] hover:bg-white/60"><LayoutDashboard className="size-4 text-slate-500" />Overview</button>
               {DASH[role].map((d) => (
                 <button key={d.label} onClick={() => ask(d.say)} className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-[13px] hover:bg-white/60"><d.icon className="size-4 text-slate-500" />{d.label}</button>
               ))}
@@ -362,7 +362,7 @@ export function DeskApp() {
                 </div>
               </motion.div>
             ) : ov && role ? (
-              <motion.div key={"board-" + role} className="absolute inset-0 px-2" initial={{ opacity: 0, y: 34, scale: 0.97, filter: "blur(10px)" }} animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }} exit={{ opacity: 0 }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}>
+              <motion.div key={"board-" + role} className="absolute inset-0 px-2" initial={{ opacity: 0, y: 34, scale: 0.97, filter: "blur(10px)" }} animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}>
                 <DeskBoard ov={ov} role={role} focus={focus} setFocus={setFocus} onAsk={ask} />
               </motion.div>
             ) : null}

@@ -68,16 +68,16 @@ export function Portal({ target }: { target: PortalTarget | null }) {
                 <Avatar text={target.initials} color={target.color} size={target.fromInitials ? 78 : 92} delay={0.28} ring role={target.roleKey} />
               </div>
             </div>
-            <motion.h2 initial={{ y: 12, opacity: 0, filter: "blur(6px)" }} animate={{ y: 0, opacity: 1, filter: "blur(0px)" }} transition={{ delay: 0.32, duration: 0.55, ease: EASE }}
+            <motion.h2 initial={{ y: 12, opacity: 0, filter: "blur(6px)" }} animate={{ y: 0, opacity: 1, filter: "blur(0px)" }} transition={{ delay: 0.2, duration: 0.4, ease: EASE }}
               className="mt-6 text-[clamp(22px,2.8vw,32px)] font-extrabold tracking-tight" style={{ color: NAVY }}>
               Opening the {target.person} desk
             </motion.h2>
-            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.45, duration: 0.5 }}
+            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3, duration: 0.35 }}
               className="mt-1.5 text-[11.5px] font-bold uppercase tracking-[0.2em]" style={{ color: "#0A7FC0" }}>
               {target.title} · {target.level}
             </motion.p>
             <div className="mt-6 h-[3px] w-52 overflow-hidden rounded-full bg-[#002E6E]/10">
-              <motion.span className="block h-full rounded-full" style={{ background: `linear-gradient(90deg, ${NAVY}, ${SKY})` }} initial={{ width: 0 }} animate={{ width: "100%" }} transition={{ duration: 1.1, ease: "easeInOut" }} />
+              <motion.span className="block h-full rounded-full" style={{ background: `linear-gradient(90deg, ${NAVY}, ${SKY})` }} initial={{ width: 0 }} animate={{ width: "100%" }} transition={{ duration: 0.8, ease: "easeInOut" }} />
             </div>
           </motion.div>
           <style>{`

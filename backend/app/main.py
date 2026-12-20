@@ -16,6 +16,7 @@ from typing import Any, Optional
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from .ai.llm import get_llm
 from fastapi.responses import JSONResponse
 from sqlalchemy import func, select
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -90,6 +91,7 @@ async def lifespan(_: FastAPI):
     config.LOG_DIR.mkdir(parents=True, exist_ok=True)
     ensure_seeded()
     _top_up(force=True)
+    get_llm().watch()  # keeps the model's up/down state fresh off the request path
     yield
 
 
