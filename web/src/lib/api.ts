@@ -90,7 +90,7 @@ const patch = <T>(path: string, body: unknown, user?: string) => req<T>(path, { 
 export interface ScreenCheck {
   id: string | null; need_typed?: boolean; score: number; band: "genuine" | "review" | "fake"; say: string; read_by?: string;
   fields?: { amount?: number | string | null; utr?: string | null; when?: string | null; payer?: string | null; payee?: string | null; status?: string | null; app?: string | null };
-  good: string[]; bad: string[]; case_id: string | null; txn_id?: string | null; status: string; image: string | null;
+  good: string[]; bad: string[]; notes?: string[]; case_id: string | null; txn_id?: string | null; status: string; image: string | null;
 }
 export interface ScreenView {
   id: string; user_id: string; merchant?: string | null; at: string; score: number; band: "genuine" | "review" | "fake"; status: string; verdict: string | null;
@@ -110,6 +110,7 @@ export const api = {
   transaction: (id: string) => req<Txn>("/transactions/" + id),
   summary: () => req<FinanceSummary>("/finance/summary"),
   screenCheck: (b: { image?: string; utr?: string; amount?: number }) => post<ScreenCheck>("/screens/check", b),
+  screenAppeal: (id: string, note?: string) => post<{ id: string; case_id: string; already: boolean; say: string }>(`/screens/${id}/appeal`, { note }),
   screenStage: (image: string) => post<{ ok: boolean }>("/screens/stage", { image }),
   screenSamples: () => req<ScreenSample[]>("/screens/samples"),
   screenQueue: () => req<ScreenView[]>("/screens/queue"),

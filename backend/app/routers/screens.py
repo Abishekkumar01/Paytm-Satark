@@ -78,6 +78,23 @@ def image(sc_id: str, db: Session = Depends(get_db)):
     return FileResponse(p)
 
 
+class AppealReq(BaseModel):
+    note: Optional[str] = Field(None, max_length=300)
+
+
+@router.post("/{sc_id}/appeal")
+def appeal(sc_id: str, body: Optional[AppealReq] = None, user: UserRow = Depends(current_user),
+           db: Session = Depends(get_db), rid: Optional[str] = Depends(request_id)):
+    try:
+        row, c, again = screens.appeal(db, user, sc_id[:16], channel="app", note=body.note if body else None, request_id=rid)
+    except LookupError as e:
+        raise AppError(404, "not_found", f"Screenshot check {sc_id[:16]} was not found.") from e
+    return {"id": row.id, "case_id": c.id, "already": again,
+            "say": (f"Complaint {c.id} already tracks this screenshot." if again else
+                    f"Done. Complaint {c.id} is with the Fraud Prevention Officer's scrutiny desk. You will hear back "
+                    f"within {screens.REVIEW_PROMISE}.")}
+
+
 @router.post("/{sc_id}/review")
 def review(sc_id: str, body: ReviewReq, user: UserRow = Depends(agent_user), db: Session = Depends(get_db),
            rid: Optional[str] = Depends(request_id)):

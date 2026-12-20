@@ -408,11 +408,16 @@ def h_duplicate(turn: Turn) -> BrainReply:
             f"2nd: {inr(amt)} to {cp}, {_clock(b)} · {mins} later · UTR {b.utr}",
             "Both went through, so the money reached them twice.",
             f"{cp} gets a one-tap request in their Paytm app to return {inr(amt)}. No phone number or visit needed.",
-            "No reply in 48 hours: it becomes a complaint with both payments as proof, and the bank dispute is raised for you."],
+            "No reply in 48 hours: it becomes a complaint with both payments as proof, and the bank dispute is raised for you.",
+            "RBI rule: had a payment failed with money taken, the bank must return it in 1 day (T+1), or pay you ₹100 for every day of delay."],
             confirm_text="Yes, ask for it back", cancel_text="No")))
-        say = (f"You paid {cp} {_r_amt(amt)} twice, {mins} apart, and both went through. Shall I ask them to return the "
-               f"second payment? They get a one-tap request in their Paytm app, so you do not need their phone number. "
-               f"If they do not reply in 48 hours, I will make it a complaint with both payments as proof.")
+        say = (f"Don't worry, this is fixable. I checked your account: you paid {cp} {_r_amt(amt)} twice, {mins} apart, "
+               f"and both went through, so the first one did not really fail. The screen just did not confirm it. "
+               f"Had money been taken on a failed payment, RBI rules make the bank return it within one day, and pay you "
+               f"100 rupees for every day of delay. Here {cp} has the extra money, so we ask them for it. "
+               f"Shall I ask them to return the second payment? They get a one-tap request in their Paytm app, so you do "
+               f"not need their phone number. If they do not reply in 48 hours, I will make it a complaint with both "
+               f"payments as proof.")
         return _plain(turn, "payments.duplicate", say, ["Yes, ask for it back", "No"], kind="clarification", options=["yes", "no"])
     turn.st.pending_action = {"type": "dup.return", "txn_id": b.id}
     turn.ops.append(CardOp(card=ConfirmCard(title="A customer paid you twice", lines=[
@@ -450,8 +455,14 @@ def _do_duplicate(turn: Turn, pa: dict[str, Any]) -> BrainReply:
     turn.ops.append(CardOp(card=CaseCard(case=case_schema(turn.db, c))))
     say = (f"Done. I have asked {t.counterparty} to return {_r_amt(t.amount)}. Complaint {_spoken_id(c.id)} tracks it. "
            f"They can return it with one tap in their app. If they do not reply in 48 hours, our grievance team takes it "
-           f"up as a dispute with their bank, with both payments as proof. I will tell you when the money is back.")
-    return _plain(turn, "payments.duplicate", say, ["What is the status of my complaint?", "Show today's payments"])
+           f"up as a dispute with their bank, with both payments as proof, and you will hear from us within 2 working "
+           f"days. One more question: do you think someone tricked you into paying? Say yes and I will help you call "
+           f"1930 in the golden hour and file an urgent fraud complaint, or say no if it was an honest mistake.")
+    turn.st.followup = {"own": turn.st.turns,
+                        "yes": f"I was cheated, I paid {inr(t.amount, symbol=False)} rupees to {t.counterparty} and want to report it",
+                        "no_say": f"Good. Then the return request is enough. I will tell you as soon as {t.counterparty} "
+                                  f"sends the {_r_amt(t.amount)} back."}
+    return _plain(turn, "payments.duplicate", say, ["Yes, I was cheated", "No, it was a mistake"])
 
 
 def h_pay_again(turn: Turn) -> BrainReply:
@@ -962,6 +973,8 @@ _FOLLOW_LANG = {"hi": "और किसी चीज़ में मदद क�
 
 
 def _with_follow_up(reply: BrainReply, intent: str, lang: str, st: "SessionState") -> BrainReply:
+    if st.followup and st.followup.get("own") == st.turns:
+        return reply  # the handler asked its own follow-up question this turn: keep it and its chips
     st.followup = None
     say = (reply.say or "").rstrip()
     if not say or reply.kind == "refusal" or st.pending_action or reply.options:
@@ -1081,6 +1094,8 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
     role = role_for_user(user.id)
     staff_fu = role == "merchant" and st.followup and st.followup.get("switch")
     sw = None if staff_fu else detect_switch(text, role)
+    if sw == role and not re.search(r"\b(switch|log ?in|login|go (back )?to|take me|open|back to)\b", text, re.I):
+        sw = None  # already on this desk: answer the question instead of repeating the greeting
     if _HELLO.match(text or "") and not st.pending_action:
         reply = greet_reply(turn, role)
     elif sw:  # asking for the desk you are already on repeats its greeting (what you can ask here)

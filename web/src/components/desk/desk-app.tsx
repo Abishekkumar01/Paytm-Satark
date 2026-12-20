@@ -431,7 +431,7 @@ export function DeskApp() {
 
       <NoticeStack notes={live.notes} onClose={live.close} onOpen={(n) => { live.close(n.id); if (n.case_id) ask(`Open ${n.case_id}`); }} />
       <Portal target={portal} />
-      <ScreenCheckSheet open={shotOpen} onClose={() => setShotOpen(false)} onDone={() => load()} />
+      <ScreenCheckSheet open={shotOpen} onClose={() => setShotOpen(false)} onDone={() => load()} onAsk={ask} />
       <GuideSheet open={guideOpen} role={role} start={merchantGuideFor(last?.intent)?.key} onClose={() => setGuideOpen(false)} onAsk={ask} />
     </div>
   );

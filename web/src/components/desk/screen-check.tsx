@@ -69,7 +69,8 @@ const readFile = async (f: File) => {
   return cv.toDataURL("image/jpeg", 0.88);
 };
 
-export function ScreenCheckSheet({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone?: (r: ScreenCheck) => void }) {
+export function ScreenCheckSheet({ open, onClose, onDone, onAsk }: { open: boolean; onClose: () => void; onDone?: (r: ScreenCheck) => void; onAsk?: (t: string) => void }) {
+  const [appealing, setAppealing] = React.useState(false);
   const [img, setImg] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [res, setRes] = React.useState<ScreenCheck | null>(null);
@@ -155,13 +156,13 @@ export function ScreenCheckSheet({ open, onClose, onDone }: { open: boolean; onC
                 {!res && !busy && !err && (
                   <div className="space-y-3">
                     <p className="text-[14px] leading-relaxed text-slate-600">A customer says they paid, but the money is not in your account? Upload their screenshot. Meera reads the <b>amount, UTR and time</b>, then checks them against the payments <b>you actually received</b>.</p>
-                    {[["80% and above", "Real: the payment is in your account. Hand over the goods.", "#059669"], ["40 to 79%", "Not sure: a ticket goes to our Fraud Prevention Officer, who checks with the bank. Answer within 2 working days.", "#D97706"], ["Below 40%", "Likely fake: not in your account and the screenshot does not add up. Do not hand over the goods.", "#DC2626"]].map(([k, v, c]) => (
+                    {[["80% and above", "Real: the money is in your account (the only proof). Hand over the goods.", "#059669"], ["40 to 79%", "Not received yet, screenshot looks real: a ticket goes to our Fraud Prevention Officer, who checks the reference with the bank. Answer within 2 working days.", "#D97706"], ["Below 40%", "Likely fake: not received, and the screenshot fails a hard check (no or wrong UPI reference, paid to someone else, future time, edited amount).", "#DC2626"]].map(([k, v, c]) => (
                       <div key={k} className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50/60 p-3">
                         <span className="mt-1 size-2.5 shrink-0 rounded-full" style={{ background: c }} />
                         <div><div className="text-[12.5px] font-bold" style={{ color: c }}>{k}</div><div className="text-[13px] text-slate-600">{v}</div></div>
                       </div>
                     ))}
-                    <div className="text-[11.5px] text-slate-400">We never decide from the picture alone: your own account is the proof.</div>
+                    <div className="text-[11.5px] text-slate-400">The screenshot’s age is never counted against it. Under RBI’s T+1 rule, money taken but not credited goes back to the customer, with ₹100 a day for any delay.</div>
                   </div>
                 )}
                 {busy && (
@@ -204,7 +205,20 @@ export function ScreenCheckSheet({ open, onClose, onDone }: { open: boolean; onC
                     <div className="space-y-1.5">
                       {res.good.map((g) => <div key={g} className="flex items-start gap-2 text-[13px] text-slate-700"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />{g}</div>)}
                       {res.bad.map((b) => <div key={b} className="flex items-start gap-2 text-[13px] text-slate-700"><XCircle className="mt-0.5 size-4 shrink-0 text-rose-500" />{b}</div>)}
+                      {(res.notes || []).map((n) => <div key={n} className="flex items-start gap-2 rounded-xl bg-[#EEF7FD] px-2.5 py-1.5 text-[12.5px] text-[#0B4A7A]"><CircleHelp className="mt-0.5 size-4 shrink-0 text-[#0A7FC0]" />{n}</div>)}
                     </div>
+                    {!res.case_id && res.band !== "genuine" && res.id && (
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
+                        <div className="text-[12.5px] text-slate-600">Think this is wrong, or want a person to confirm it? Raise a ticket: our Fraud Prevention Officer checks the reference with the customer’s bank and replies within 2 working days.</div>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <button disabled={appealing} onClick={async () => { setAppealing(true); try { const a = await api.screenAppeal(res.id!); setRes({ ...res, case_id: a.case_id, status: "in_review" }); toast.success(a.say); onDone?.(res); } catch (e) { toast.error(e instanceof Error ? e.message : "Could not raise the ticket."); } finally { setAppealing(false); } }}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[#012B72] px-3.5 py-2 text-[12.5px] font-semibold text-white hover:bg-[#0A3E95] disabled:opacity-60">
+                            {appealing ? <Loader2 className="size-3.5 animate-spin" /> : <ClipboardCheck className="size-3.5" />}Raise a ticket and appeal</button>
+                          {onAsk && <button onClick={() => { onClose(); onAsk(`Raise a ticket for screenshot ${res.id}`); }}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[#9CD8F3] bg-white px-3.5 py-2 text-[12.5px] font-semibold text-[#0A5BB0] hover:bg-[#F3FAFE]"><MessageSquareText className="size-3.5" />Ask Meera to raise it (voice or chat)</button>}
+                        </div>
+                      </div>
+                    )}
                     {res.case_id && (
                       <div className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-3">
                         <ClipboardCheck className="size-5 shrink-0 text-amber-600" />
@@ -278,7 +292,7 @@ const PART_ICON = { screenshot: ImageUp, message: MessageSquareText, link: Link2
 const PART_TONE = { ok: "#059669", warn: "#D97706", bad: "#DC2626", unknown: "#64748B" } as const;
 
 /** Meera's one-go Scam X-Ray answer: overall match confidence, then the screenshot, message and link verdicts. */
-export function XrayView({ card }: { card: XrayCard }) {
+export function XrayView({ card, onAnswer }: { card: XrayCard; onAnswer?: (t: string) => void }) {
   const band = BAND[card.band];
   return (
     <div className="overflow-hidden rounded-2xl border bg-white" style={{ borderColor: band.tone + "40" }}>
@@ -292,6 +306,12 @@ export function XrayView({ card }: { card: XrayCard }) {
         {card.image && <img src={apiBase() + card.image} alt="Checked screenshot" className="h-16 w-11 shrink-0 rounded-md border border-slate-200 object-cover" />}
       </div>
       <div className="grid gap-2 p-3 md:grid-cols-3">
+        {card.band !== "genuine" && !card.case_id && card.screen_id && onAnswer && (
+          <div className="flex flex-wrap items-center gap-2 md:col-span-3">
+            <button onClick={() => onAnswer(`Raise a ticket for screenshot ${card.screen_id}`)} className="inline-flex items-center gap-1.5 rounded-full bg-[#012B72] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#0A3E95]"><ClipboardCheck className="size-3.5" />Raise a ticket and appeal</button>
+            <span className="text-[11.5px] text-slate-500">Goes to the Fraud Prevention Officer · answer within 2 working days</span>
+          </div>
+        )}
         {card.parts.map((p, i) => {
           const Icon = PART_ICON[p.kind]; const tone = PART_TONE[p.verdict];
           return (

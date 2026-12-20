@@ -162,7 +162,7 @@ _SWITCH_VERB = re.compile(
     r"\b(switch|change|log ?in|login|sign ?in|signin|become|act as|view as|take me|go to|goto|go back to|jump|"
     r"move to|move me|log me|put me|bring up|let me be|i am the|i'm the|as the|as a|as an)\b|ಬದಲಾಯಿಸಿ|ಗೆ ಹೋಗಿ|ಲಾಗಿನ್|ತೆರೆಯಿರಿ|ಹೋಗೋಣ", re.I)
 _PLACE_WORD = re.compile(
-    r"\b(page|portal|login|desk|view|dashboard|screen|mode|console|side|profile|account|seat|role|workspace|panel|"
+    r"\b(page|portal|login|desk|view|dashboard|mode|console|profile|seat|role|workspace|panel|"
     r"perspective)\b|ಪುಟ|ಡ್ಯಾಶ್‌?ಬೋರ್ಡ್|ಡೆಸ್ಕ್", re.I)
 _FILLER = re.compile(r"\b(the|a|an|please|now|ok|okay|meera|hey|to|me|my|of|go|open|show)\b", re.I)
 _QUESTION_ABOUT = re.compile(r"^\s*(who|what|why|when|where|whose|is|are|does|do|tell me about|explain)\b", re.I)
@@ -170,6 +170,20 @@ KN_ALIASES = {"ವ್ಯಾಪಾರಿ": "merchant", "ಅಂಗಡಿ": "mercha
               "ರಿಸ್ಕ್": "risk", "ವಂಚನೆ ತಂಡ": "risk", "ಫೀಲ್ಡ್": "field", "ಮಾರಾಟ ತಂಡ": "field", "ವಲಯ ಮುಖ್ಯಸ್ಥ": "ops",
               "ಮುಖ್ಯಸ್ಥ": "ops", "ಮ್ಯಾನೇಜರ್": "ops", "ಮುಖ್ಯ ಕಾರ್ಯದರ್ಶಿ": "ops", "ಸಪೋರ್ಟ್": "l1", "ಎಲ್ 1": "l1", "ಎಲ್ 2": "l2"}
 _ALIAS_INDEX = sorted(((a, r.key) for r in ROLES.values() for a in r.aliases), key=lambda x: -len(x[0]))
+
+
+# Everyday words a shopkeeper uses about her own business ("a customer paid me", "my shop", "my account"):
+# they name a desk only when she clearly asks to switch ("switch to the customer view").
+_EVERYDAY = {"customer", "shop", "my shop", "public", "consumer", "seller", "citizen", "citizens", "kirana", "dukaan",
+             "shopkeeper", "head", "field", "risk", "chief"}
+
+
+def _mentioned_alias(text: str) -> Optional[str]:
+    t = " " + re.sub(r"[^a-z0-9&]+", " ", (text or "").lower()) + " "
+    for alias, _key in _ALIAS_INDEX:
+        if f" {alias} " in t:
+            return alias
+    return None
 
 
 def mentioned_role(text: str) -> Optional[str]:
@@ -195,6 +209,8 @@ def switch_target(text: str) -> Optional[str]:
         return None
     if _QUESTION_ABOUT.search(text) and not re.search(r"\b(switch|log ?in|login|take me|open|go to)\b", text, re.I):
         return None
+    if _mentioned_alias(text) in _EVERYDAY and not _SWITCH_VERB.search(text):
+        return None  # "a customer has paid me", "the risk is high": not a request to change desks
     if _SWITCH_VERB.search(text) or _PLACE_WORD.search(text):
         return key
     bare = " ".join(_FILLER.sub(" ", re.sub(r"[^a-z0-9& ]+", " ", text.lower())).split())

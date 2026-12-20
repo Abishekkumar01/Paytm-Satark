@@ -101,8 +101,7 @@ def test_xray_in_one_go_asks_for_screenshot_then_link_then_answers(fresh, monkey
     assert card["type"] == "xray" and {p["kind"] for p in card["parts"]} == {"screenshot", "message", "link"}
     assert "paytm-kyc-verify.top" in r["say"] and "percent" in r["say"]
     assert card["band"] == "fake"  # unsure screenshot + a scam message
-    r = _chat(fresh, "yes", sid)
-    assert "Fraud Prevention Officer" in r["say"] and "1930" in r["say"]
+    assert "Fraud Prevention Officer" in r["say"] and "1930" in r["say"] and card["case_id"]
 
 
 def test_xray_no_link_runs_on_the_screenshot_alone(fresh, monkeypatch):
@@ -116,3 +115,43 @@ def test_xray_no_link_runs_on_the_screenshot_alone(fresh, monkeypatch):
     r = _chat(fresh, "no", sid)
     card = _cards(r)[0]
     assert card["band"] == "genuine" and "hand over the goods" in r["say"]
+
+
+def test_age_is_not_a_fraud_signal_only_advice(fresh):
+    """A real-looking receipt from 1 hour ago and from 3 days ago score the same; only the advice changes (T+1)."""
+    from datetime import timedelta
+    from app.db import SessionLocal
+    from app.models import UserRow
+    from app.util import now_ist
+    n = now_ist()
+    base = {"amount": 640, "utr": "512345678901", "payee": "Rekha Tiffin Centre", "status": "Payment successful", "oddities": []}
+    with SessionLocal() as db:
+        u = db.get(UserRow, "u_lakshmi")
+        fresh_r = screens.score(db, u, {**base, "when": (n - timedelta(hours=1)).strftime("%d %b %Y, %I:%M %p")})
+        old_r = screens.score(db, u, {**base, "when": (n - timedelta(days=3)).strftime("%d %b %Y, %I:%M %p")})
+        assert fresh_r["score"] == old_r["score"] and fresh_r["band"] == old_r["band"] == "review"
+        assert "T+1" in fresh_r["notes"][0] and "back with the customer" in old_r["notes"][0]
+        assert not any("hours old" in b for b in old_r["bad"])
+        other = screens.score(db, u, {**base, "payee": "Mahalakshmi Sweets", "when": (n - timedelta(hours=1)).strftime("%d %b %Y, %I:%M %p")})
+        assert other["band"] == "fake" and any("not to your shop" in b for b in other["bad"])
+        # never "genuine" without the money in her account, however clean the screenshot
+        assert fresh_r["score"] < 80
+
+
+def test_low_score_can_be_appealed_by_button_and_by_voice(fresh):
+    s = _samples(fresh)["real"]
+    r = fresh.post("/api/screens/check", json={"utr": s["utr"], "amount": s["amount"] + 900}, headers=M).json()
+    assert r["band"] == "fake" and r["case_id"] is None
+    a = fresh.post(f"/api/screens/{r['id']}/appeal", json={"note": "He showed me his bank SMS"}, headers=M).json()
+    assert a["case_id"] and not a["already"] and "2 working days" in a["say"]
+    q = fresh.get("/api/screens/queue", headers=RISK).json()
+    assert any(x["id"] == r["id"] and x["status"] == "in_review" for x in q)
+    again = fresh.post(f"/api/screens/{r['id']}/appeal", headers=M).json()
+    assert again["already"] and again["case_id"] == a["case_id"]
+    # by chat / voice: read-back, then yes
+    r2 = fresh.post("/api/screens/check", json={"utr": "12345", "amount": 300}, headers=M).json()
+    c1 = _chat(fresh, "Raise a ticket for this screenshot, I want a person to check it", "ap-1")
+    assert c1["data"]["intent"] == "xray.appeal" and r2["id"] in c1["say"] and "Say yes" in c1["say"]
+    c2 = _chat(fresh, "yes", "ap-1")
+    assert "Done. I raised complaint" in c2["say"] and "scrutiny desk" in c2["say"]
+    assert fresh.post(f"/api/screens/{r2['id']}/appeal", headers={"X-User-Id": "u_farida"}).status_code == 404

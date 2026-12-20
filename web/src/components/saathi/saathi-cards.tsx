@@ -45,7 +45,7 @@ export function SaathiCardView({ card, onAnswer, answered, onNavigate, scanText 
     case "summary": return <SummaryMini s={card.summary} />;
     case "confirm": return <ConfirmMini title={card.title} lines={card.lines} yes={card.confirm_text} no={card.cancel_text} onAnswer={onAnswer} answered={answered} />;
     case "receipt": return <TrustReceiptView receipt={card.receipt} />;
-    case "xray": return <XrayView card={card} />;
+    case "xray": return <XrayView card={card} onAnswer={onAnswer ? (t: string) => onAnswer(t, t) : undefined} />;
     default: return null;
   }
 }

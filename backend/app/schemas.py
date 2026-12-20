@@ -573,6 +573,7 @@ class XrayCard(_Model):
     parts: list[XrayPart]
     case_id: Optional[str] = None
     image: Optional[str] = None
+    screen_id: Optional[str] = None
 
 
 class ReceiptCard(_Model):

@@ -29,7 +29,28 @@ from ..util import inr
 START = re.compile(
     r"(suspicious|suspect|doubt|not sure|fraud|fake|scam)\b.{0,60}\b(payment|screenshot|transaction)"
     r"|\b(payment|screenshot|transaction)\b.{0,60}\b(suspicious|fake|fraud|scam|genuine|real or)"
-    r"|\b(check|verify|look at|x-?ray)\b.{0,30}\bscreenshot\b|\buploading\b.{0,30}\bscreenshot\b", re.I)
+    r"|\b(check|verify|look at|x-?ray)\b.{0,30}\bscreenshot\b|\buploading\b.{0,30}\bscreenshot\b"
+    # "he says he has paid, the money has not come, he sent a screenshot, can you verify it?"
+    , re.I)
+# "he says he has paid, the money has not come, he sent a screenshot, can you verify it?" (any order)
+_SHOT = re.compile(r"\bscreen ?shot\b", re.I)
+_PAID = re.compile(r"\b(paid|payment|money)\b", re.I)
+_DOUBT = re.compile(r"\b(verify|check|real|fake|genuine|proceed)\b|\bnot (come|reflect\w*|credited|received|arrived)\b"
+                    r"|\bhas ?n.t (come|reflect\w*|arrived)\b", re.I)
+
+
+# "a customer has done the payment, but it is not reflected in my account, can you check?" (no amount or name given:
+# with an amount, the payments check looks it up directly)
+_CLAIM = re.compile(r"\b(customer|he|she|they|someone|somebody|buyer|client|party)\b.{0,40}"
+                    r"\b(paid|pay|payment|sent|transferred|done the payment|made the payment)\b", re.I | re.S)
+_MISSING = re.compile(r"(\bnot\b|n'?t\b|\bnever\b|\bnahi\b|\bno\b).{0,30}\b(reflect\w*|come|came|credit\w*|receiv\w*|show\w*|arriv\w*|"
+                      r"got|get|reach\w*|see)\b|\bnot (in|into) my (account|bank)\b", re.I | re.S)
+
+
+def _starts(text: str) -> bool:
+    if START.search(text) or (_SHOT.search(text) and _PAID.search(text) and _DOUBT.search(text)):
+        return True
+    return bool(_CLAIM.search(text) and _MISSING.search(text) and not re.search(r"\d{2,}", text))
 UPLOADED = re.compile(r"\b(i('ve| have)? )?(uploaded|attached|sent|shared) (the |a |my )?(screenshot|image|photo|picture)\b", re.I)
 NO = re.compile(r"^\s*(no|nope|nothing|none|nahi|illa|no link|no message|that'?s all|just the screenshot|only the screenshot)\b", re.I)
 YES = re.compile(r"^\s*(yes|yeah|yep|haan|ha|houdu|haudu|ok|okay|sure|do it|report)\b", re.I)
@@ -55,6 +76,11 @@ def _set(uid: str, state: Optional[dict[str, Any]]) -> None:
         _WAIT.pop(uid, None)
     else:
         _WAIT[uid] = {**state, "at": now_ist()}
+
+
+APPEAL = re.compile(r"\b(raise|file|open|create|log|register)\b.{0,25}\b(ticket|complaint|appeal|grievance)\b"
+                    r"|\bappeal\b|\bsend (it|this) (to|for) (scrutiny|review|a person|checking)\b|\bsc-?\d{4}\b", re.I)
+_SC = re.compile(r"\bsc-?(\d{4})\b", re.I)
 
 
 def _private(host: str) -> bool:
@@ -107,8 +133,10 @@ def _ask(turn, have_image: bool):
         say = ("Got the screenshot. Did the customer also send you a link or a message? Paste it here, "
                "or say no if there isn't one.")
         return _reply(turn, "xray.ask_text", say, ["No, just the screenshot"])
-    say = ("Sure, let us check it together. Upload the customer's screenshot with the upload button next to the mic. "
-           "Then paste any link or message they sent you, or say no.")
+    say = ("Sure, let us check it before you lose anything. Please do not send more food or goods until we are sure. "
+           "If the customer showed you a screenshot, upload it with the upload button next to the mic, and I will match "
+           "it against the payments that really reached your account. Then paste any link or message the customer sent "
+           "you, or say no if there is none. No screenshot? Just tell me the amount and the customer's name.")
     return _reply(turn, "xray.ask_image", say, ["No link or message"])
 
 
@@ -126,6 +154,28 @@ def hook(turn) -> Optional[Any]:
                                                "money shows in your account.", ["Any failed payments?"])
         _set(uid, None)
         return None
+    if pa.get("type") == "xray.appeal":
+        if YES.match(text):
+            _set(uid, None)
+            return _appeal(turn, pa["sc"])
+        if NO.match(text):
+            _set(uid, None)
+            return _reply(turn, "xray.appeal", "Okay, no ticket raised. Please do not hand over the goods until the money "
+                                               "shows in your account.", ["Any failed payments?"])
+        _set(uid, None)
+    m = _SC.search(text)
+    if APPEAL.search(text) and (m or re.search(r"screen ?shot|this payment|this one|it\b", text, re.I)):
+        row = turn.db.get(screens.ScreenCheckRow, f"SC-{m.group(1)}") if m else screens.latest(turn.db, uid)
+        if row and row.user_id == uid:
+            if row.case_id:
+                return _reply(turn, "xray.appeal", f"Complaint {row.case_id} already tracks screenshot {row.id}. You will "
+                                                   f"hear back within {screens.REVIEW_PROMISE}.", [f"What is the status of {row.case_id}?"])
+            amt = screens._num((row.fields or {}).get("amount"))
+            _set(uid, {"type": "xray.appeal", "sc": row.id})
+            say = (f"Shall I raise a ticket for screenshot {row.id}" + (f", {_r(amt)}" if amt else "") +
+                   f", match confidence {row.score} percent, and send it to the Fraud Prevention Officer's scrutiny desk? "
+                   f"They check it with the customer's bank and reply within {screens.REVIEW_PROMISE}. Say yes or no.")
+            return _reply(turn, "xray.appeal", say, ["Yes, raise the ticket", "No"], options=["yes", "no"])
     if UPLOADED.search(text) and not URL.search(text):
         return _ask(turn, bool(img))
     if pa.get("type") == "xray.wait":
@@ -134,7 +184,7 @@ def hook(turn) -> Optional[Any]:
                 return _reply(turn, "xray.ask_image", "Please upload the screenshot first, with the upload button "
                                                       "next to the mic.", ["No link or message"])
             return run(turn, img, "")
-        if START.search(text) and not URL.search(text) and len(text) < 140:
+        if _starts(text) and not URL.search(text) and len(text) < 600:
             return _ask(turn, bool(img))
         if not img and not URL.search(text):
             from .intents import classify
@@ -145,7 +195,7 @@ def hook(turn) -> Optional[Any]:
             return run(turn, img, text)
         _set(uid, None)
         return None
-    if START.search(text) and not URL.search(text) and len(text) < 160:
+    if _starts(text) and not URL.search(text) and len(text) < 600:
         return _ask(turn, bool(img))
     return None
 
@@ -175,7 +225,7 @@ def run(turn, image: Optional[str], text: str):
         title = {"genuine": "Screenshot: the money reached you", "review": "Screenshot: not in your account yet",
                  "fake": "Screenshot: does not add up"}[shot["band"]]
         parts.append(XrayPart(kind="screenshot", verdict=v, title=title, score=s_score,
-                              lines=(shot["good"] + shot["bad"])[:4]))
+                              lines=(shot["bad"] + shot["good"] + shot.get("notes", []))[:4]))
     elif image:
         parts.append(XrayPart(kind="screenshot", verdict="unknown", title="Screenshot: could not be read right now",
                               lines=["Type the UTR and amount in Scam X-Ray to check it against your account."]))
@@ -231,7 +281,8 @@ def run(turn, image: Optional[str], text: str):
                      "fake": f"The screenshot does not add up. {shot['bad'][0] if shot['bad'] else ''}"}[shot["band"]].strip())
     if scan:
         bits.append("The message looks normal." if scan.verdict == "safe" else
-                    f"The message is a known scam pattern: {scan.headline.rstrip('.')}." if msg_bad else
+                    (f"The message has the signs of a scam ({scan.pattern.lower()}): never send goods or share a PIN or OTP on its word."
+                     if scan.pattern else "The message has the signs of a scam: never send goods or share a PIN or OTP on its word.") if msg_bad else
                     f"The message has warning signs: {scan.headline.rstrip('.')}.")
     for l in links:
         if l["hops"]:
@@ -240,29 +291,61 @@ def run(turn, image: Optional[str], text: str):
         bits.append("You can hand over the goods." + (" But do not send any money back or share any code, "
                                                       "whatever the message says." if msg_bad else ""))
     elif band == "review":
-        bits.append(f"I am not sure, so please do not hand over the goods yet. I raised complaint {case_id} and sent it "
-                    f"to our Fraud Prevention Officer. You will hear back within {screens.REVIEW_PROMISE}, and if it is "
-                    f"fraud we act inside the golden hour.")
+        bits.append(f"I am not sure, so please do not hand over more goods yet. I raised complaint {case_id} and sent it "
+                    f"to our Fraud Prevention Officer, who checks the reference with the customer's bank. You will hear back "
+                    f"within {screens.REVIEW_PROMISE}. If the customer's money was taken but never reached you, RBI rules make "
+                    f"their bank return it to them within one day, and pay them 100 rupees for every day of delay, so ask "
+                    f"them to check their account and pay you again. If it turns out to be fraud, we report it on 1930 "
+                    f"inside the golden hour and freeze their account.")
+    elif case_id:
+        bits.append(f"Do not hand over the goods. If you already gave the food and lost money, call 1930 now: the first "
+                    f"hours are the golden hour, when money can still be stopped. Complaint {case_id} is already with our "
+                    f"Fraud Prevention Officer, who confirms it with the customer's bank and freezes their account if it "
+                    f"is fraud. You will hear back within {screens.REVIEW_PROMISE}.")
     else:
-        bits.append("Do not hand over the goods. Shall I report this customer to our Fraud Prevention Officer, so "
-                    "their account can be frozen?")
+        bits.append("Do not hand over the goods. If you already gave the food and lost money, call 1930 now: the "
+                    "first hours are the golden hour, when money can still be stopped. Shall I report this customer to "
+                    "our Fraud Prevention Officer, so their account can be frozen?")
         _set(user.id, {"type": "xray.report", "shot_id": (shot or {}).get("id"), "score": score,
                              "amount": (shot or {}).get("fields", {}).get("amount") if shot else None, "text": (text or "")[:300]})
     title = {"genuine": "Looks genuine", "review": "Not sure: sent for a human check", "fake": "Likely fake"}[band]
     turn.ops.append(CardOp(card=XrayCard(score=score, band=band, title=title, parts=parts, case_id=case_id,
-                                         image=(shot or {}).get("image"))))
+                                         image=(shot or {}).get("image"), screen_id=(shot or {}).get("id"))))
     if band != "genuine" or msg_bad:
         from ..events import feed
         feed(f"Scam X-Ray: {title.lower()} ({score}%) · {user.name}", "warn" if band == "review" else "bad", case_id)
     say = " ".join(b for b in bits if b)
-    if band == "fake":
+    if band == "fake" and not case_id:
         return _reply(turn, "xray.result", say, ["Yes, report it", "No"], options=["yes", "no"])
     return _reply(turn, "xray.result", say, ["What is the status of my complaint?", "Any failed payments?"])
+
+
+def _r(v: Optional[float]) -> str:
+    return f"{v:,.0f} rupees" if v else ""
+
+
+def _appeal(turn, sc_id: str):
+    row, c, again = screens.appeal(turn.db, turn.user, sc_id, channel="voice" if turn.channel == "voice" else "chat",
+                                   request_id=turn.request_id)
+    if again:
+        say = (f"Complaint {c.id} already tracks screenshot {row.id} at the Fraud Prevention Officer's scrutiny desk. "
+               f"You will hear back within {screens.REVIEW_PROMISE}.")
+    else:
+        say = (f"Done. I raised complaint {c.id} for screenshot {row.id} and sent it to the Fraud Prevention Officer's "
+               f"scrutiny desk. They check the reference with the customer's bank and reply on this complaint within "
+               f"{screens.REVIEW_PROMISE}. If it is fraud, the customer is reported on 1930 and their account is flagged "
+               f"for freeze.")
+    from ..schemas import CaseCard
+    from ..services import case_schema
+    turn.ops.append(CardOp(card=CaseCard(case=case_schema(turn.db, c))))
+    return _reply(turn, "xray.appeal", say, [f"What is the status of {c.id}?"])
 
 
 def _report(turn, pa: dict[str, Any]):
     db, user = turn.db, turn.user
     _set(user.id, None)
+    if pa.get("shot_id"):
+        return _appeal(turn, pa["shot_id"])
     amt = screens._num(pa.get("amount"))
     c, _ = create_case(db, user, txn_id=None, category="screenshot", channel="voice" if turn.channel == "voice" else "chat",
                        description=f"Likely fake payment screenshot ({pa.get('score')}% match)"

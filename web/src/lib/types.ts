@@ -104,7 +104,7 @@ export type SaathiCard =
   | { type: "summary"; summary: Pick<FinanceSummary, "today" | "week" | "month" | "safe_to_spend" | "pending_in"> }
   | { type: "confirm"; title: string; lines: string[]; confirm_text: string; cancel_text: string }
   | { type: "receipt"; receipt: TrustReceipt }
-  | { type: "xray"; score: number; band: "genuine" | "review" | "fake"; title: string; case_id?: string | null; image?: string | null;
+  | { type: "xray"; score: number; band: "genuine" | "review" | "fake"; title: string; case_id?: string | null; image?: string | null; screen_id?: string | null;
       parts: { kind: "screenshot" | "message" | "link"; verdict: "ok" | "warn" | "bad" | "unknown"; title: string; lines: string[]; score?: number | null }[] };
 
 export interface BrainReply {
