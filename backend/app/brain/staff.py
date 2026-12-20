@@ -140,7 +140,9 @@ _RULES: list[tuple[str, re.Pattern]] = [
     ("compare", re.compile(r"\b(compare|comparison|versus|vs\.?|against)\b", re.I)),
     ("map", re.compile(r"\b(map|district ?wise|by district|which districts?|across (bengaluru|bangalore|karnataka|the state)|whole (of )?(karnataka|state)|where (are|is))\b", re.I)),
     ("chart", re.compile(r"\b(which team|teams?\b|chart|graph|trends?|breakdown|split|by category|by desk|top (\d+ )?(\w+ )?(reasons|categories)|(complaint|scam|fraud) (reasons|types|categories)|scam types?|rising|donut|bars?)\b", re.I)),
-    ("ladder", re.compile(r"\b(day ?20|day ?30|ombudsman|rbi cms|cms|aging|ageing|rbi clock|past day)\b", re.I)),
+    ("ladder", re.compile(r"\b(day ?20|day ?30|ombudsman|rbi cms|cms|aging|ageing|rbi clock|past day)\b"
+                          r"|\bcompensation\b.{0,40}\b(do we owe|we owe|owed|paid)\b", re.I)),
+    ("map", re.compile(r"\bfreez(es|ing)\b.{0,25}\bsav(e|ed)\b|\bmoney did (our |the )?freez", re.I)),
     ("alerts", re.compile(r"\b(alerts?|high.?risk|suspicious|mule|fraud (cases|alerts)|risky)\b", re.I)),
     ("beat", re.compile(r"\b(visits?|beat|soundbox(es)?|offline|loan.?eligible|emi|merchants? (near|on))\b", re.I)),
     ("breached", re.compile(r"\b(breach(ed|ing)?|overdue|past (the )?(promise|deadline|sla)|due (soon|today)|will (breach|miss)|miss(ing|es)? the (two.day )?(promise|deadline)|late)\b", re.I)),
@@ -183,6 +185,11 @@ def _rule_intent(text: str) -> Optional[str]:
     if _DRILL.search(text) and not re.search(r"\b(compare|versus|vs|across|whole|all districts|map)\b|bh-?\d", text, re.I) \
             and len(_district(text, region())) == 1:
         return "district"
+    # an action said in English ("schedule a Soundbox swap ...") wins over the Kannada word list, which also
+    # carries the English word "soundbox" for the beat
+    for name, rx in _RULES:
+        if name in WRITE_INTENTS and rx.search(text):
+            return name
     for name, rx in _KN_RULES:
         if rx.search(text):
             return name
@@ -520,6 +527,10 @@ def h_ladder(turn, role: str) -> BrainReply:
     say = (f"On the RBI clock: {lad[0]['value']} under ten days, {lad[1]['value']} between ten and twenty, "
            f"{lad[2]['value']} between twenty and thirty, and {lad[3]['value']} past thirty days, where the customer can go to RBI. "
            f"{past20} {'is' if past20 == 1 else 'are'} past day twenty and compensation owed is {_money(owed)}. Shall I open the oldest?")
+    if re.search(r"compensation", turn.text, re.I):
+        say = (f"Under the RBI turnaround rule we have paid {_money(ov.get('comp_paid_month', 0))} in compensation this month, "
+               f"and {_money(owed)} is owed now on cases past their deadline, at 100 rupees a day each. "
+               f"{past20} {'case is' if past20 == 1 else 'cases are'} past day twenty. Shall I open the oldest?")
     turn.st.followup = {"yes": "open the oldest case"}
     cards = [{"type": "bars", "title": "RBI clock · open cases by age", "items": [
         {"label": x["label"], "value": x["value"], "tone": t} for x, t in zip(lad, ("ok", "info", "warn", "bad"))]}]

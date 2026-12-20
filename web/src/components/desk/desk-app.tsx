@@ -22,6 +22,7 @@ import { Portal, chime, goLive, micTick, whoosh, type PortalTarget } from "./por
 import { RoleMark } from "@/components/ui/role-mark";
 import { LiveStrip, NoticeStack, useLive } from "./live";
 import { GuidePanel, GuideSheet, merchantGuideFor } from "./guide";
+import { LogoMark } from "@/components/brand/logo";
 
 type VizOp = Extract<UiOp, { op: "viz" }>;
 const DASH: Record<string, { label: string; say: string; icon: typeof LayoutDashboard }[]> = {
@@ -188,12 +189,13 @@ export function DeskApp() {
   }, [roles, sa, router]);
 
   // the switch is finished (portal gone) and the new desk's numbers have loaded: now Meera greets
+  // (the timer is not cancelled by a re-render: that used to drop the greeting now and then)
+  const saRef = React.useRef(sa); saRef.current = sa;
   React.useEffect(() => {
     if (!greetAfterLoad.current || !ov || portal) return;
     greetAfterLoad.current = false;
-    const id = window.setTimeout(() => sa.greetDesk(), 200);
-    return () => window.clearTimeout(id);
-  }, [ov, portal, sa]);
+    window.setTimeout(() => saRef.current.greetDesk(), 200);
+  }, [ov, portal]);
 
   // ops from Meera (chat or voice)
   React.useEffect(() => {
@@ -268,7 +270,7 @@ export function DeskApp() {
       {/* ---------------- sidebar ---------------- */}
       <aside className="relative hidden w-[272px] shrink-0 flex-col gap-3 p-3 lg:flex">
         <div className="flex items-center gap-2.5 px-2 pt-1">
-          <span className="grid size-9 place-items-center rounded-full bg-[conic-gradient(from_0deg,#002E6E,#00BAF2,#0A5BB0,#002E6E)] p-[2px]"><span className="grid size-full place-items-center rounded-full bg-white text-[13px] font-extrabold text-[#002E6E]">S</span></span>
+          <LogoMark size={38} />
           <div><div className="text-[15px] font-extrabold leading-tight text-[#002E6E]">Paytm <span className="text-[#00BAF2]">Satark</span></div><div className="text-[11px] text-slate-500">{role === "merchant" ? "Aware. Assured. Always." : "Operations · Karnataka"}</div></div>
         </div>
         <button onClick={() => { sa.reset(); setViz(null); setFocus(null); setConfirmQ(null); setHideCards(null); load(); toast.success("New conversation", { description: "Meera has cleared the chat. Your desk is as it was." }); }} className="flex items-center gap-2 rounded-xl border border-white/70 bg-white/70 px-3 py-2 text-[13px] font-semibold shadow-sm hover:bg-white">

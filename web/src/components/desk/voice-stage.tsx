@@ -6,6 +6,7 @@
 //            speaks), captions with the spoken word marked, a voice waveform, the turn stepper, a composer
 //   right  · the whole conversation with turn tags, then the follow-up questions
 // Everything moves slowly and crossfades: no blinking, no snapping, no fast spinners.
+import { LogoMark } from "@/components/brand/logo";
 import * as React from "react";
 import { AnimatePresence, motion, animate } from "motion/react";
 import { Activity, ArrowUp, AudioLines, Brain, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, Ear, Landmark, MessageSquareWarning, Mic, MicOff, ReceiptIndianRupee, ShieldAlert, Square, Store, Target, TrendingUp, Volume2, VolumeX, Wallet, X, Zap, type LucideIcon } from "lucide-react";
@@ -637,7 +638,7 @@ export function VoiceStage(props: {
             <div className="flex items-center gap-3">
               <button onClick={props.onClose} className="flex items-center gap-1 rounded-full border border-[#E2EAF3] bg-white px-3 py-1.5 text-[13px] font-semibold shadow-sm transition-colors hover:bg-[#F2F7FC]"><ChevronLeft className="size-4" />Back to desk</button>
               <div className="hidden leading-tight sm:block">
-                <div className="text-[15px] font-extrabold tracking-tight">Meera <span className="font-semibold" style={{ color: SKY }}>· Paytm Satark</span></div>
+                <div className="flex items-center gap-2 text-[15px] font-extrabold tracking-tight"><LogoMark size={26} />Meera <span className="font-semibold" style={{ color: SKY }}>· Paytm Satark</span></div>
               </div>
               <DeskSwitcher me={props.me} roles={props.roles || []} onRole={props.onRole} open={deskOpen} setOpen={setDeskOpen} />
             </div>

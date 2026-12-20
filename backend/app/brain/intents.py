@@ -113,7 +113,8 @@ RULES: list[tuple[str, re.Pattern]] = [
                               r"\b(scammed|cheated)\b")),
     ("case.status", _rx(r"\b(status|update|progress)\b.{0,20}\b(complaint|case|ticket|dooru|shikayat)\b",
                         r"\b(complaint|case|shikayat|dooru)\b.{0,25}\b(status|update|kya hua|enaaytu|ellide|where)\b",
-                        r"\bBH-\d{3,5}\b", r"\bmy (complaints|cases)\b", r"शिकायत का क्या|ದೂರಿನ ಸ್ಥಿತಿ")),
+                        r"\bBH-\d{3,5}\b", r"\bmy (complaints|cases)\b",
+                        r"\b(what happens|what'?s|what is) next\b.{0,20}\b(complaint|case)\b|\bwhen will (my|the) (complaint|case)\b", r"शिकायत का क्या|ದೂರಿನ ಸ್ಥಿತಿ")),
     ("case.create", _rx(r"\b(raise|file|lodge|register|make|open|submit|log|create|start)\b.{0,15}\b(a |my |the )?(complaint|case|dispute|ticket)\b",
                         r"\b(complaint|dispute)\b.{0,15}\b(raise|file|karo|kar do|darj|maadi|haaki)\b", r"\bshikayat\b", r"\bdooru\b",
                         r"\b(i want to )?complain\b", r"शिकायत|ದೂರು", r"\breport (it|this)\b")),
@@ -173,8 +174,9 @@ def classify(text: str, has_pending: bool) -> str:
     if _NAV_FIRST.search(t) and screen_for(t) and len(t.split()) <= 6:
         return "nav.open"
     # She says up front that this is a message to check: always a scan, even with amounts or "refund" inside it.
-    if re.match(r"^\s*(please\s+)?(check (this|the|my) (message|sms|msg|link|request|whatsapp)|is (this|it) (a )?(scam|fraud|safe|real|fake))\b", t, re.I) \
-            and len(t.split()) > 5:
+    if re.match(r"^\s*(please\s+)?(check (this|the|my) (message|sms|msg|link|request|whatsapp)|is (this|that|it|the) "
+                r"((link|message|sms|msg|website|site|number|request|call|offer) )?(a )?(scam|fraud|safe|real|fake|genuine))\b", t, re.I) \
+            and (len(t.split()) > 5 or re.search(r"https?://|www\.|\b[\w-]+\.(com|in|xyz|top|click|info|link|site|online|live|co)\b", t, re.I)):
         return "trust.scan"
     # A message read out for checking ("is this a scam? ... share your OTP") is a scan, not her sharing her PIN.
     _scan = dict(RULES)["trust.scan"]

@@ -6,6 +6,9 @@ qa/
 web/.next/
 web/node_modules/
 scripts/qa-tool/node_modules/
+e2e/node_modules/
+e2e/test-results/
+e2e/playwright-report/
 __pycache__/
 *.pyc
 .env*

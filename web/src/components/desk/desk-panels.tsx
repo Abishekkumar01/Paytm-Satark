@@ -213,16 +213,18 @@ export function BeatList({ beat, onAsk }: { beat: StaffMerchant[]; onAsk: (q: st
           const [cls, label, Icon] = sb(m.soundbox);
           return (
             <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
-              className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white/80 px-3 py-2.5">
-              <span className="grid size-9 place-items-center rounded-xl bg-violet-50 text-violet-600"><Store className="size-4" /></span>
+              className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white/80 px-3 py-2.5">
+              <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-600"><Store className="size-4" /></span>
               <div className="min-w-0 flex-1">
                 <div className="truncate font-semibold text-slate-900">{m.shop}</div>
-                <div className="text-[12px] text-slate-500">{m.owner} · {m.area} · visited {m.days_since_visit}d ago</div>
+                <div className="truncate text-[12px] text-slate-500">{m.owner} · {m.area} · visited {m.days_since_visit}d ago</div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <span className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`}><Icon className="size-3" />{label}</span>
+                  {m.loan_eligible && <span className="flex items-center gap-0.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700"><BadgeIndianRupee className="size-3" />Loan eligible</span>}
+                  {m.emi_overdue > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10.5px] font-semibold text-amber-700">EMI due</span>}
+                </div>
               </div>
-              {m.loan_eligible && <span className="hidden rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700 xl:inline"><BadgeIndianRupee className="mr-0.5 inline size-3" />loan ok</span>}
-              {m.emi_overdue > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10.5px] font-semibold text-amber-700">EMI due</span>}
-              <span className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`}><Icon className="size-3" />{label}</span>
-              {m.soundbox === "offline" && <button onClick={() => onAsk(`Schedule a Soundbox swap for ${m.shop}`)} className="rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] font-semibold text-white">Swap</button>}
+              {m.soundbox === "offline" && <button onClick={() => onAsk(`Schedule a Soundbox swap for ${m.shop}`)} className="mt-0.5 shrink-0 rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white">Swap</button>}
             </motion.div>
           );
         })}

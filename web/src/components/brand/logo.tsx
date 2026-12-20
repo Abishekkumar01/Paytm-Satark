@@ -1,5 +1,5 @@
-// Paytm Satark brand mark: a shield holding an open eye whose pupil is a check: "aware" + "safe". Drawn in SVG; no
-// Paytm logo is used (brand mark).
+// Paytm Satark brand mark: a plug-in trust module. A shield holding an open eye whose pupil is a check ("aware" +
+// "assured"), with plug pins on its side (plug-and-play into the Paytm app). Drawn in SVG; no Paytm logo is used.
 import * as React from "react";
 import { cn } from "@/lib/format";
 
@@ -13,33 +13,39 @@ const SIZES: Record<Size, { mark: number; text: string; gap: string }> = {
   xl: { mark: 64, text: "text-[34px]", gap: "gap-3.5" },
 };
 
-/** The mark alone. `tone="light"` for use on navy surfaces. */
+/** The mark alone: a trust module that plugs into Paytm. Shield = protection, open eye with a check for a pupil =
+ *  "aware, assured", two plug pins on the left = a ready-made, plug-and-play feature for the Paytm app.
+ *  `tone="light"` for use on navy surfaces. */
 export function LogoMark({ size = 32, tone = "default", className }: { size?: number; tone?: "default" | "light"; className?: string }) {
   const id = React.useId().replace(/:/g, "");
   const light = tone === "light";
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" fill="none" className={cn("shrink-0", className)} aria-hidden>
       <defs>
-        <linearGradient id={`sg-${id}`} x1="8" y1="4" x2="40" y2="46" gradientUnits="userSpaceOnUse">
-          <stop stopColor={light ? "#FFFFFF" : "#0E3A85"} />
-          <stop offset="1" stopColor={light ? "#DCEFFA" : "#0A2A66"} />
+        <linearGradient id={`sg-${id}`} x1="12" y1="4" x2="44" y2="46" gradientUnits="userSpaceOnUse">
+          <stop stopColor={light ? "#FFFFFF" : "#0B4AA8"} />
+          <stop offset="1" stopColor={light ? "#DCEFFA" : "#012B72"} />
+        </linearGradient>
+        <linearGradient id={`pg-${id}`} x1="0" y1="0" x2="12" y2="0" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#00BAF2" />
+          <stop offset="1" stopColor="#0A7FD6" />
         </linearGradient>
       </defs>
+      {/* plug pins: the module snaps into the app */}
+      <rect x="1" y="17.2" width="10" height="3.6" rx="1.8" fill={`url(#pg-${id})`} />
+      <rect x="1" y="26.2" width="10" height="3.6" rx="1.8" fill={`url(#pg-${id})`} />
       {/* shield */}
-      <path
-        d="M24 3.5c5.6 3.3 11.3 4.9 17 5v13.4c0 10.6-6.8 18.6-17 22.6C13.8 40.5 7 32.5 7 21.9V8.5c5.7-.1 11.4-1.7 17-5Z"
-        fill={`url(#sg-${id})`}
-      />
-      <path
-        d="M24 3.5c5.6 3.3 11.3 4.9 17 5v13.4c0 10.6-6.8 18.6-17 22.6"
-        stroke={light ? "rgba(10,42,102,.12)" : "rgba(255,255,255,.14)"}
-        strokeWidth="1.2"
-      />
+      <path d="M28 3.5c4.7 2.9 9.6 4.3 14.5 4.4v12.8c0 10.2-5.8 17.9-14.5 21.8-8.7-3.9-14.5-11.6-14.5-21.8V7.9c4.9-.1 9.8-1.5 14.5-4.4Z"
+        fill={`url(#sg-${id})`} />
+      <path d="M28 3.5c4.7 2.9 9.6 4.3 14.5 4.4v12.8c0 10.2-5.8 17.9-14.5 21.8"
+        stroke={light ? "rgba(10,42,102,.14)" : "rgba(255,255,255,.16)"} strokeWidth="1.1" />
+      {/* socket where the pins meet the shield */}
+      <rect x="10.2" y="15.6" width="4.4" height="15.8" rx="2.2" fill={light ? "#0A2A66" : "#00BAF2"} opacity={light ? 0.9 : 1} />
       {/* eye */}
-      <path d="M12.2 23.2c3.1-5 7.1-7.5 11.8-7.5s8.7 2.5 11.8 7.5c-3.1 5-7.1 7.5-11.8 7.5s-8.7-2.5-11.8-7.5Z" fill={light ? "#0A2A66" : "#FFFFFF"} />
-      <circle cx="24" cy="23.2" r="5.6" fill="#00A3E0" />
+      <path d="M18.4 22.6c2.6-4.2 5.8-6.3 9.6-6.3s7 2.1 9.6 6.3c-2.6 4.2-5.8 6.3-9.6 6.3s-7-2.1-9.6-6.3Z" fill={light ? "#0A2A66" : "#FFFFFF"} />
+      <circle cx="28" cy="22.6" r="4.7" fill="#00A3E0" />
       {/* check pupil */}
-      <path d="m21.4 23.3 1.85 1.85 3.5-3.7" stroke="#FFFFFF" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m25.9 22.7 1.55 1.55 2.95-3.1" stroke="#FFFFFF" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
