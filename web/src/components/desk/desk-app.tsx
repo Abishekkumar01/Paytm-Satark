@@ -170,6 +170,16 @@ export function DeskApp() {
         if (roleRef.current === "merchant") load();
         return;
       }
+      if (e.type === "case.created" && roleRef.current === "merchant") {
+        const p = e.payload as { id?: string; title?: string; owner?: { name: string; title: string } };
+        if (p.id) {
+          chime("ok");
+          toast.success(`Complaint ${p.id} raised`, {
+            duration: 9000,
+            description: `${p.title ? p.title + ". " : ""}${p.owner ? `Looked after by ${p.owner.name}, ${p.owner.title}. ` : ""}Ask Meera: “What is the status of ${p.id}?”`,
+          });
+        }
+      }
       if (e.type !== "pong") load();
     });
   }, [me, load, live.push]);

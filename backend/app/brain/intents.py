@@ -11,7 +11,7 @@ from typing import Optional
 
 INTENTS = [
     "greet", "help", "identity", "payments.status", "payments.failed_rights", "case.create", "case.status",
-    "trust.scan", "trust.golden_hour", "money.today", "money.week", "money.safe_to_spend", "money.afford",
+    "trust.scan", "trust.golden_hour", "money.today", "money.week", "money.safe_to_spend", "money.afford", "money.plan", "trust.account_safety",
     "payments.verify", "payments.duplicate", "payments.pay_again", "repeat", "savings.status", "savings.change", "credit.check", "insurance.ask", "lang.switch", "nav.open",
     "confirm.yes", "confirm.no", "smalltalk", "unknown",
 ]
@@ -176,6 +176,12 @@ PAY_AGAIN = re.compile(
     r"|\bno (payment )?(confirmation|screenshot|success message)\b", re.I)
 
 
+MONEY_PLAN = re.compile(r"\b(how (can|do|should) i (save|split|divide|bifurcate|budget|manage)|save (more )?money|saving(s)? (plan|tips?)"
+                        r"|split (my )?(earnings|income|money)|bifurcat\w*|budget (plan|my)|plan my (money|savings)|manage my money)\b", re.I)
+ACCOUNT_SAFE = re.compile(r"\b(risk\w*|danger|unsafe|hack\w*|compromis\w*|safe)\b.{0,30}\b(my )?(account|money|upi)\b"
+                          r"|\b(account|upi)\b.{0,20}\b(risk\w*|hack\w*|unsafe|compromis\w*)\b", re.I)
+
+
 def classify(text: str, has_pending: bool) -> str:
     t = text.strip()
     if has_pending:
@@ -185,6 +191,12 @@ def classify(text: str, has_pending: bool) -> str:
             return "confirm.no"
     if _NAV_FIRST.search(t) and screen_for(t) and len(t.split()) <= 6:
         return "nav.open"
+    # "How can I save money / split my earnings / budget?" is advice on her own numbers
+    if MONEY_PLAN.search(t):
+        return "money.plan"
+    # "The risk is high on my account" / "is my account safe?": safety advice, not a message scan
+    if ACCOUNT_SAFE.search(t) and not re.search(r"https?://|www\.|\b(message|sms|link)\b", t, re.I):
+        return "trust.account_safety"
     # Paid twice by mistake (before the "money back" shortcut below: "I paid twice, get my money back")
     if DUPLICATE.search(t):
         return "payments.duplicate"

@@ -36,6 +36,22 @@ MAX_BYTES = 6 * 1024 * 1024
 GENUINE_AT, REVIEW_AT = 80, 40
 REVIEW_PROMISE = "2 working days"
 
+
+def first_name(user: UserRow) -> str:
+    return (user.name or "").split(" ")[0] or "there"
+
+
+def scrutiny_say(case_id: str) -> str:
+    """What happens next for every screenshot the money in the account does not already prove."""
+    return (f"I have raised complaint {case_id} and sent the screenshot to our scrutiny desk. The Fraud Prevention "
+            f"Officer checks the reference with the customer's bank. If it is not settled in {REVIEW_PROMISE}, it moves "
+            f"up on its own to the Nodal Officer, and after that to the RBI Ombudsman. I will tell you the result right "
+            f"here within {REVIEW_PROMISE}. Until then, please do not hand over more goods and never share an OTP or PIN. "
+            f"If you have already lost money, call 1930 now: the first hours are the golden hour, when the money can "
+            f"still be stopped. And under RBI rules, if the customer's money was debited but never reached you, their "
+            f"bank must return it within one working day and pay them 100 rupees for every day of delay, so ask them to "
+            f"check their account and pay you again.")
+
 _READ_SYSTEM = ("You read payment screenshots for a shop owner in India. Report only what is visibly written. "
                 "Answer with one JSON object and nothing else.")
 _READ_PROMPT = (
@@ -296,7 +312,7 @@ def check(db: Session, user: UserRow, *, image: Optional[str], typed: Optional[d
     amt = _num(fields.get("amount"))
     payer = fields.get("payer") or "the customer"
     case: Optional[CaseRow] = None
-    if r["band"] == "review":
+    if r["band"] != "genuine":
         desc = (f"Screenshot {cid} from {payer}" + (f" for {inr(amt)}" if amt else "") +
                 f": match confidence {r['score']}%. " + " ".join(r["bad"][:2]))
         case, _ = create_case(db, user, txn_id=None, category="screenshot", description=desc, channel="app",
@@ -315,18 +331,16 @@ def check(db: Session, user: UserRow, *, image: Optional[str], typed: Optional[d
         from .services import case_schema
         hub.publish("case.updated", case_schema(db, case).model_dump(mode="json"), user_id=user.id)
 
+    hi = f"{first_name(user)}, I have seen the screenshot you uploaded. Match confidence {r['score']} percent."
     if r["band"] == "genuine":
-        say = (f"Match confidence {r['score']}%. This payment is real: {r['good'][0]} You can hand over the goods.")
+        say = f"{hi} This payment is real: {r['good'][0]} You can hand over the goods."
     elif r["band"] == "review":
-        say = (f"Match confidence {r['score']}%. The money has not reached your account yet, and I cannot be sure from "
-               f"the screenshot alone whether it is real, so please do not hand over more goods yet. I raised complaint "
-               f"{case.id} and sent the screenshot to our Fraud Prevention Officer, who checks the reference with the "
-               f"customer's bank. You will hear back within {REVIEW_PROMISE}." + (f" {r['notes'][0]}" if r["notes"] else ""))
+        say = (f"{hi} It looks real, but the money has not reached your account yet, so I cannot confirm it from the "
+               f"screenshot alone. {scrutiny_say(case.id)}")
     else:
         why = next((b for b in r["bad"][1:]), "")
-        say = (f"Match confidence {r['score']}%. This payment has not reached you and the screenshot does not add up. "
-               f"{why} Please do not hand over the goods. Ask the customer to pay again in front of you, and wait for "
-               f"the sound box or the credit message.").replace("  ", " ")
+        say = (f"{hi} The money has not reached you and the screenshot does not add up. {why} "
+               f"{scrutiny_say(case.id)}").replace("  ", " ")
     return {"id": cid, "score": r["score"], "band": r["band"], "say": say, "fields": fields, "read_by": read_by,
             "good": r["good"], "bad": r["bad"], "notes": r["notes"], "case_id": row.case_id, "txn_id": row.txn_id,
             "status": row.status, "image": f"/api/screens/{cid}/image" if path else None}

@@ -286,6 +286,22 @@ def find_open_case_for_txn(db: Session, user_id: str, txn_id: str) -> Optional[C
                                             CaseRow.status.in_(OPEN_STATUSES))).first()
 
 
+# Who looks after a complaint: fraud and screenshot checks go to the Fraud Prevention Officer, everything else
+# starts with Customer Care; auto-escalation moves it up the ladder (escalation.py).
+OFFICERS = {"s_rohit": ("Rohit Sharma", "Customer Care Officer"), "a_priya": ("Priya Nair", "Grievance Redressal Officer"),
+            "s_neha": ("Neha Kulkarni", "Nodal Officer"), "s_arjun": ("Arjun Mehta", "Fraud Prevention Officer")}
+
+
+def first_owner(category: str) -> str:
+    return "s_arjun" if category in {"fraud", "screenshot"} else "s_rohit"
+
+
+def owner_of(c: CaseRow) -> dict[str, str]:
+    uid = c.assigned_to if c.assigned_to in OFFICERS else first_owner(c.category)
+    name, title = OFFICERS[uid]
+    return {"user_id": uid, "name": name, "title": title}
+
+
 def create_case(db: Session, user: UserRow, *, txn_id: Optional[str], category: str, description: str,
                 channel: str, request_id: Optional[str], actor_kind: str = "customer",
                 golden_hour_id: Optional[str] = None, amount: Optional[float] = None) -> tuple[CaseRow, bool]:
@@ -312,7 +328,7 @@ def create_case(db: Session, user: UserRow, *, txn_id: Optional[str], category: 
         "p2" if category in {"failed_debit", "pending_receipt", "wrong_transfer", "duplicate"} else "p3"
     c = CaseRow(id=cid, user_id=user.id, txn_id=txn.id if txn else None, category=category, title=title[:200],
                 description=description, channel=channel, status="submitted", priority=priority, created_at=now,
-                updated_at=now, amount=amount, golden_hour_id=golden_hour_id)
+                updated_at=now, amount=amount, golden_hour_id=golden_hour_id, assigned_to=first_owner(category))
     db.add(c)
     db.flush()
     who = {"voice": "by voice with Meera", "chat": "in chat with Meera", "app": "in the app"}[channel]
@@ -335,7 +351,7 @@ def create_case(db: Session, user: UserRow, *, txn_id: Optional[str], category: 
                  request_id=request_id)
     db.commit()
     payload = case_schema(db, c).model_dump(mode="json")
-    hub.publish("case.created", payload, user_id=user.id)
+    hub.publish("case.created", {**payload, "owner": owner_of(c)}, user_id=user.id)
     hub.publish("metrics.changed", {"reason": "case.created", "case_id": cid})
     from .events import feed
     feed(f"New complaint {cid} · {CATEGORY_LABEL.get(category, 'Other')} · {user.name} via {channel}", "new", cid, user.name)

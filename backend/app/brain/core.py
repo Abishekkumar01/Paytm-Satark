@@ -389,6 +389,26 @@ def h_duplicate(turn: Turn) -> BrainReply:
     dups = find_duplicates(turn.db, turn.user.id)
     wants_in = re.search(r"\b(customer|paid me|to me|received|got)\b", turn.text, re.I)
     named = _match_name(turn.text, [d["second"] for d in dups])
+    if not named:
+        # she asks again about a pair she already asked to be returned: give its status, not another payee's pair
+        done = list(turn.db.scalars(select(CaseRow).where(CaseRow.user_id == turn.user.id, CaseRow.category == "duplicate")
+                                    .order_by(CaseRow.created_at.desc())))
+        txns = {c.id: turn.db.get(TxnRow, c.txn_id) for c in done if c.txn_id}
+        hit = _match_name(turn.text, [t for t in txns.values() if t])
+        if hit:
+            c = next(c for c in done if txns.get(c.id) is not None and txns[c.id].counterparty == hit)
+            from ..services import owner_of
+            o, t = owner_of(c), txns[c.id]
+            turn.st.focus_case = c.id
+            turn.ops.append(CardOp(card=CaseCard(case=case_schema(turn.db, c))))
+            say = (f"You already asked {hit} to return the extra {_r_amt(t.amount)}, and complaint {c.id} tracks it. "
+                   f"It is {status_word(c.status, 'en')}, with {o['name']}, our {o['title']}. {hit} can return it with one "
+                   f"tap in their app; if they do not reply in 48 hours, it becomes a dispute with their bank with both "
+                   f"payments as proof, and you hear from us within 2 working days. Do you think someone tricked you into "
+                   f"paying? Say yes and I will help you call 1930 in the golden hour and file an urgent fraud complaint.")
+            turn.st.followup = {"own": turn.st.turns, "yes": f"I was cheated, I paid {t.amount:.0f} rupees to {hit} and want to report it",
+                                "no_say": "Good. Then the return request is enough. I will tell you as soon as it moves."}
+            return _plain(turn, "payments.duplicate", say, ["Yes, I was cheated", f"What is the status of {c.id}?"])
     if named:
         dups = [d for d in dups if d["counterparty"] == named] or dups
     dups.sort(key=lambda d: (d["direction"] != ("in" if wants_in else "out")))
@@ -520,9 +540,23 @@ def h_case_status(turn: Turn) -> BrainReply:
     cs = case_schema(turn.db, c)
     turn.ops += [CardOp(card=CaseCard(case=cs)), NavigateOp(route=f"/app/cases/{c.id}")]
     last = cs.events[-1].title if cs.events else c.title
-    return _reply(turn, "case_status", sugg="case", case_id=c.id, case_id_spoken=_spoken_id(c.id), last=last,
-                  status_en=status_word(c.status, "en"), status_hi=status_word(c.status, "hi"),
-                  status_kn=status_word(c.status, "kn"))
+    r = _reply(turn, "case_status", sugg="case", case_id=c.id, case_id_spoken=_spoken_id(c.id), last=last,
+               status_en=status_word(c.status, "en"), status_hi=status_word(c.status, "hi"),
+               status_kn=status_word(c.status, "kn"))
+    if c.status in OPEN_STATUSES and turn.lang == "en":
+        from ..services import owner_of
+        o = owner_of(c)
+        nxt = {"s_rohit": "the Grievance Redressal Officer", "a_priya": "the Nodal Officer",
+               "s_arjun": "the Nodal Officer"}.get(o["user_id"], "the RBI Ombudsman")
+        due, d = aware(c.created_at), 0
+        while d < 2:
+            due += timedelta(days=1)
+            d += due.weekday() < 5
+        extra = (f" It is with {o['name']}, our {o['title']}. The promise is an answer by {due.strftime('%d %b')}, "
+                 f"2 working days from when you raised it. If that is missed, it moves up on its own to {nxt}.")
+        r = r.model_copy(update={"say": r.say.rstrip() + extra,
+                                 "display": (r.display.rstrip() + extra) if r.display else r.display})
+    return r
 
 
 def h_scan(turn: Turn) -> BrainReply:
@@ -597,6 +631,36 @@ def h_safe(turn: Turn) -> BrainReply:
     turn.ops += [_summary_card(fs), HighlightOp(target="safe-to-spend")]
     return _reply(turn, "safe_to_spend", sugg="money", m_sts=fs.safe_to_spend, m_bal=fs.balance, m_commit=commit,
                   m_pending=fs.pending_in)
+
+
+def h_plan(turn: Turn) -> BrainReply:
+    """Balance, what is already set aside, and a simple business / home / savings split on her real week."""
+    fs = _summary(turn)
+    commit = -sum(b.amount for b in fs.safe_to_spend_breakdown if b.kind in {"commitment", "buffer"})
+    turn.ops += [_summary_card(fs), HighlightOp(target="safe-to-spend")]
+    if turn.lang != "en":
+        return h_safe(turn)
+    earned, spent = fs.week.earned, fs.week.spent
+    r = lambda v: f"{v:,.0f} rupees"
+    g = _goal(turn)
+    goal = (f" You are saving for {g.name}: {r(g.saved)} of {r(g.target)} so far." if g else "")
+    say = (f"Your balance is {r(fs.balance)}. {r(commit)} of it is kept aside for bills due this week, so "
+           f"{r(fs.safe_to_spend)} is free to use. In the last 7 days you earned {r(earned)} and spent {r(spent)}. "
+           f"A simple split that works for a small shop: half for the business, that is stock and bills, 30 percent for "
+           f"home, and 20 percent into savings. On this week's earnings that is about {r(earned * .5)} for the business, "
+           f"{r(earned * .3)} for home and {r(earned * .2)} for savings.{goal} Three habits help: move the savings part "
+           f"first, on the day the money comes in; keep shop money and home money apart; and keep a small emergency "
+           f"fund of one month's expenses before anything else. Shall I set up a weekly savings goal for you?")
+    return _plain(turn, "money.plan", say, ["Set a savings goal", "How much can I safely spend today?"])
+
+
+def h_account_safety(turn: Turn) -> BrainReply:
+    say = ("Here is how to keep your account safe. Never share your UPI PIN or an OTP, with anyone, even someone who "
+           "says they are from Paytm or the bank: we never ask. Only enter your PIN to send money, never to receive it. "
+           "Do not install screen-sharing apps on a caller's request. If you think someone has your PIN or money left "
+           "without you, call 1930 at once, in the golden hour, and tell me so I can raise a fraud complaint. If you "
+           "got a message or link that worried you, read it out to me and I will check it.")
+    return _plain(turn, "trust.account_safety", say, ["Check a message", "Any failed payments?"])
 
 
 _PURPOSE = re.compile(r"\b(?:for|on|to buy|buy|purchase|kharidne|ke liye|ge|kke)\s+(?:a |an |the |new |naya )?([a-zA-Z][a-zA-Z ]{2,30})", re.I)
@@ -835,7 +899,7 @@ def h_verify(turn: Turn) -> BrainReply:
 HANDLERS = {
     "payments.failed_rights": h_failed_rights, "case.create": h_case_create, "case.status": h_case_status,
     "trust.scan": h_scan, "trust.golden_hour": h_golden_hour, "money.today": h_today, "money.week": h_week,
-    "money.safe_to_spend": h_safe, "money.afford": h_afford, "savings.status": h_savings_status,
+    "money.safe_to_spend": h_safe, "money.plan": h_plan, "trust.account_safety": h_account_safety, "money.afford": h_afford, "savings.status": h_savings_status,
     "savings.change": h_savings_change, "credit.check": h_credit, "insurance.ask": h_insurance,
     "lang.switch": h_lang, "nav.open": h_nav, "payments.status": h_payments_status, "payments.verify": h_verify,
     "payments.duplicate": h_duplicate, "payments.pay_again": h_pay_again,
@@ -1055,6 +1119,31 @@ def _guard_turn(turn: Turn) -> Optional[BrainReply]:
 # ------------------------------------------------------------------ entry point
 def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], lang: Optional[str], channel: str,
            request_id: Optional[str]) -> BrainReply:
+    """Every turn: if a complaint was raised, say who looks after it and how to follow up."""
+    from ..models import CaseRow
+    from ..services import owner_of
+    before = set(db.scalars(select(CaseRow.id).where(CaseRow.user_id == user.id)))
+    reply = _handle(db, user=user, text=text, session_id=session_id, lang=lang, channel=channel, request_id=request_id)
+    new = [c for c in db.scalars(select(CaseRow).where(CaseRow.user_id == user.id)) if c.id not in before]
+    if not new:
+        return reply
+    new.sort(key=lambda c: c.id)
+    info = [{"id": c.id, **owner_of(c)} for c in new]
+    lines = []
+    for o in info:
+        if o["name"] in reply.say:
+            continue
+        lines.append(f"Complaint {o['id']} is with {o['name']}, our {o['title']}. To follow up, just ask me: "
+                     f"what is the status of {o['id']}?")
+    extra = " ".join(lines)
+    say = f"{reply.say} {extra}".strip() if extra else reply.say
+    display = f"{reply.display} {extra}".strip() if extra and reply.display == reply.say else reply.display
+    return reply.model_copy(update={"say": say, "display": display,
+                                    "data": reply.data.model_copy(update={"new_cases": info})})
+
+
+def _handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], lang: Optional[str], channel: str,
+            request_id: Optional[str]) -> BrainReply:
     sid = session_id or make_id("S")
     st = sessions.get(db, sid, user.id)
     if st.user_id != user.id:  # a session id cannot be used to act as someone else
@@ -1173,7 +1262,8 @@ def handle(db: Session, *, user: UserRow, text: str, session_id: Optional[str], 
     else:
         trusted = {"confirm.yes", "confirm.no", "refuse.pin", "lang.switch", "identity", "trust.golden_hour", "trust.scan",
                    "payments.verify", "case.create", "case.status", "payments.failed_rights", "money.safe_to_spend",
-                   "money.afford", "savings.change", "credit.check", "insurance.ask"}
+                   "money.afford", "savings.change", "credit.check", "insurance.ask", "money.plan", "trust.account_safety",
+                   "payments.duplicate", "payments.pay_again"}
         if intent not in trusted and not st.pending_action:
             got = _llm_intent(text)
             if got and got[0] == "chat":

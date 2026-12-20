@@ -39,7 +39,7 @@ def reset_state() -> None:
 def desk_for(c: CaseRow, age_days: float) -> str:
     if c.status == "escalated" or age_days >= 10:
         return "nodal"
-    if c.status in {"in_review", "action_required"} or c.assigned_to:
+    if c.status in {"in_review", "action_required"} or (c.assigned_to and c.assigned_to not in ("s_rohit", "s_arjun")):
         return "l2"
     return "l1"
 

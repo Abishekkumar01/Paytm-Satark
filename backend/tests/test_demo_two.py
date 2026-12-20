@@ -83,3 +83,15 @@ def test_customer_paid_not_reflected_is_a_check_not_a_desk_switch(fresh):
     # with a name and amount it is looked up in her account directly
     r = _chat(fresh, "Did 500 from Ramesh really come? He showed a screenshot", "q4")
     assert r["data"]["intent"] != "role.switch" and "Hello Rekha" not in r["say"]
+
+
+def test_new_complaint_names_the_officer_and_how_to_follow_up(fresh):
+    _chat(fresh, Q2, "own-1")
+    r = _chat(fresh, "Okay. Go ahead. Do it.", "own-1")
+    nc = r["data"]["new_cases"]
+    assert nc and nc[0]["title"] == "Customer Care Officer" and nc[0]["name"] == "Rohit Sharma"
+    assert f"what is the status of {nc[0]['id']}" in r["say"]
+    r = _chat(fresh, "Yes, they have tricked it.", "own-1")
+    r = _chat(fresh, "Yes, do it. Let's do it.", "own-1")
+    nc = r["data"]["new_cases"]
+    assert nc and nc[0]["title"] == "Fraud Prevention Officer" and "Arjun Mehta" in r["say"], r["say"]

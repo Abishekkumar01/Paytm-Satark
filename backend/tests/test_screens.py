@@ -138,20 +138,25 @@ def test_age_is_not_a_fraud_signal_only_advice(fresh):
         assert fresh_r["score"] < 80
 
 
-def test_low_score_can_be_appealed_by_button_and_by_voice(fresh):
+def test_low_score_goes_to_scrutiny_on_its_own_and_raise_requests_are_understood(fresh):
     s = _samples(fresh)["real"]
     r = fresh.post("/api/screens/check", json={"utr": s["utr"], "amount": s["amount"] + 900}, headers=M).json()
-    assert r["band"] == "fake" and r["case_id"] is None
-    a = fresh.post(f"/api/screens/{r['id']}/appeal", json={"note": "He showed me his bank SMS"}, headers=M).json()
-    assert a["case_id"] and not a["already"] and "2 working days" in a["say"]
+    assert r["band"] == "fake" and r["case_id"]            # every unproven screenshot is sent for a human check
+    for w in ("I have seen the screenshot", "scrutiny desk", "Nodal Officer", "2 working days", "1930", "golden hour",
+              "100 rupees"):
+        assert w in r["say"], w
     q = fresh.get("/api/screens/queue", headers=RISK).json()
     assert any(x["id"] == r["id"] and x["status"] == "in_review" for x in q)
     again = fresh.post(f"/api/screens/{r['id']}/appeal", headers=M).json()
-    assert again["already"] and again["case_id"] == a["case_id"]
-    # by chat / voice: read-back, then yes
-    r2 = fresh.post("/api/screens/check", json={"utr": "12345", "amount": 300}, headers=M).json()
+    assert again["already"] and again["case_id"] == r["case_id"]
+    c = _chat(fresh, "Can you please raise a complaint for this?", "ap-0")
+    assert c["data"]["intent"] == "xray.appeal" and r["case_id"] in c["say"] and "already raised" in c["say"]
+    # an older check without a complaint: read-back, then "raise a complaint for this" counts as yes
+    from app import screens as S
+    from app.db import SessionLocal
+    db = SessionLocal(); row = db.get(S.ScreenCheckRow, r["id"]); row.case_id = None; row.status = "answered"; db.commit(); db.close()
     c1 = _chat(fresh, "Raise a ticket for this screenshot, I want a person to check it", "ap-1")
-    assert c1["data"]["intent"] == "xray.appeal" and r2["id"] in c1["say"] and "Say yes" in c1["say"]
-    c2 = _chat(fresh, "yes", "ap-1")
+    assert c1["data"]["intent"] == "xray.appeal" and r["id"] in c1["say"] and "Say yes" in c1["say"]
+    c2 = _chat(fresh, "Can you please raise a complaint for this?", "ap-1")
     assert "Done. I raised complaint" in c2["say"] and "scrutiny desk" in c2["say"]
-    assert fresh.post(f"/api/screens/{r2['id']}/appeal", headers={"X-User-Id": "u_farida"}).status_code == 404
+    assert fresh.post(f"/api/screens/{r['id']}/appeal", headers={"X-User-Id": "u_farida"}).status_code == 404

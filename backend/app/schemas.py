@@ -604,6 +604,8 @@ class BrainData(_Model):
     display: Optional[str] = None
     focus_txn_id: Optional[str] = None
     focus_case_id: Optional[str] = None
+    # complaints raised in this turn, with the officer who now looks after each
+    new_cases: list[dict[str, str]] = []
 
 
 class BrainReply(_Model):
