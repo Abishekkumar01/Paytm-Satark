@@ -172,6 +172,10 @@ def classify(text: str, has_pending: bool) -> str:
             return "confirm.no"
     if _NAV_FIRST.search(t) and screen_for(t) and len(t.split()) <= 6:
         return "nav.open"
+    # She says up front that this is a message to check: always a scan, even with amounts or "refund" inside it.
+    if re.match(r"^\s*(please\s+)?(check (this|the|my) (message|sms|msg|link|request|whatsapp)|is (this|it) (a )?(scam|fraud|safe|real|fake))\b", t, re.I) \
+            and len(t.split()) > 5:
+        return "trust.scan"
     # A message read out for checking ("is this a scam? ... share your OTP") is a scan, not her sharing her PIN.
     _scan = dict(RULES)["trust.scan"]
     _kn_scan = dict(KN_RULES)["trust.scan"]

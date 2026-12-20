@@ -189,6 +189,13 @@ def h_failed_rights(turn: Turn) -> BrainReply:
     t = _find_txn(turn, failed_only=True)
     if not t and turn.st.focus_txn:
         t = turn.db.get(TxnRow, turn.st.focus_txn)
+    if not t and not parse_amount(turn.text):
+        # "how much compensation am I owed?" / "what are my RBI rights?": no payment named, so answer for the one
+        # that matters (money gone from her account and not back yet), instead of asking which payment
+        stuck = [x for x in user_txns(turn.db, turn.user.id)
+                 if x.direction == "out" and x.debited and x.status in ("failed", "pending")]
+        if stuck:
+            t = max(stuck, key=lambda x: x.amount)
     if not t:
         if parse_amount(turn.text) or _match_name(turn.text, user_txns(turn.db, turn.user.id)):
             return _reply(turn, "txn_none", kind="clarification")

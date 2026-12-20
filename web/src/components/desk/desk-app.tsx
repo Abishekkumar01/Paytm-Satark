@@ -8,7 +8,7 @@ import * as React from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUp, BarChart3, ChevronLeft, LayoutDashboard, Map as MapIcon, MessageSquarePlus, Mic, MicOff, Scale, Store, X } from "lucide-react";
+import { ArrowUp, BarChart3, BookOpen, ChevronLeft, LayoutDashboard, Map as MapIcon, MessageSquarePlus, Mic, MicOff, Scale, Store, X } from "lucide-react";
 import { api, subscribeEvents, type StaffOverview, type StaffRole } from "@/lib/api";
 import type { UiOp } from "@/lib/types";
 import { useApp } from "@/components/providers";
@@ -21,6 +21,7 @@ import { SaathiCardView } from "@/components/saathi/saathi-cards";
 import { Portal, chime, goLive, micTick, whoosh, type PortalTarget } from "./portal";
 import { RoleMark } from "@/components/ui/role-mark";
 import { LiveStrip, NoticeStack, useLive } from "./live";
+import { GuidePanel, GuideSheet, merchantGuideFor } from "./guide";
 
 type VizOp = Extract<UiOp, { op: "viz" }>;
 const DASH: Record<string, { label: string; say: string; icon: typeof LayoutDashboard }[]> = {
@@ -107,6 +108,7 @@ export function DeskApp() {
   const roleRef = React.useRef(role); roleRef.current = role;
   const live = useLive();
   const [hideCards, setHideCards] = React.useState<string | null>(null);
+  const [guideOpen, setGuideOpen] = React.useState(false);
 
   const me = roles.find((r) => r.key === role);
   const last = [...sa.messages].reverse().find((m) => m.role === "saathi" && !m.pending);
@@ -321,6 +323,11 @@ export function DeskApp() {
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0A5BB0]"><span className="size-1.5 rounded-full bg-[#00BAF2] shadow-[0_0_6px_rgba(0,186,242,.8)]" />Live · {me?.level || ""}</div>
             <h1 className="truncate text-[20px] font-extrabold tracking-tight text-[#002E6E]">{me ? (me.key === "merchant" ? "Merchant · Rekha Tiffin Centre" : me.title) : "Loading desks…"}</h1>
           </div>
+          {role && (
+            <button onClick={() => setGuideOpen(true)} className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#CFE3F3] bg-white/90 px-3.5 py-1.5 text-[12.5px] font-semibold text-[#002E6E] shadow-sm transition hover:border-[#00BAF2]/60 hover:shadow-[0_8px_20px_-12px_rgba(0,186,242,.6)]">
+              <BookOpen className="size-4 text-[#00BAF2]" /> How to use this desk
+            </button>
+          )}
           <select value={role} onChange={(e) => goRole(e.target.value)} className="rounded-full border border-white/70 bg-white/80 px-3 py-1.5 text-[12px] font-semibold lg:hidden">
             {roles.map((r) => <option key={r.key} value={r.key}>{r.key === "merchant" ? "Merchant" : r.title.split(",")[0]} · {r.level}</option>)}
           </select>
@@ -359,6 +366,7 @@ export function DeskApp() {
                       <SaathiCardView card={c} onAnswer={(t) => ask(t)} onNavigate={() => undefined} />
                     </motion.div>
                   ))}
+                  {role === "merchant" && merchantGuideFor(last.intent) && <GuidePanel guide={merchantGuideFor(last.intent)!} onAsk={ask} />}
                 </div>
               </motion.div>
             ) : ov && role ? (
@@ -415,6 +423,7 @@ export function DeskApp() {
 
       <NoticeStack notes={live.notes} onClose={live.close} onOpen={(n) => { live.close(n.id); if (n.case_id) ask(`Open ${n.case_id}`); }} />
       <Portal target={portal} />
+      <GuideSheet open={guideOpen} role={role} start={merchantGuideFor(last?.intent)?.key} onClose={() => setGuideOpen(false)} onAsk={ask} />
     </div>
   );
 }
