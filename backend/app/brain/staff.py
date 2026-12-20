@@ -108,6 +108,7 @@ STAFF_INTENTS = {
     "district": "explain one district in depth (e.g. tell me more about Belagavi)",
     "compare": "compare two districts or cities (e.g. Bengaluru vs Mysuru)",
     "ladder": "RBI clock, day 20 / day 30, internal ombudsman, RBI CMS, aging",
+    "screens": "payment screenshots from merchants waiting on the scrutiny desk for a person to verify",
     "auto_esc": "auto-escalated cases: how many complaints moved up by themselves because a deadline was missed",
     "alerts": "fraud / risk alerts, high-risk, suspicious VPAs",
     "beat": "field visits, merchants on my beat, soundbox offline, loan eligible, overdue EMI",
@@ -179,6 +180,7 @@ _HOME = re.compile(r"\b(main (screen|page|dashboard|view)|home( screen| page)?|g
                    r"|close (the |this )?(chart|map|graph)|hide (the |this )?(chart|map|graph)|exit (the )?(chart|map)|clear the screen)\b", re.I)
 
 
+_SCREENS = re.compile(r"\bscreen ?shots?\b|\bscrutiny\b", re.I)
 _AUTO_ESC = re.compile(r"\bauto[\s-]*escalat\w*|escalated (automatically|by itself|on (its|their) own)|automatic(ally)? escalat", re.I)
 
 
@@ -187,6 +189,8 @@ def _rule_intent(text: str) -> Optional[str]:
         return "home"
     if _AUTO_ESC.search(text):
         return "auto_esc"
+    if _SCREENS.search(text):
+        return "screens"
     # one district named with "tell me more / explain / zoom": its own deep-dive (a tap on the map says exactly this)
     if _DRILL.search(text) and not re.search(r"\b(compare|versus|vs|across|whole|all districts|map)\b|bh-?\d", text, re.I) \
             and len(_district(text, region())) == 1:
@@ -544,6 +548,22 @@ def h_ladder(turn, role: str) -> BrainReply:
               chips=["Yes, open the oldest", "Compensation owed this month", "Show on the map"])
 
 
+def h_screens(turn, role: str) -> BrainReply:
+    from .. import screens
+    waiting = [v for v in screens.queue(turn.db) if v["status"] == "in_review"]
+    if not waiting:
+        say = "No screenshots are waiting. The scrutiny desk is clear."
+    else:
+        w = waiting[-1]  # oldest first
+        amt = (f"{w['amount']:,.0f} rupee" + ("" if w["amount"] == 1 else "s")) if w["amount"] else "an amount we could not read"
+        say = (f"{len(waiting)} screenshot{'s are' if len(waiting) != 1 else ' is'} waiting for review. Oldest: "
+               f"{w['id']} from {w['merchant']}, {amt}" + (f" paid by {w['payer']}" if w.get("payer") else "") +
+               (f", ticket {_spoken(w['case_id'])}" if w.get("case_id") else "") +
+               ". Open the scrutiny panel, check the reference with the bank, and mark it genuine, or fake to report "
+               "it on 1930 and freeze the payer. The merchant hears the result right away.")
+    return _r(turn.st, turn.lang, "screens", say, chips=["Show high-risk alerts", "Which scam types are rising this week?"])
+
+
 def h_auto_esc(turn, role: str) -> BrainReply:
     from ..escalation import live, state_view
     v = state_view(turn.db)
@@ -829,7 +849,7 @@ def h_chat(turn, role: str, context: str = "") -> BrainReply:
 
 
 READ: dict[str, Callable] = {"home": h_home, "district": h_district, "compare": h_compare, "queue": h_queue, "case_open": h_case_open, "breached": h_breached, "summary": h_summary,
-                             "chart": h_chart, "map": h_map, "ladder": h_ladder, "auto_esc": h_auto_esc, "alerts": h_alerts, "beat": h_beat}
+                             "chart": h_chart, "map": h_map, "ladder": h_ladder, "auto_esc": h_auto_esc, "screens": h_screens, "alerts": h_alerts, "beat": h_beat}
 
 
 def _kannada(reply: BrainReply) -> BrainReply:
