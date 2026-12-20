@@ -36,7 +36,7 @@ def test_q1_customer_says_paid_and_sends_a_screenshot(fresh, monkeypatch):
     monkeypatch.setattr(xray, "expand", lambda u: {"url": u, "final": "http://upi-status-check.top/pay", "hops": 1, "blocked": False})
     r = _chat(fresh, Q1, "q1")
     assert r["data"]["intent"] == "xray.ask_image", r["say"]
-    assert "upload" in r["say"].lower() and "link or message" in r["say"]
+    assert "upload" in r["say"].lower() and "screenshot" in r["say"]
     fresh.post("/api/screens/stage", json={"image": PNG}, headers=M)
     r = _chat(fresh, "I've uploaded the screenshot.", "q1")
     assert r["data"]["intent"] == "xray.ask_text"
@@ -44,12 +44,11 @@ def test_q1_customer_says_paid_and_sends_a_screenshot(fresh, monkeypatch):
     card = _cards(r)[0]
     assert card["type"] == "xray" and {p["kind"] for p in card["parts"]} == {"screenshot", "message", "link"}
     print("\nQ1 result:", card["band"], card["score"], "|", r["say"])
-    assert "percent" in r["say"] and "upi-status-check.top" in r["say"]
-    if card["band"] == "review":
-        assert "2 working days" in r["say"] and "100 rupees" in r["say"] and "1930" in r["say"] and card["case_id"]
-    else:
-        assert card["band"] == "fake" and "1930" in r["say"] and "golden hour" in r["say"]
-        assert "Fraud Prevention Officer" in r["say"]
+    assert "percent" not in r["say"] and "fake" not in r["say"].lower() and "Shall I raise a ticket" in r["say"]
+    assert not card["case_id"] and len(r["say"]) < 420, r["say"]
+    r = _chat(fresh, "Yes", "q1")
+    assert "Done. Ticket" in r["say"] and "1930" in r["say"] and "golden hour" in r["say"] and "2 working days" in r["say"]
+    assert r["data"]["new_cases"][0]["title"] == "Fraud Prevention Officer"
 
 
 def test_q2_paid_twice_then_cheated_question(fresh):

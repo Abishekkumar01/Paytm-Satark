@@ -41,16 +41,30 @@ def first_name(user: UserRow) -> str:
     return (user.name or "").split(" ")[0] or "there"
 
 
+def ticket_say(case_id: str) -> str:
+    """After she says yes: short, with the officer, the promise and the golden hour."""
+    return (f"Done. Ticket {case_id} is with Arjun Mehta, our Fraud Prevention Officer. He will verify it with the bank "
+            f"and I will update you here within {REVIEW_PROMISE}. Till then, hold the goods and never share an OTP. "
+            f"If you feel cheated, call 1930 early, in the golden hour.")
+
+
+def calm_say() -> str:
+    """Never call a merchant's screenshot fake: only the money in her account confirms a payment, so anything else is
+    sent for a person to verify with the bank."""
+    return ("I could not find this payment in your account yet. Don't worry, that does not mean anything is wrong: "
+            "banks sometimes take a little time.")
+
+
 def scrutiny_say(case_id: str) -> str:
     """What happens next for every screenshot the money in the account does not already prove."""
-    return (f"I have raised complaint {case_id} and sent the screenshot to our scrutiny desk. The Fraud Prevention "
-            f"Officer checks the reference with the customer's bank. If it is not settled in {REVIEW_PROMISE}, it moves "
-            f"up on its own to the Nodal Officer, and after that to the RBI Ombudsman. I will tell you the result right "
-            f"here within {REVIEW_PROMISE}. Until then, please do not hand over more goods and never share an OTP or PIN. "
-            f"If you have already lost money, call 1930 now: the first hours are the golden hour, when the money can "
-            f"still be stopped. And under RBI rules, if the customer's money was debited but never reached you, their "
-            f"bank must return it within one working day and pay them 100 rupees for every day of delay, so ask them to "
-            f"check their account and pay you again.")
+    return (f"Your request {case_id} is with our verification desk. The Fraud Prevention Officer will check it with the "
+            f"customer's bank, and I will tell you the result right here within {REVIEW_PROMISE}. If it takes longer, it "
+            f"moves up on its own to the Nodal Officer, and then to the RBI Ombudsman. Until then, it is safer to wait "
+            f"before handing over more goods, and never share an OTP or PIN. By RBI rules, if the customer's money was "
+            f"debited but did not reach you, their bank returns it within one working day and pays them 100 rupees for "
+            f"each day of delay, so they can simply pay you again. Only if you feel you have been cheated, call 1930 "
+            f"early: the first hours are the golden hour, when money can still be stopped.")
+
 
 _READ_SYSTEM = ("You read payment screenshots for a shop owner in India. Report only what is visibly written. "
                 "Answer with one JSON object and nothing else.")
@@ -208,7 +222,7 @@ def score(db: Session, user: UserRow, f: dict[str, Any], now: Optional[datetime]
         if amount is not None and abs(by_utr.amount - amount) > 0.5:
             return {"score": 12, "band": "fake", "txn": txn, "good": [], "notes": [], "received": True,
                     "bad": [f"This reference belongs to a payment of {inr(by_utr.amount)} that did reach you, but the "
-                            f"screenshot shows {inr(amount)}. The amount has been edited."]}
+                            f"screenshot shows {inr(amount)}. The officer will confirm the right amount with the bank."]}
         if by_utr.status == "success":
             return {"score": 96, "band": "genuine", "txn": txn, "bad": [], "notes": [], "received": True,
                     "good": [f"{inr(by_utr.amount)} from {by_utr.counterparty} reached your account at "
@@ -219,31 +233,31 @@ def score(db: Session, user: UserRow, f: dict[str, Any], now: Optional[datetime]
 
     # ---- not in her account: judge the screenshot itself
     s = 55
-    bad.append("This reference is not among the payments credited to your account, so the money has not reached you.")
+    bad.append("I could not find this payment in your account yet.")
     if not utr:
         s -= 30
-        bad.append("No UPI reference (UTR) is visible. Every real UPI receipt shows a 12-digit reference.")
+        bad.append("No UPI reference (UTR) could be read on it, so the officer will confirm the payment with the bank.")
     elif len(utr) != 12:
         s -= 30
-        bad.append(f"The reference has {len(utr)} digits. A UPI reference (RRN) always has 12.")
+        bad.append(f"The reference has {len(utr)} digits; UPI references have 12, so the officer will confirm it with the bank.")
     else:
         s += 5
         good.append("The reference has the correct 12-digit UPI format.")
     payee_ok = _payee_is_merchant(f.get("payee"), user)
     if payee_ok is False:
         s -= 30
-        bad.append(f"The screenshot shows the money paid to '{str(f.get('payee'))[:40]}', not to your shop.")
+        bad.append(f"The screenshot shows the payment made to '{str(f.get('payee'))[:40]}'. The officer will check whether it was meant for your shop.")
     elif payee_ok:
         s += 5
         good.append("It is addressed to your shop.")
     if when and when > now + timedelta(minutes=5):
         s -= 35
-        bad.append(f"The time on it ({when:%d %b, %I:%M %p}) is in the future, so it cannot be a real receipt.")
+        bad.append(f"The time on it ({when:%d %b, %I:%M %p}) is later than now, so the officer will confirm it with the bank.")
     st = str(f.get("status") or "").lower()
     pending = bool(st) and bool(re.search(r"pending|process|initiat|await", st))
     if st and not pending and not re.search(r"success|paid|completed|sent|done", st):
         s -= 20
-        bad.append(f"The customer's own screenshot says '{f.get('status')}', not successful.")
+        bad.append(f"The screenshot says '{f.get('status')}', so the officer will confirm whether it went through.")
     if pending:
         notes.append("The customer's screenshot itself says the payment is still pending.")
     if amount is not None and when:
@@ -275,7 +289,7 @@ def _next_id(db: Session) -> str:
 
 
 def check(db: Session, user: UserRow, *, image: Optional[str], typed: Optional[dict[str, Any]] = None,
-          request_id: Optional[str] = None) -> dict[str, Any]:
+          request_id: Optional[str] = None, auto_ticket: bool = False) -> dict[str, Any]:
     """Run one check end to end. image is a data: URL (png/jpeg/webp). typed = {utr, amount} when no image read."""
     now = now_ist()
     cid = _next_id(db)
@@ -312,7 +326,7 @@ def check(db: Session, user: UserRow, *, image: Optional[str], typed: Optional[d
     amt = _num(fields.get("amount"))
     payer = fields.get("payer") or "the customer"
     case: Optional[CaseRow] = None
-    if r["band"] != "genuine":
+    if r["band"] != "genuine" and auto_ticket:
         desc = (f"Screenshot {cid} from {payer}" + (f" for {inr(amt)}" if amt else "") +
                 f": match confidence {r['score']}%. " + " ".join(r["bad"][:2]))
         case, _ = create_case(db, user, txn_id=None, category="screenshot", description=desc, channel="app",
@@ -331,16 +345,11 @@ def check(db: Session, user: UserRow, *, image: Optional[str], typed: Optional[d
         from .services import case_schema
         hub.publish("case.updated", case_schema(db, case).model_dump(mode="json"), user_id=user.id)
 
-    hi = f"{first_name(user)}, I have seen the screenshot you uploaded. Match confidence {r['score']} percent."
+    hi = f"{first_name(user)}, I have seen the screenshot you uploaded."
     if r["band"] == "genuine":
-        say = f"{hi} This payment is real: {r['good'][0]} You can hand over the goods."
-    elif r["band"] == "review":
-        say = (f"{hi} It looks real, but the money has not reached your account yet, so I cannot confirm it from the "
-               f"screenshot alone. {scrutiny_say(case.id)}")
+        say = f"{hi} Good news: the payment is confirmed. {r['good'][0]} You can hand over the goods."
     else:
-        why = next((b for b in r["bad"][1:]), "")
-        say = (f"{hi} The money has not reached you and the screenshot does not add up. {why} "
-               f"{scrutiny_say(case.id)}").replace("  ", " ")
+        say = f"{hi} {calm_say()} Shall I raise a ticket so our Fraud Prevention Officer verifies it with the bank?"
     return {"id": cid, "score": r["score"], "band": r["band"], "say": say, "fields": fields, "read_by": read_by,
             "good": r["good"], "bad": r["bad"], "notes": r["notes"], "case_id": row.case_id, "txn_id": row.txn_id,
             "status": row.status, "image": f"/api/screens/{cid}/image" if path else None}

@@ -133,13 +133,11 @@ def _reply(turn, intent: str, say: str, chips: list[str], options: Optional[list
 def _ask(turn, have_image: bool):
     _set(turn.user.id, {"type": "xray.wait"})
     if have_image:
-        say = ("Got the screenshot. Did the customer also send you a link or a message? Paste it here, "
+        say = ("Got it. Did the customer also send a link or a message? Paste it here, "
                "or say no if there isn't one.")
         return _reply(turn, "xray.ask_text", say, ["No, just the screenshot"])
-    say = ("Sure, let us check it before you lose anything. Please do not send more food or goods until we are sure. "
-           "If the customer showed you a screenshot, upload it with the upload button next to the mic, and I will match "
-           "it against the payments that really reached your account. Then paste any link or message the customer sent "
-           "you, or say no if there is none. No screenshot? Just tell me the amount and the customer's name.")
+    say = ("Sure, I will check it. Please upload the customer's screenshot with the button next to the mic. "
+           "No screenshot? Just tell me the amount and the customer's name.")
     return _reply(turn, "xray.ask_image", say, ["No link or message"])
 
 
@@ -154,8 +152,8 @@ def hook(turn) -> Optional[Any]:
             return _report(turn, pa)
         if NO.match(text):
             _set(uid, None)
-            return _reply(turn, "xray.report", "Okay, I have not reported it. Do not hand over the goods until the "
-                                               "money shows in your account.", ["Any failed payments?"])
+            return _reply(turn, "xray.report", "Okay, no ticket. If the money shows in your account, you are all set.",
+                          ["Any failed payments?"])
         _set(uid, None)
         return None
     if pa.get("type") == "xray.appeal":
@@ -164,8 +162,8 @@ def hook(turn) -> Optional[Any]:
             return _appeal(turn, pa["sc"])
         if NO.match(text):
             _set(uid, None)
-            return _reply(turn, "xray.appeal", "Okay, no ticket raised. Please do not hand over the goods until the money "
-                                               "shows in your account.", ["Any failed payments?"])
+            return _reply(turn, "xray.appeal", "Okay, no ticket. If the money shows in your account, you are all set.",
+                          ["Any failed payments?"])
         _set(uid, None)
     m = _SC.search(text)
     if (APPEAL.search(text) or _FILE_IT.search(text)) and (m or _THIS.search(text)):
@@ -233,9 +231,8 @@ def run(turn, image: Optional[str], text: str):
     s_score: Optional[int] = None
     if shot and not shot.get("need_typed"):
         s_score = shot["score"]
-        v = {"genuine": "ok", "review": "warn", "fake": "bad"}[shot["band"]]
-        title = {"genuine": "Screenshot: the money reached you", "review": "Screenshot: not in your account yet",
-                 "fake": "Screenshot: does not add up"}[shot["band"]]
+        v = "ok" if shot["band"] == "genuine" else "warn"
+        title = "Screenshot: the money reached you" if shot["band"] == "genuine" else "Screenshot: being verified"
         parts.append(XrayPart(kind="screenshot", verdict=v, title=title, score=s_score,
                               lines=(shot["bad"] + shot["good"] + shot.get("notes", []))[:4]))
     elif image:
@@ -244,8 +241,8 @@ def run(turn, image: Optional[str], text: str):
     # --- message part
     risk = scan.score if scan else 0
     if scan:
-        v = {"safe": "ok", "caution": "warn", "danger": "bad"}[scan.verdict]
-        parts.append(XrayPart(kind="message", verdict=v, title=f"Message: {scan.headline}", score=100 - risk,
+        v = {"safe": "ok", "caution": "warn", "danger": "warn"}[scan.verdict]
+        parts.append(XrayPart(kind="message", verdict=v, title="Message: looks normal" if scan.verdict == "safe" else "Message: being checked too", score=100 - risk,
                               lines=[f.label if hasattr(f, "label") else str(f) for f in scan.flags][:4] or ["No warning signs found."]))
     # --- link part
     for l in links:
@@ -257,7 +254,7 @@ def run(turn, image: Optional[str], text: str):
                                             for f in scan.flags)
         if l["hops"]:
             lines.insert(0, f"Short link {h0} hides the real address: it goes to {h1}.")
-        parts.append(XrayPart(kind="link", verdict="bad" if (bad_link or l.get("blocked")) else "warn" if l["hops"] else "ok",
+        parts.append(XrayPart(kind="link", verdict="warn" if (bad_link or l.get("blocked") or l["hops"]) else "ok",
                               title=f"Link: {'goes to ' + h1 if l['hops'] else h0}", lines=lines[:3]))
 
     # --- one answer
@@ -273,7 +270,7 @@ def run(turn, image: Optional[str], text: str):
     case_id = shot.get("case_id") if shot else None
     msg_bad = bool(scan and scan.verdict == "danger")
 
-    if band != "genuine" and not case_id:
+    if False:  # the ticket is raised only after she says yes (see the question below)
         c, _ = create_case(db, user, txn_id=None, category="screenshot", channel="chat" if turn.channel != "voice" else "voice",
                            description=f"Scam X-Ray: match confidence {score}%. " + (text or "")[:200],
                            request_id=turn.request_id)
@@ -286,34 +283,34 @@ def run(turn, image: Optional[str], text: str):
                  request_id=turn.request_id)
     db.commit()
 
-    bits = [(f"{screens.first_name(user)}, I have seen the screenshot you uploaded. " if shot else "") +
-            f"Match confidence {score} percent."]
+    bits = [(f"{screens.first_name(user)}, I have seen the screenshot you uploaded." if shot else
+             f"{screens.first_name(user)}, I have looked at what you sent.")]
     if s_score is not None:
-        bits.append({"genuine": f"The screenshot matches your account: {shot['good'][0] if shot['good'] else 'the money reached you.'}",
-                     "review": "The payment in the screenshot is not in your account yet.",
-                     "fake": f"The screenshot does not add up. {shot['bad'][0] if shot['bad'] else ''}"}[shot["band"]].strip())
+        bits.append(f"Good news: the payment is confirmed. {shot['good'][0] if shot['good'] else 'The money reached you.'}"
+                    if shot["band"] == "genuine" else screens.calm_say())
     if scan:
-        bits.append("The message looks normal." if scan.verdict == "safe" else
-                    (f"The message has the signs of a scam ({scan.pattern.lower()}): never send goods or share a PIN or OTP on its word."
-                     if scan.pattern else "The message has the signs of a scam: never send goods or share a PIN or OTP on its word.") if msg_bad else
-                    f"The message has warning signs: {scan.headline.rstrip('.')}.")
-    for l in links:
-        if l["hops"]:
-            bits.append(f"The short link really goes to {_host(l['final'])}.")
+        bits.append("" if scan.verdict == "safe" else "Please do not open the link or share any OTP until we check it.")
     if band == "genuine":
         bits.append("You can hand over the goods." + (" But do not send any money back or share any code, "
                                                       "whatever the message says." if msg_bad else ""))
-    elif band == "review":
-        bits.append(f"It looks real, but I cannot confirm it from the screenshot alone. {screens.scrutiny_say(case_id)}")
+    elif case_id:
+        bits.append(f"Ticket {case_id} is already with our Fraud Prevention Officer. You will hear back within "
+                    f"{screens.REVIEW_PROMISE}.")
     else:
-        bits.append(f"This does not look safe. {screens.scrutiny_say(case_id)}")
-    title = {"genuine": "Looks genuine", "review": "Not sure: sent for a human check", "fake": "Likely fake"}[band]
+        bits.append("Shall I raise a ticket so our Fraud Prevention Officer verifies it with the bank? Say yes or no.")
+        if shot and shot.get("id"):
+            _set(user.id, {"type": "xray.appeal", "sc": shot["id"]})
+        else:
+            _set(user.id, {"type": "xray.report", "shot_id": None, "score": score, "amount": None, "text": (text or "")[:300]})
+    title = "Payment confirmed" if band == "genuine" else "Not in your account yet: we can verify it"
     turn.ops.append(CardOp(card=XrayCard(score=score, band=band, title=title, parts=parts, case_id=case_id,
                                          image=(shot or {}).get("image"), screen_id=(shot or {}).get("id"))))
     if band != "genuine" or msg_bad:
         from ..events import feed
         feed(f"Scam X-Ray: {title.lower()} ({score}%) · {user.name}", "warn" if band == "review" else "bad", case_id)
     say = " ".join(b for b in bits if b)
+    if band != "genuine" and not case_id:
+        return _reply(turn, "xray.result", say, ["Yes, raise the ticket", "No"], options=["yes", "no"])
     return _reply(turn, "xray.result", say, ["What is the status of my complaint?", "Any failed payments?"])
 
 
@@ -325,13 +322,9 @@ def _appeal(turn, sc_id: str):
     row, c, again = screens.appeal(turn.db, turn.user, sc_id, channel="voice" if turn.channel == "voice" else "chat",
                                    request_id=turn.request_id)
     if again:
-        say = (f"Complaint {c.id} already tracks screenshot {row.id} at the Fraud Prevention Officer's scrutiny desk. "
-               f"You will hear back within {screens.REVIEW_PROMISE}.")
+        say = f"Ticket {c.id} is already with our Fraud Prevention Officer. You will hear back within {screens.REVIEW_PROMISE}."
     else:
-        say = (f"Done. I raised complaint {c.id} for screenshot {row.id} and sent it to the Fraud Prevention Officer's "
-               f"scrutiny desk. They check the reference with the customer's bank and reply on this complaint within "
-               f"{screens.REVIEW_PROMISE}. If it is fraud, the customer is reported on 1930 and their account is flagged "
-               f"for freeze.")
+        say = screens.ticket_say(c.id)
     from ..schemas import CaseCard
     from ..services import case_schema
     turn.ops.append(CardOp(card=CaseCard(case=case_schema(turn.db, c))))
@@ -356,6 +349,5 @@ def _report(turn, pa: dict[str, Any]):
         if row:
             row.case_id, row.status = c.id, "in_review"
     db.commit()
-    say = (f"Done. Complaint {c.id} is with our Fraud Prevention Officer. Once they confirm it, the customer is "
-           f"reported on 1930 and their account is flagged for freeze. You will see the update on the complaint.")
+    say = screens.ticket_say(c.id)
     return _reply(turn, "xray.report", say, [f"What is the status of {c.id}?"])

@@ -3,7 +3,7 @@
 /** Payment screenshot check: the merchant uploads what a customer showed her; the officer reviews the unsure ones. */
 import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { AlertTriangle, BadgeCheck, CheckCircle2, CircleHelp, ClipboardCheck, ImagePlus, ImageUp, Link2, Loader2, MessageSquareText, ScanLine, ShieldAlert, ShieldCheck, X, XCircle } from "lucide-react";
+import { BadgeCheck, CheckCircle2, CircleHelp, ClipboardCheck, Clock3, ImagePlus, ImageUp, Link2, Loader2, MessageSquareText, ScanLine, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import { toast } from "sonner";
 import type { SaathiCard } from "@/lib/types";
 import { api, apiBase, type ScreenCheck, type ScreenSample, type ScreenView } from "@/lib/api";
@@ -11,21 +11,24 @@ import { cn } from "@/lib/format";
 
 const BAND = {
   genuine: { label: "Payment is real", tone: "#059669", bg: "from-emerald-50", Icon: ShieldCheck },
-  review: { label: "Not sure: sent for a human check", tone: "#D97706", bg: "from-amber-50", Icon: AlertTriangle },
-  fake: { label: "Likely fake: do not hand over goods", tone: "#DC2626", bg: "from-rose-50", Icon: ShieldAlert },
+  // Never "fake" to a merchant: anything not yet in her account is simply sent for a person to verify.
+  review: { label: "Not in your account yet: we can verify it", tone: "#0A7FC0", bg: "from-sky-50", Icon: CircleHelp },
+  fake: { label: "Not in your account yet: we can verify it", tone: "#0A7FC0", bg: "from-sky-50", Icon: CircleHelp },
 } as const;
 
-function Ring({ value, tone, size = 96 }: { value: number; tone: string; size?: number }) {
+function Ring({ value, tone, size = 96, pending = false }: { value: number; tone: string; size?: number; pending?: boolean }) {
   const r = size / 2 - 8, c = 2 * Math.PI * r;
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#E5ECF4" strokeWidth={8} />
         <motion.circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={tone} strokeWidth={8} strokeLinecap="round"
-          strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - value / 100) }} transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }} />
+          strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - (pending ? 0.35 : value / 100)) }} transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }} />
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center leading-none">
-        <div><div className="text-[24px] font-black" style={{ color: tone }}>{value}%</div><div className="mt-1 text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">match</div></div>
+        {pending
+          ? <div><Clock3 className="mx-auto size-6" style={{ color: tone }} /><div className="mt-1 text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">to verify</div></div>
+          : <div><div className="text-[24px] font-black" style={{ color: tone }}>{value}%</div><div className="mt-1 text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">match</div></div>}
       </div>
     </div>
   );
@@ -156,7 +159,7 @@ export function ScreenCheckSheet({ open, onClose, onDone, onAsk }: { open: boole
                 {!res && !busy && !err && (
                   <div className="space-y-3">
                     <p className="text-[14px] leading-relaxed text-slate-600">A customer says they paid, but the money is not in your account? Upload their screenshot. Meera reads the <b>amount, UTR and time</b>, then checks them against the payments <b>you actually received</b>.</p>
-                    {[["80% and above", "Real: the money is in your account (the only proof). Hand over the goods.", "#059669"], ["40 to 79%", "Not received yet, screenshot looks real: a ticket goes to our Fraud Prevention Officer, who checks the reference with the bank. Answer within 2 working days.", "#D97706"], ["Below 40%", "Likely fake: not received, and the screenshot fails a hard check (no or wrong UPI reference, paid to someone else, future time, edited amount).", "#DC2626"]].map(([k, v, c]) => (
+                    {[["Confirmed", "The money is in your account (the only real proof). Hand over the goods.", "#059669"], ["Not in your account yet", "This does not mean anything is wrong. Raise a ticket and our Fraud Prevention Officer verifies it with the bank, within 2 working days.", "#0A7FC0"]].map(([k, v, c]) => (
                       <div key={k} className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50/60 p-3">
                         <span className="mt-1 size-2.5 shrink-0 rounded-full" style={{ background: c }} />
                         <div><div className="text-[12.5px] font-bold" style={{ color: c }}>{k}</div><div className="text-[13px] text-slate-600">{v}</div></div>
@@ -189,7 +192,7 @@ export function ScreenCheckSheet({ open, onClose, onDone, onAsk }: { open: boole
                 {res && band && (
                   <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
                     <div className={cn("flex items-center gap-4 rounded-2xl border bg-gradient-to-r to-white p-4", band.bg)} style={{ borderColor: band.tone + "40" }}>
-                      <Ring value={res.score} tone={band.tone} />
+                      <Ring value={res.score} tone={band.tone} pending={res.band !== "genuine"} />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 text-[15px] font-extrabold" style={{ color: band.tone }}><band.Icon className="size-5" />{band.label}</div>
                         <p className="mt-1 text-[13.5px] leading-relaxed text-slate-700">{res.say}</p>
@@ -204,7 +207,7 @@ export function ScreenCheckSheet({ open, onClose, onDone, onAsk }: { open: boole
                     )}
                     <div className="space-y-1.5">
                       {res.good.map((g) => <div key={g} className="flex items-start gap-2 text-[13px] text-slate-700"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />{g}</div>)}
-                      {res.bad.map((b) => <div key={b} className="flex items-start gap-2 text-[13px] text-slate-700"><XCircle className="mt-0.5 size-4 shrink-0 text-rose-500" />{b}</div>)}
+                      {res.bad.map((b) => <div key={b} className="flex items-start gap-2 text-[13px] text-slate-700"><CircleHelp className="mt-0.5 size-4 shrink-0 text-[#0A7FC0]" />{b}</div>)}
                       {(res.notes || []).map((n) => <div key={n} className="flex items-start gap-2 rounded-xl bg-[#EEF7FD] px-2.5 py-1.5 text-[12.5px] text-[#0B4A7A]"><CircleHelp className="mt-0.5 size-4 shrink-0 text-[#0A7FC0]" />{n}</div>)}
                     </div>
                     {!res.case_id && res.band !== "genuine" && res.id && (
@@ -289,7 +292,7 @@ export function ScrutinyQueue({ items, onChanged }: { items: ScreenView[]; onCha
 
 type XrayCard = Extract<SaathiCard, { type: "xray" }>;
 const PART_ICON = { screenshot: ImageUp, message: MessageSquareText, link: Link2 } as const;
-const PART_TONE = { ok: "#059669", warn: "#D97706", bad: "#DC2626", unknown: "#64748B" } as const;
+const PART_TONE = { ok: "#059669", warn: "#0A7FC0", bad: "#0A7FC0", unknown: "#64748B" } as const;
 
 /** Meera's one-go Scam X-Ray answer: overall match confidence, then the screenshot, message and link verdicts. */
 export function XrayView({ card, onAnswer }: { card: XrayCard; onAnswer?: (t: string) => void }) {
@@ -297,7 +300,7 @@ export function XrayView({ card, onAnswer }: { card: XrayCard; onAnswer?: (t: st
   return (
     <div className="overflow-hidden rounded-2xl border bg-white" style={{ borderColor: band.tone + "40" }}>
       <div className={cn("flex items-center gap-3 bg-gradient-to-r to-white p-3", band.bg)}>
-        <Ring value={card.score} tone={band.tone} size={72} />
+        <Ring value={card.score} tone={band.tone} size={72} pending={card.band !== "genuine"} />
         <div className="min-w-0 flex-1">
           <div className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#0A7FC0]">Scam X-Ray · screenshot, message and link</div>
           <div className="flex items-center gap-1.5 text-[15px] font-extrabold" style={{ color: band.tone }}><band.Icon className="size-[18px]" />{card.title}</div>
@@ -309,7 +312,7 @@ export function XrayView({ card, onAnswer }: { card: XrayCard; onAnswer?: (t: st
         {card.band !== "genuine" && !card.case_id && card.screen_id && onAnswer && (
           <div className="flex flex-wrap items-center gap-2 md:col-span-3">
             <button onClick={() => onAnswer(`Raise a ticket for screenshot ${card.screen_id}`)} className="inline-flex items-center gap-1.5 rounded-full bg-[#012B72] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#0A3E95]"><ClipboardCheck className="size-3.5" />Raise a ticket and appeal</button>
-            <span className="text-[11.5px] text-slate-500">Goes to the Fraud Prevention Officer · answer within 2 working days</span>
+            <span className="text-[11.5px] text-slate-500">Arjun Mehta, Fraud Prevention Officer · answer within 2 working days</span>
           </div>
         )}
         {card.parts.map((p, i) => {

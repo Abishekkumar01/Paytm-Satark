@@ -108,7 +108,7 @@ _BAD_TLDS = {"xyz", "top", "click", "info", "link", "site", "online", "live", "b
              "ml", "cf", "ga", "cyou", "sbs", "rest"}
 _BRANDS = ["paytm", "sbi", "hdfc", "icici", "axis", "phonepe", "gpay", "googlepay", "npci", "rbi",
            "bhim", "kotak", "upi", "canara", "aadhaar", "uidai"]
-_OFFICIAL = {"paytm.com", "paytmbank.com", "paytmmoney.com", "sbi.co.in", "onlinesbi.sbi", "sbi",
+_OFFICIAL = {"paytm.com", "paytm.me", "paytm.in", "paytmbank.com", "paytmmoney.com", "sbi.co.in", "onlinesbi.sbi", "sbi",
              "hdfcbank.com", "icicibank.com", "axisbank.com", "phonepe.com", "npci.org.in", "rbi.org.in",
              "bhimupi.org.in", "kotak.com", "canarabank.com", "uidai.gov.in", "gov.in", "google.com"}
 _HOMOGLYPH = str.maketrans({"0": "o", "1": "l", "3": "e", "5": "s", "@": "a"})

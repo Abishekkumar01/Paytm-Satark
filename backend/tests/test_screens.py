@@ -26,7 +26,7 @@ def test_a_payment_in_her_account_is_genuine(fresh):
 def test_edited_amount_on_a_real_reference_is_fake(fresh):
     s = _samples(fresh)["real"]
     r = fresh.post("/api/screens/check", json={"utr": s["utr"], "amount": s["amount"] + 900}, headers=M).json()
-    assert r["band"] == "fake" and any("edited" in b for b in r["bad"])
+    assert r["band"] == "fake" and any("right amount" in b for b in r["bad"])
 
 
 def test_not_sure_raises_a_ticket_for_the_scrutiny_desk_and_the_officer_answers(fresh):
@@ -34,7 +34,8 @@ def test_not_sure_raises_a_ticket_for_the_scrutiny_desk_and_the_officer_answers(
     r = fresh.post("/api/screens/check", json={"utr": s["utr"], "amount": s["amount"]}, headers=M).json()
     # typed only: no time read, so it lands in the middle
     assert r["band"] == "review", r
-    assert r["case_id"] and "2 working days" in r["say"] and "do not hand over" in r["say"]
+    assert not r["case_id"] and "Shall I raise a ticket" in r["say"] and "percent" not in r["say"]
+    r["case_id"] = fresh.post(f"/api/screens/{r['id']}/appeal", headers=M).json()["case_id"]
     case = fresh.get(f"/api/cases/{r['case_id']}", headers=M).json()
     assert case["category"] == "screenshot" and case["status"] == "in_review"
     assert any("scrutiny desk" in e["title"] for e in case["events"])
@@ -57,7 +58,7 @@ def test_scoring_rules_future_time_short_utr_and_edits(fresh):
         fake = screens.score(db, u, {"amount": 4500, "utr": "4182366612", "when": "31 Dec 2099, 10:00 AM",
                                      "status": "Payment successful", "oddities": ["amount in a different font"]})
         assert fake["band"] == "fake" and fake["score"] < 40
-        assert any("future" in b for b in fake["bad"]) and any("12" in b for b in fake["bad"])
+        assert any("later than now" in b for b in fake["bad"]) and any("12" in b for b in fake["bad"])
         notpay = screens.score(db, u, {"is_payment_screenshot": False})
         assert notpay["band"] == "fake"
 
@@ -99,9 +100,10 @@ def test_xray_in_one_go_asks_for_screenshot_then_link_then_answers(fresh, monkey
     assert r["data"]["intent"] == "xray.result"
     card = _cards(r)[0]
     assert card["type"] == "xray" and {p["kind"] for p in card["parts"]} == {"screenshot", "message", "link"}
-    assert "paytm-kyc-verify.top" in r["say"] and "percent" in r["say"]
-    assert card["band"] == "fake"  # unsure screenshot + a scam message
-    assert "Fraud Prevention Officer" in r["say"] and "1930" in r["say"] and card["case_id"]
+    assert "percent" not in r["say"] and "fake" not in r["say"].lower() and "Shall I raise a ticket" in r["say"]
+    assert card["band"] == "fake" and not card["case_id"]  # internal score only; she is asked, not alarmed
+    r = _chat(fresh, "yes", sid)
+    assert "Done. Ticket" in r["say"] and "Arjun Mehta" in r["say"] and "1930" in r["say"], r["say"]
 
 
 def test_xray_no_link_runs_on_the_screenshot_alone(fresh, monkeypatch):
@@ -133,30 +135,23 @@ def test_age_is_not_a_fraud_signal_only_advice(fresh):
         assert "T+1" in fresh_r["notes"][0] and "back with the customer" in old_r["notes"][0]
         assert not any("hours old" in b for b in old_r["bad"])
         other = screens.score(db, u, {**base, "payee": "Mahalakshmi Sweets", "when": (n - timedelta(hours=1)).strftime("%d %b %Y, %I:%M %p")})
-        assert other["band"] == "fake" and any("not to your shop" in b for b in other["bad"])
+        assert other["band"] == "fake" and any("meant for your shop" in b for b in other["bad"])
         # never "genuine" without the money in her account, however clean the screenshot
         assert fresh_r["score"] < 80
 
 
-def test_low_score_goes_to_scrutiny_on_its_own_and_raise_requests_are_understood(fresh):
+def test_low_score_asks_first_and_raise_requests_are_understood(fresh):
     s = _samples(fresh)["real"]
     r = fresh.post("/api/screens/check", json={"utr": s["utr"], "amount": s["amount"] + 900}, headers=M).json()
-    assert r["band"] == "fake" and r["case_id"]            # every unproven screenshot is sent for a human check
-    for w in ("I have seen the screenshot", "scrutiny desk", "Nodal Officer", "2 working days", "1930", "golden hour",
-              "100 rupees"):
-        assert w in r["say"], w
+    assert r["band"] == "fake" and not r["case_id"]
+    assert "I have seen the screenshot" in r["say"] and "Shall I raise a ticket" in r["say"]
+    assert "fake" not in r["say"].lower() and "percent" not in r["say"] and len(r["say"]) < 320
+    c1 = _chat(fresh, "Can you please raise a complaint for this?", "ap-1")
+    assert c1["data"]["intent"] == "xray.appeal" and r["id"] in c1["say"] and "Say yes" in c1["say"]
+    c2 = _chat(fresh, "Yes, do it", "ap-1")
+    assert "Done. Ticket" in c2["say"] and "Arjun Mehta" in c2["say"] and c2["data"]["new_cases"]
     q = fresh.get("/api/screens/queue", headers=RISK).json()
     assert any(x["id"] == r["id"] and x["status"] == "in_review" for x in q)
-    again = fresh.post(f"/api/screens/{r['id']}/appeal", headers=M).json()
-    assert again["already"] and again["case_id"] == r["case_id"]
-    c = _chat(fresh, "Can you please raise a complaint for this?", "ap-0")
-    assert c["data"]["intent"] == "xray.appeal" and r["case_id"] in c["say"] and "already raised" in c["say"]
-    # an older check without a complaint: read-back, then "raise a complaint for this" counts as yes
-    from app import screens as S
-    from app.db import SessionLocal
-    db = SessionLocal(); row = db.get(S.ScreenCheckRow, r["id"]); row.case_id = None; row.status = "answered"; db.commit(); db.close()
-    c1 = _chat(fresh, "Raise a ticket for this screenshot, I want a person to check it", "ap-1")
-    assert c1["data"]["intent"] == "xray.appeal" and r["id"] in c1["say"] and "Say yes" in c1["say"]
-    c2 = _chat(fresh, "Can you please raise a complaint for this?", "ap-1")
-    assert "Done. I raised complaint" in c2["say"] and "scrutiny desk" in c2["say"]
+    c3 = _chat(fresh, "Can you please raise a complaint for this?", "ap-2")
+    assert "already" in c3["say"]
     assert fresh.post(f"/api/screens/{r['id']}/appeal", headers={"X-User-Id": "u_farida"}).status_code == 404
